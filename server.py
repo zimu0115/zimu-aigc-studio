@@ -338,6 +338,8 @@ class Kit:
         if op == 'apply': return update.apply(busy)
         if op == 'busy': return busy()
         if op == 'ark': return (Path.home() / '.config/seedance-chat/api_key').is_file()
+        if op == 'star': return dict(done=False, stars=update.NOW['stars']) if FAKE and not os.environ.get('ZIMU_STAR') else update.star()
+        if op == 'stars': return None if FAKE and not os.environ.get('ZIMU_STAR') else update.stars()
         if op == 'home': s = update.state(); return s['home'] and not FAKE and system.launch(s['home'])
         raise Trouble('操作不存在：' + op)
 

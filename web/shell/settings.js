@@ -8,6 +8,7 @@
  const line=(name,sub,right='',id='')=>`<div class="setLine"${id?` data-line="${id}"`:''}><div><b>${esc(name)}</b><small>${sub}</small></div>${right}</div>`
  const seg=(act,list,now,label)=>`<div class="zSeg${list.length>4?' many':''}${list.length%4===1?' three':''}" role="radiogroup" aria-label="${esc(label)}">${list.map(([k,n,off])=>`<button role="radio" data-set="${act}:${esc(k)}" aria-checked="${k===now}"${off?' disabled title="还没有安装"':''}>${esc(n)}</button>`).join('')}</div>`
  const flip=(act,on,label)=>`<button class="setSwitch" role="switch" aria-label="${esc(label)}" aria-checked="${!!on}" data-set="${act}"></button>`
+ const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',count=n=>n?'；现在有 '+n+' 颗星':'';let starred=null
  const btn=(act,text,more='')=>`<button class="soft" data-set="${act}"${more}>${text}</button>`,tone=(text,k='')=>`<em class="${k}">${esc(text)}</em>`,h=t=>`<h3>${t}</h3>`
 
  // ---- 四页 ----
@@ -36,7 +37,8 @@
    const right=notes.app?tone(notes.app):a.ready?`<button class="ink" data-set="apply">重启更新</button>`:a.has?btn('download','下载新版'):tone(!a.repo?'还没有发布地址':a.error||(a.checked?'已是最新版':'还没有检查'),a.repo&&!a.error&&a.checked?'ok':'')
    return lastCheck()+line('子牧AIGC工作台 '+a.version,a.has||a.ready?'新版 '+esc(a.ready||a.latest)+' 可以更新了':'更新前会自动备份项目，有任务在做时不会重启',right)
     +((a.has||a.ready)&&a.notes?`<div class="setNews">${esc(a.notes)}</div>`:'')
-    +line('自动检查新版本','打开时查一次，之后每 6 小时查一次',flip('autoCheck',a.autoCheck,'自动检查新版本'))+line('自动下载新版本','下载好后提醒你，点「重启更新」才会换',flip('autoDownload',a.autoDownload,'自动下载新版本'))
+    +(a.repo?line('给这个项目打星',starred?.done?'谢谢！已经用'+(starred.who?' '+esc(starred.who)+' 这个':'你的')+' GitHub 账号打好了'+count(a.stars):starred?'网页打开了，点右上角的 Star 就好；没登录 GitHub 的要先登录'+count(a.stars):'觉得好用就点一下，用的是你自己的 GitHub 账号'+count(a.stars),starred?.done?tone('已打星','ok'):`<button class="soft starBtn" data-set="star">${STAR}${starred?'再打开一次':'打星'}</button>`):'')
+    +line('自动检查新版本','每天查一次；想马上知道就点右下角「全局检测」',flip('autoCheck',a.autoCheck,'自动检查新版本'))+line('自动下载新版本','下载好后提醒你，点「重启更新」才会换',flip('autoDownload',a.autoDownload,'自动下载新版本'))
     +line('AI 软件的更新','有新版会列在「部署与预登录」，点一下才更新','')+line('项目主页',a.home?esc(a.home):'发布到 GitHub 后显示在这里',a.home?btn('home','打开'):tone('暂时空着'))
   }
  }
@@ -174,6 +176,7 @@
   async download(){notes.app='正在下载';paintSet();try{news.app=await long('download',{},t=>{notes.app=t;paintSet()})}finally{delete notes.app;paintSet()}},
   async apply(){await zimuShell.flush();const v=await ask('kit/apply');toast('正在换成 '+v+'，软件会自动重新打开');await sleep(900);native('quit')},
   home:()=>ask('kit/home'),
+  async star(){starred=await ask('kit/star');if(starred.stars!=null)news.app.stars=starred.stars;paintSet()},
   async mac(){mac=null;paintGuide();mac=await ask('kit/mac');paintGuide()},pick(id){chosen.has(id)?chosen.delete(id):chosen.add(id);paintGuide()},
   back(){step=Math.max(0,step-1);watching++;paintGuide()},later:finish,
   async next(){
@@ -199,6 +202,8 @@
  $('#gear').onclick=()=>openSet()
  window.zimuSettings={open:openSet,guide:openGuide,first,start}
  // 开机：全新的电脑自动打开引导；有新版就在齿轮上亮一个点，并说一声
+ // 去网页打完星回来，数字跟着变
+ addEventListener('focus',async()=>{if(!starred||starred.done||mode!=='set'||at!=='new')return;const n=await ask('kit/stars').catch(()=>null);if(n!=null&&news?.app){news.app.stars=n;paintSet()}})
  let told=''
  async function look2(){
   const was=told,a=(await readNews()).app;if(a.done.time&&a.done.time*1000>Date.now()-180000&&!look2.done){look2.done=true;toast(a.done.ok?'已更新到 '+a.done.version:'没有更新：'+a.done.why)}

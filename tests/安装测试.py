@@ -27,4 +27,27 @@ for how, p in (('brew', '/opt/homebrew/Caskroom/antigravity-cli/1/agy'), ('npm',
 channels.write(channels.SETTING, dict(ai='claude', talkAi='claude')); ok('Claude 藏好了，选过它的回到默认', 'claude' not in kit.KITS and 'claude' not in channels.shown() and channels.who() != 'claude' and channels.who('talk') == 'agy' and err(channels.choose, 'claude'))
 keep = kit.run; kit.run = lambda *a: (1, ''); ok('查登录超时不冤枉人', kit.login_ok('agy', 'x')[0] is None); kit.run = lambda *a: (1, 'Not signed in'); ok('真没登录要说', kit.login_ok('agy', 'x')[0] is False); kit.run = keep
 real = update.repo; ok('正式的发布地址已经填好', real() == 'zimu0115/zimu-aigc-studio'); update.repo = lambda: ''; s = update.check(); update.repo = real; ok('没填发布地址就安静不查', not s['repo'] and not s['has'] and not s['error'])
+# 一天只查一次，重开软件也记得；打星
+import json; keep, seen = kit.get, []
+def page(url, *a):
+    seen.append(url)
+    return json.dumps(dict(stargazers_count=7) if url.endswith('aigc-studio') else dict(tag_name='v99.0.0', body='新东西', assets=[dict(name='zimu-aigc-99.0.0-' + x, browser_download_url='u-' + x, digest='', size=1) for x in ('mac-arm64.zip', 'windows-x64.exe')]))
+kit.get = page; ok('没查过就该查', update.due()); s = update.check(); ok('Mac 和 Windows 各认各的安装包', s['has'] and update.NOW['file']['url'] == ('u-windows-x64.exe' if update.WIN else 'u-mac-arm64.zip') and s['stars'] == 7)
+ok('去的是 zimu0115 的项目', all('/repos/zimu0115/zimu-aigc-studio' in u for u in seen)); ok('查过了一天内不再查', not update.due())
+update.NOW.update(latest='', checked=0, stars=None, file=None); update.recall(); ok('重开软件还记得有新版', update.state()['has'] and update.NOW['file'] and update.state()['stars'] == 7)
+d = json.loads(update.LAST.read_text('utf-8')); update.LAST.write_text(json.dumps(dict(d, good=time.time() - 86401)), 'utf-8'); ok('过了一天就该查', update.due()); update.LAST.write_text(json.dumps(dict(d, good=time.time() + 9999)), 'utf-8'); ok('电脑时间往回调过也会查', update.due())
+def down(*a): raise OSError()
+update.LAST.unlink(); kit.get = down; s = update.check(); ok('没联网不算查过', update.due() and s['error']); kit.get = page
+naps, did = [], []
+def nap(t):
+    naps.append(t)
+    if len(naps) > 3: raise SystemExit
+real = update.time.sleep, kit.check, update.check; update.time.sleep, kit.check, update.check = nap, lambda: did.append(1), lambda: (update.keep(), update.state())[1]
+try: update.watch()
+except SystemExit: pass
+update.time.sleep, kit.check, update.check = real; ok('一直开着，一天内也只查一次', did == [1])
+went, cmds = [], []; real = kit.run, update.system.launch, update.shutil.which; update.system.launch = went.append; update.shutil.which = lambda *a, **k: ''
+r = update.star(); ok('没有 gh 就打开项目网页', r['done'] is False and went == ['https://github.com/zimu0115/zimu-aigc-studio'])
+update.shutil.which = lambda *a, **k: 'gh'; kit.run = lambda c, *a: (cmds.append(c), (0, 'someone\n'))[1]; r = update.star(); ok('登录过 gh 就直接打好', r['done'] and r['who'] == 'someone' and len(went) == 1 and cmds[0][-1] == 'user/starred/zimu0115/zimu-aigc-studio')
+kit.run = lambda *a: (1, ''); r = update.star(); ok('gh 没登录也退回到打开网页', r['done'] is False and len(went) == 2); kit.run, update.system.launch, update.shutil.which = real; kit.get = keep
 print('安装 全部通过' if not bad else '安装 没过：' + '、'.join(bad)); sys.exit(bool(bad))

@@ -4,11 +4,17 @@ import hashlib, json, os, plistlib, re, shlex, shutil, subprocess, threading, ti
 from pathlib import Path
 import kit, system
 from system import WIN
-from core import BRAND, DATA, PROGRAM, SOLO, Trouble, read
+from core import BRAND, DATA, PROGRAM, SOLO, Trouble, read, write
 
 HOME = DATA / '更新'; ID = 'local.zimu.assetstudio' if SOLO else 'local.zimu.aigcstudio'; NAME = BRAND + ('.exe' if WIN else '.app'); API = os.environ.get('ZIMU_UPDATE_API') or 'https://api.github.com'
 VERSION = ((PROGRAM / '版本.txt').read_text('utf-8') if (PROGRAM / '版本.txt').is_file() else '0').strip()
-LOCK = threading.Lock(); NOW = dict(checked=0, latest='', notes='', error='', note='', page='')
+LOCK = threading.Lock(); NOW = dict(checked=0, latest='', notes='', error='', note='', page='', stars=None)
+DAY = 86400; LAST = HOME / '上次检查.json'      # 一天只查一次，所以上次查到的要记在电脑上，重开软件接着用
+def keep(): write(LAST, dict(good=time.time(), new=kit.NEW, **{k: NOW.get(k) for k in ('checked', 'latest', 'notes', 'page', 'file', 'stars')}))
+def recall():
+    d = read(LAST)
+    if isinstance(d, dict) and d.get('good'): NOW.update({k: d[k] for k in ('checked', 'latest', 'notes', 'page', 'file', 'stars') if k in d}); kit.NEW.update(d.get('new') or {})
+def due(): return not 0 <= time.time() - ((read(LAST) or {}).get('good') or 0) < DAY      # 电脑时间往回调过，也当该查了
 def repo():
     r = str((read(PROGRAM / '更新地址.json') or {}).get('repo') or '').strip()
     r = os.environ.get('ZIMU_UPDATE_REPO', r); return r if re.fullmatch(r'[\w.-]+/[\w.-]+', r) else ''
@@ -30,12 +36,23 @@ def state():
 def check():
     r = repo(); NOW['checked'] = time.time(); NOW['error'] = ''
     if not r: return state()
+    stars()
     try: d = json.loads(kit.get('%s/repos/%s/releases/latest' % (API, r)))
     except Exception as e:
         NOW['error'] = '还没有发布过版本。' if getattr(e, 'code', 0) == 404 else 'GitHub 暂时限制了查询次数，过一会儿会再查。' if getattr(e, 'code', 0) in (403, 429) else '没连上 GitHub，过一会儿会再查。'; return state()
     file = next((a for a in d.get('assets', []) if re.fullmatch(('zimu-asset' if SOLO else 'zimu-aigc') + (r'-[\d.]+-windows-x64\.exe' if WIN else r'-[\d.]+-mac-arm64\.zip'), a['name'])), None)
-    NOW.update(latest=kit.number(d.get('tag_name')) if file else '', notes=str(d.get('body') or '')[:4000], page=str(d.get('html_url') or ''), file=file and dict(url=file['browser_download_url'], digest=str(file.get('digest') or ''), size=file.get('size') or 0))
+    NOW.update(latest=kit.number(d.get('tag_name')) if file else '', notes=str(d.get('body') or '')[:4000], page=str(d.get('html_url') or ''), file=file and dict(url=file['browser_download_url'], digest=str(file.get('digest') or ''), size=file.get('size') or 0)); keep()
     return state()
+def stars():
+    try: NOW['stars'] = int(json.loads(kit.get('%s/repos/%s' % (API, repo()), 6))['stargazers_count'])
+    except Exception: pass                                                    # 只是个数字，没查到就不显示
+    return NOW['stars']
+def star():
+    """用户点了「打星」。登录过 GitHub 官方小工具 gh 的，直接打好；其余的打开项目网页，由用户自己点。工作台不碰 GitHub 的密码和令牌。"""
+    gh = shutil.which('gh', path=os.pathsep.join([kit.ENV.get('PATH') or '', os.environ.get('PATH') or '']))
+    if gh and not kit.run([gh, 'api', '--silent', '-X', 'PUT', 'user/starred/' + repo()])[0]:
+        code, who = kit.run([gh, 'api', 'user', '--jq', '.login']); stars(); return dict(done=True, who='' if code else who.strip(), stars=NOW['stars'])
+    system.launch('https://github.com/' + repo()); return dict(done=False, stars=NOW['stars'])
 def download(note):
     f = NOW.get('file'); app = bundle()
     if not f or not kit.newer(NOW['latest'], VERSION): raise Trouble('现在就是最新版。')
@@ -122,13 +139,16 @@ def swap(app, want, old, pids):
     f.write_text(SWAP % dict(app=q(str(app)), home=q(str(HOME)), data=q(str(DATA)), want=q(want), name=NAME, old=old, pids=' '.join(map(str, pids)), open=q(os.environ.get('ZIMU_UPDATE_OPEN') or '/usr/bin/open')), 'utf-8')
     subprocess.Popen(['/bin/bash', str(f)], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd='/')
 def watch():
-    """打开后过一会儿查一次，之后每 6 小时查一次；关了自动检查就不查。"""
-    time.sleep(20)
+    """一天查一次，关了自动检查就不查。没查成的一小时后再试。每 10 分钟看一眼钟，电脑睡过去也不会漏。"""
+    recall(); time.sleep(20); tried = 0
     while True:
         s = kit.setting()
-        if s.get('autoCheck', True):
+        wait = state()['has'] and not ready() and s.get('autoDownload', True) and bundle()      # 查到了还没下完的，接着下
+        if s.get('autoCheck', True) and (due() or wait) and not 0 <= time.time() - tried < 3600:
+            tried = time.time()
             try:
-                kit.check(); now = check()
+                if due(): kit.check(); check()
+                now = state()
                 if now['has'] and not now['ready'] and s.get('autoDownload', True) and bundle(): download(lambda t: None)
             except Exception as e: NOW['error'] = str(e) if isinstance(e, Trouble) else '这次没有查成，过一会儿会再查。'
-        time.sleep(6 * 3600)
+        time.sleep(600)
