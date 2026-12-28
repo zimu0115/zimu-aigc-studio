@@ -35,6 +35,7 @@ for line in sys.stdin:
             h, t = like(part); h and u.SetForegroundWindow(h); print('有 ' + t if h else '没有，现在开着：%s' % [t for _, t in windows()])
         elif do == 'key': k = KEYS[rest]; u.keybd_event(k, 0, 0, 0); time.sleep(.05); u.keybd_event(k, 0, 2, 0); print('按了', rest)
         elif do == 'close': h, t = like(rest); h and u.PostMessageW(h, 0x10, 0, 0); print('关', t or '没找到')
+        elif do == 'blue': r, g, b = ImageGrab.grab().getpixel((760, 560))[:3]; print('蓝' if b > 120 and r < 40 else '没有蓝窗', r, g, b)      # Windows 的「已保护你的电脑」在不在
         elif do == 'min': print('收起', [t for h, t in windows() if rest in t and (u.ShowWindow(h, 6) or 1)])
         elif do == 'place': t, x, y, w, h = rest.rsplit(',', 4); k = window(t)[0]; u.ShowWindow(k, 9); u.MoveWindow(k, int(x), int(y), int(w), int(h), True); print('放到', *window(t))
         else: print('不认识', do)

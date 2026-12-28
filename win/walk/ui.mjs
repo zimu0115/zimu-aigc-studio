@@ -5,7 +5,7 @@ const PORT = process.env.PORT_CDP || '9333', OUT = process.env.OUT || 'shots', V
 fs.mkdirSync(OUT, { recursive: true })
 export const sleep = t => new Promise(r => setTimeout(r, t * 1e3))
 let page, ws, n = 0; const w = new Map, ctx = new Map; export const bad = [], notes = []
-export const cdp = (method, params = {}) => new Promise((a, b) => { w.set(++n, [a, b]); ws.send(JSON.stringify({ id: n, method, params })) })
+export const cdp = (method, params = {}) => new Promise((a, b) => { w.set(++n, [a, b]); setTimeout(b, 6e4, Error('页面一分钟没有回应')); ws.send(JSON.stringify({ id: n, method, params })) })
 export async function attach(tries = 120) {
   page = null; for (let i = 0; i < tries && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(p => p.type === 'page' && p.url.startsWith('http://127.0.0.1')) } catch {} if (!page) await sleep(.5) }
   if (!page) throw Error('没有等到工作台页面')
@@ -45,6 +45,16 @@ export const ask = line => new Promise(r => { told.push(r); grab.stdin.write(lin
 let no = +(process.env.FROM || 0)
 export const P = async (name, say = '') => { const f = `${String(++no).padStart(2, '0')} ${name}`; if (grab) await ask('shot ' + OUT + '/' + f + '.png'); else { const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(`${OUT}/${f}.png`, Buffer.from(r.data, 'base64')) } notes.push({ file: f + '.png', name, say, bad: bad.splice(0) }); console.log('图', f, notes.at(-1).bad.length ? '页面报错：' + notes.at(-1).bad.join(' ; ') : ''); save() }
 const save = () => fs.writeFileSync(OUT + '/记录.json', JSON.stringify(notes, null, 1))
+// 出错时留下证据：后台停在哪一行、任务是什么状态、接口多久才回
+let dumps = 0; async function why() {
+  if (process.platform !== 'win32' || dumps++ > 2) return; const D = process.env.LOCALAPPDATA + '/子牧AIGC工作台', say = (...a) => console.log('  证据', ...a)
+  try { const t = Date.now(), r = await fetch('http://127.0.0.1:' + (process.env.PORT_APP || 8830) + '/health', { signal: AbortSignal.timeout(8e3) }); say('后台回应', r.status, Date.now() - t, '毫秒') } catch (e) { say('后台没有回应', e.message) }
+  try { for (const id of fs.readdirSync(D + '/任务')) { const j = JSON.parse(fs.readFileSync(`${D}/任务/${id}/job.json`, 'utf8')), at = `${D}/任务/${id}/${j.attempt}`; if (j.state === '完成') continue
+    say(j.step, j.title, j.state, j.kind, j.why, '已过', Math.round(Date.now() / 1e3 - j.time), '秒', fs.existsSync(at) ? fs.readdirSync(at).join(' ') : '没有文件夹'); for (const f of ['err.log', 'out.log', 'exit', 'started']) if (fs.existsSync(at + '/' + f)) say(f, fs.readFileSync(at + '/' + f, 'utf8').slice(-900)) } } catch (e) { say('任务读不了', e.message) }
+  try { const { execFileSync: x } = await import('node:child_process'), o = { encoding: 'utf8', timeout: 25e3, stdio: ['ignore', 'pipe', 'pipe'] }
+    for (const l of x('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"name='python.exe' or name='pythonw.exe'\" | % { \"$($_.ProcessId) $($_.CommandLine)\" }"], o).split('\n').filter(l => /ZimuAIGC/.test(l))) { say(l.slice(0, 200)); try { say(x('py-spy', ['dump', '--pid', l.trim().split(' ')[0]], o).slice(0, 6000)) } catch (e) { say('看不了', String(e.stderr || e.message).slice(0, 200)) } } } catch (e) { say('进程列不出', e.message.slice(0, 200)) }
+  try { say('日志', fs.readFileSync(D + '/日志.txt', 'utf8').slice(-2500)) } catch {}
+}
 export const fail = []
-export const T = async (name, f) => { try { await f() } catch (e) { fail.push(name); console.log('没过', name, String(e.message || e).slice(0, 400)); try { console.log((await list()).slice(0, +(process.env.LONG || 2600))) } catch {} await P('没走通 ' + name, String(e.message || e).slice(0, 300)).catch(() => {}); try { await key('Escape') } catch {} } }
+export const T = async (name, f) => { try { await f() } catch (e) { fail.push(name); console.log('没过', name, String(e.message || e).slice(0, 400)); try { console.log((await list()).slice(0, +(process.env.LONG || 2600))) } catch {} await P('没走通 ' + name, String(e.message || e).slice(0, 300)).catch(() => {}); await why(); try { await key('Escape') } catch {} } }
 export const end = () => { save(); console.log(fail.length ? '没过 ' + fail.length + ' 步：' + fail.join('、') : '全部走通'); grab?.stdin.end(); process.exit(fail.length ? 1 : 0) }

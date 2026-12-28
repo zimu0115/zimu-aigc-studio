@@ -16,7 +16,9 @@ if (WIN) {
     const f = fs.readdirSync('dist').find(n => n.startsWith('zimu-aigc-')), at = process.env.USERPROFILE + '\\Downloads\\' + f; fs.copyFileSync('dist/' + f, at)
     run('explorer.exe', '/select,' + at); await sleep(5); await P('下载好的安装包', '在「下载」文件夹里，双击它')
     fs.writeFileSync(at + ':Zone.Identifier', '[ZoneTransfer]\r\nZoneId=3\r\n'); run('explorer.exe', at); await sleep(12); await P('双击以后', '网上下载的文件，Windows 会先拦一下'); fs.writeFileSync(at + ':Zone.Identifier', '')
-    await ask('key escape'); try { execFileSync('taskkill', ['/F', '/T', '/IM', f]) } catch {} await sleep(1); run(at); await seen('安装 -', 40); await sleep(1.5); await P('安装第一页')
+    if ((await ask('blue')).startsWith('蓝')) { await ask('click 746,379'); await sleep(1.5); await P('点更多信息以后', '再点「仍要运行」就能装') }
+    for (const at of ['1149,705', '1203,265']) if ((await ask('blue')).startsWith('蓝')) { await ask('click ' + at); await sleep(1.5) }
+    try { execFileSync('taskkill', ['/F', '/T', '/IM', f]) } catch {} await sleep(1); run(at); await seen('安装 -', 40); await sleep(1.5); await P('安装第一页')
     await ask('key enter'); await sleep(3); await P('正在安装')
     for (let i = 0; i < 90 && !(fs.existsSync(APP + '/unins000.exe') && fs.existsSync(APP + '/app/版本.txt') && fs.existsSync(process.env.USERPROFILE + '/Desktop/' + NAME + '.lnk')); i++) await sleep(1); await sleep(5); await P('装好了')
   })

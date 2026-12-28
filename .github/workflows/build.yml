@@ -197,8 +197,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: 取安装包
         run: |
-          $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; gh run download $id -n installer -D dist; python -m pip install -q pillow imageio-ffmpeg
+          $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; gh run download $id -n installer -D dist; python -m pip install -q pillow imageio-ffmpeg py-spy
       - name: 从安装走到卸载，每一步截图
+        timeout-minutes: 14
         run: |
           [Console]::OutputEncoding=[Text.Encoding]::UTF8; mkdir walk -Force | Out-Null
           $env:ZIMU_FF=(python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())"); $env:ZIMU_STUB=(python -c "import pip._vendor.distlib as d,os;print(os.path.join(os.path.dirname(d.__file__),'t64.exe'))"); $env:GRAB=(Get-Command python).Source
