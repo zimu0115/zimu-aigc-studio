@@ -688,7 +688,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc: self.json({'error':system.speak(plain(exc))},400)
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('--port',type=int,default=8788); parser.add_argument('--open',action='store_true')
+    parser=argparse.ArgumentParser(); parser.add_argument('--port',type=int,default=8788); parser.add_argument('--open',action='store_true'); parser.add_argument('--parent',type=int)
     args=parser.parse_args()
     for port in range(args.port,args.port+20):
         try: httpd=Server(('127.0.0.1',port),Handler); break
@@ -698,6 +698,7 @@ def main():
     url=f'http://127.0.0.1:{httpd.server_port}'
     write_json(DATA/'runtime.json',{'url':url,'pid':os.getpid()}); MOTION.recover()
     print('子牧视频工作台：'+url,flush=True)
+    if args.parent: threading.Thread(target=system.watch,args=(args.parent,lambda: os._exit(0)),daemon=True).start()      # 主后台意外没了，这里也退，不然重开时占着存档进不来
     if args.open: webbrowser.open(url)
     try: httpd.serve_forever()
     except KeyboardInterrupt: pass

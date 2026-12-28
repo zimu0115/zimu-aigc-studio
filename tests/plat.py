@@ -1,5 +1,5 @@
 """测试在 Mac 和 Windows 上都能跑：不同的地方放这里。"""
-import io, os, subprocess, sys, zipfile
+import io, os, re, subprocess, sys, zipfile
 from pathlib import Path
 WIN = os.name == 'nt'; HERE = Path(__file__).resolve().parent; sys.path.append(str(HERE.parent)); import system
 FF = os.environ.get('ZIMU_FF') or '/opt/homebrew/bin/ffmpeg'
@@ -20,6 +20,9 @@ def private(f):
     if not WIN: return oct(Path(f).stat().st_mode)[-3:] == '600'
     said = subprocess.run(['icacls', str(f), '/findsid', '*S-1-1-0'], capture_output=True).stdout + subprocess.run(['icacls', str(f), '/findsid', '*S-1-5-32-545'], capture_output=True).stdout + subprocess.run(['icacls', str(f), '/findsid', '*S-1-5-11'], capture_output=True).stdout
     return str(f).encode('mbcs', 'replace') not in said and Path(f).name.encode() not in said
+def holds(pattern, *dirs):
+    """这些文件夹里有没有哪个文件写着这几个字。锁文件是空的，Windows 上读不了，跳过。"""
+    return [str(x) for d in dirs for x in Path(d).rglob('*') if x.is_file() and x.name != 'server.lock' and re.search(pattern, x.read_bytes())]
 def shape(f): return list(system.tools().dims(f)) if WIN else [int(x) for x in subprocess.run(['sips', '-g', 'pixelWidth', '-g', 'pixelHeight', str(f)], capture_output=True, text=True).stdout.split() if x.isdigit()][-2:]
 def tool(*a):
     if WIN: return system.tools().run(*a).decode()

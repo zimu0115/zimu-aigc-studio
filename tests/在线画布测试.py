@@ -115,7 +115,7 @@ try:
         tell(mode='lost'); j = wait(send(ready()), 'failed'); time.sleep(2); ok('交了没等到回执：绝不再交第二次', '不会自动再提交' in j['error'] and '没有扣' not in j['error'] and len(seen()['jobs']) == c + 1, j['error'])
         tell(mode='fail'); j = wait(send(ready()), 'failed'); ok('平台没做成，会标出来', '没有生成成功' in j['message'])
         tell(mode='', slow=6); a = send(ready()); wait(a, 'running'); c = len(seen()['jobs']); desk.kill(); desk.wait(); up(); wait(a, 'completed'); ok('做到一半强行关掉，重开接着收，不重交', len(seen()['jobs']) == c)
-        f = BASE / 'login/kling.json'; ok('登录凭证只有本人能读，也不进记录', plat.private(f) and not [x for x in (BASE / 'data').rglob('*') if x.is_file() and re.search(rb'A2|access_token', x.read_bytes())])
+        f = BASE / 'login/kling.json'; ok('登录凭证只有本人能读，也不进记录', plat.private(f) and not plat.holds(rb'A2|access_token', BASE / 'data'))
         r = post('online/forget', id='kling'); ok('断开就删掉凭证，做好的还在', not f.exists() and not row()['connected'] and any(j['videos'] for j in get('status?project=' + pid)['jobs']))
     if PART != '可灵':
         # ---- 即梦：走官方小工具 ----
@@ -146,7 +146,7 @@ try:
         turn(mode='', slow=6); a = send(draw()); wait(a, 'running'); time.sleep(1); c = len(jm()['runs']); desk.kill(); desk.wait(); up(); wait(a, 'completed'); ok('即梦：做到一半强行关掉，重开接着收，不重交', len(jm()['runs']) == c)
         turn(slow=1, boards=[]); i = draw(); ok('即梦：画布在网页上被删了，自动换一张新的', i['price'] == 20 and len(jm()['boards']) == 1); wait(send(i), 'completed')
         turn(login=False); e = why(lambda: post('online/info', id='jimeng')); ok('即梦：登录过期会让人重新连接', '重新连接' in e, e); turn(login=True)
-        ok('即梦：放行口令不进记录', not subprocess.run(['grep', '-rlE', 'creditConfirmationToken|credit-token', str(BASE / 'data'), str(BASE / 'login')], capture_output=True, text=True).stdout)
+        ok('即梦：放行口令不进记录', not plat.holds(rb'creditConfirmationToken|credit-token', BASE / 'data', BASE / 'login'))
         r = post('online/forget', id='jimeng'); ok('即梦：断开就退出登录、删掉小工具，做好的还在', not jm()['login'] and not list((BASE / 'login/工具').glob('jimeng*')) and not next(x for x in r if x['id'] == 'jimeng')['connected'])
     # 新电脑第一次打开：视频页还没开过，引导里就要能列出平台
     P = free(); first = subprocess.Popen([sys.executable, '-B', str(HERE.parent / 'server.py'), '--port', str(P)], env=dict(os.environ, ZIMU_FAKE='1', ZIMU_ONLINE_FAKE=K, ZIMU_HOME=str(BASE / 'new'), ZIMU_OUT=str(BASE / 'new-out'), ZIMU_VIDEO_OUT=str(BASE / 'new-v'), ZIMU_VIDEO_PORT=str(free()), ZIMU_ONLINE_HOME=str(BASE / 'new-login'), PYTHONDONTWRITEBYTECODE='1'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

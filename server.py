@@ -49,7 +49,7 @@ class Video:
                        ZIMU_SKILLS=str(PROGRAM / 'rules'), ZIMU_SHELL=origin, PYTHONDONTWRITEBYTECODE='1')
             self.data.mkdir(parents=True, exist_ok=True); (self.data / 'runtime.json').unlink() if (self.data / 'runtime.json').exists() else None
             log = open(DATA / '视频后台.log', 'ab')
-            self.process = subprocess.Popen([sys.executable, str(PROGRAM / ('tests/fake_video.py' if FAKE else 'video/server.py')), '--port', os.environ.get('ZIMU_VIDEO_PORT', '8860' if SOLO else '8840')], stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env, cwd=str(PROGRAM / 'video'))
+            self.process = subprocess.Popen([sys.executable, str(PROGRAM / ('tests/fake_video.py' if FAKE else 'video/server.py')), '--port', os.environ.get('ZIMU_VIDEO_PORT', '8860' if SOLO else '8840'), '--parent', str(os.getpid())], stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env, cwd=str(PROGRAM / 'video'))
             for _ in range(150):
                 if self.process.poll() is not None: raise Trouble('视频后台没有启动成功，请查看「视频后台.log」。')
                 if self.url() and self.ping(): return self.url()
