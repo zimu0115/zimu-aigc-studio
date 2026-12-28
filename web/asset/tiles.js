@@ -139,7 +139,7 @@ function enlargePic(m,n){
  m.upTo=n;m.wantHd=1;save();keepPosition();toast('正在本机超分到 '+n+' 倍，不花额度。做好自动换上，原图留着');hdTick()
 }
 // 排着队放大：刚定稿的人物图默认 2 倍，手动点的按点的倍数。关掉再打开也会接着做
-let hdBusy=false
+let hdBusy=false,hdNone=false
 async function hdTick(){
  if(hdBusy||!ready)return
  for(const pr of db.projects)for(const x of pr.assets||[])for(const m of x.items||[]){
@@ -152,7 +152,8 @@ async function hdTick(){
   try{
    const now=m.file,from=upBase(x,m),file=await desk.call('studio','enlarge',{file:from,scale:n,auto:!hand})
    if(m.wantHd&&m.file===now){if(file!==from){m.ups=[...new Set([...(m.ups||[]),now])].filter(f=>f!==from&&f!==file);m.raw=from;m.file=file;m.up=n}end();save(pr);if(hand)say(x.name+' 已超分到 '+n+' 倍')}
-  }catch(e){if((m.wantHd=(m.wantHd||1)+1)>3){end();say(x.name+' 没有超分成功，照常使用现在这张')}save(pr)}
+  }catch(e){if(/显卡用不了/.test(e.message)){end();if(hand)say(e.message);else if(!hdNone)say('这台电脑的显卡用不了高清放大，定稿照常用原来的大小');hdNone=true} // 只说一次
+   else if((m.wantHd=(m.wantHd||1)+1)>3){end();say(x.name+' 没有超分成功，照常使用现在这张')}save(pr)}
   finally{hdBusy=false;enlarging.delete(m.id);show();parent.zimuShell?.refresh?.()}
   return
  }

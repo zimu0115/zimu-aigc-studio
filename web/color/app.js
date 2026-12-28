@@ -79,7 +79,7 @@ async function collect(j,work,follow=true){
   if(follow&&(c||a.active===(j.from||j.parent))){a.active=v.id;if(!c)say(title(a)+'　'+nameOf(v)+' 做好了')}
   else if(!follow)a.active=v.id
   return v
- }catch(e){if(j.auto){const p=a?.versions.find(x=>x.id===j.parent);if(p?.wantHd&&(p.wantHd=+p.wantHd+1)>3){delete p.wantHd;say(title(a)+'　没有超分成功，照常使用现在这张')}}else faults[j.asset]=e.message||String(e)}
+ }catch(e){if(j.auto){const p=a?.versions.find(x=>x.id===j.parent);if(p?.wantHd&&/显卡用不了/.test(e.message))delete p.wantHd;else if(p?.wantHd&&(p.wantHd=+p.wantHd+1)>3){delete p.wantHd;say(title(a)+'　没有超分成功，照常使用现在这张')}}else faults[j.asset]=e.message||String(e)}
  finally{db.jobs=jobs().filter(x=>x!==j);delete notes[j.id];draw();save().catch(error)}
 }
 const labelOf=c=>c.kind==='look'?LOOKS.find(l=>l[0]===c.look)[1]:'参考调色'

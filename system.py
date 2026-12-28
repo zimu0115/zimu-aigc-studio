@@ -11,6 +11,7 @@ if WIN:
     import builtins, ctypes, io, msvcrt
     from ctypes import wintypes as W
     K = ctypes.WinDLL('kernel32', use_last_error=True)
+    K.SetErrorMode(0x8003)                                                  # 带出来的小程序缺文件时，不许 Windows 自己弹英文报错窗；原因由我们用中文说
     K.OpenProcess.restype = W.HANDLE; K.OpenProcess.argtypes = (W.DWORD, W.BOOL, W.DWORD); K.CloseHandle.argtypes = (W.HANDLE,)
     K.WaitForSingleObject.argtypes = (W.HANDLE, W.DWORD); K.WaitForSingleObject.restype = W.DWORD
     K.GetProcessTimes.argtypes = (W.HANDLE, *[ctypes.POINTER(W.FILETIME)] * 4)

@@ -56,5 +56,5 @@ let dumps = 0; async function why() {
   try { say('日志', fs.readFileSync(D + '/日志.txt', 'utf8').slice(-2500)) } catch {}
 }
 export const fail = []
-export const T = async (name, f) => { try { await f() } catch (e) { fail.push(name); console.log('没过', name, String(e.message || e).slice(0, 400)); try { console.log((await list()).slice(0, +(process.env.LONG || 2600))) } catch {} await P('没走通 ' + name, String(e.message || e).slice(0, 300)).catch(() => {}); await why(); try { await key('Escape') } catch {} } }
+export const T = async (name, f) => { try { await f(); if (grab) { const r = await ask('wait 0 System Error'); if (r.startsWith('有')) throw Error('冒出系统报错窗：' + r) } } catch (e) { fail.push(name); console.log('没过', name, String(e.message || e).slice(0, 400)); try { console.log((await list()).slice(0, +(process.env.LONG || 2600))) } catch {} await P('没走通 ' + name, String(e.message || e).slice(0, 300)).catch(() => {}); await why(); try { await key('Escape') } catch {} } }
 export const end = () => { save(); console.log(fail.length ? '没过 ' + fail.length + ' 步：' + fail.join('、') : '全部走通'); grab?.stdin.end(); process.exit(fail.length ? 1 : 0) }
