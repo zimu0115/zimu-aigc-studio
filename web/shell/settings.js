@@ -180,7 +180,7 @@
    if(step===3)return finish()
    if(step===0){step=1;if(mine().every(r=>r.here)){step=2;watch()}else return void installAll()}
    else if(step===1){step=2;watch()}
-   else{step=3;watching++;notes.moved=await ask('kit/guided').catch(()=>false);if(notes.moved)spread()}
+   else{step=3;watching++;notes.moved=await ask('kit/guided').catch(()=>false);if(notes.moved)spread();paintGuide();await readRows(true).catch(()=>{})} // 刚登录完就点过来的，再查一次
    paintGuide()
   }
  }

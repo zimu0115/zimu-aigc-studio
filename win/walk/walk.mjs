@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn, execFileSync } from 'node:child_process'
-import { ask, attach, c, end, fail, go, has, inFrame, js, key, P, pos, sleep, T, text, type, until, xy } from './ui.mjs'
+import { ask, attach, c, cdp, end, fail, go, has, inFrame, js, key, P, pos, sleep, T, text, type, until, xy } from './ui.mjs'
 const WIN = !!process.env.GRAB, NAME = '子牧AIGC工作台', APP = process.env.APP_DIR || '', PART = process.env.PART || 'all'
 const on = p => PART === 'all' || PART.split(',').includes(p)
 const run = (exe, ...a) => spawn(exe, a, { detached: true, stdio: 'ignore' }).unref()
@@ -12,21 +12,23 @@ const seen = async (part, sec = 60) => { const r = await ask(`wait ${sec} ${part
 
 if (WIN) {
   console.log(await ask('size 1920x1080'))
-  await T('安装', async () => {
+  await ask('min GitHub'); await T('安装', async () => {
     const f = fs.readdirSync('dist').find(n => n.startsWith('zimu-aigc-')), at = process.env.USERPROFILE + '\\Downloads\\' + f; fs.copyFileSync('dist/' + f, at)
     run('explorer.exe', '/select,' + at); await sleep(5); await P('下载好的安装包', '在「下载」文件夹里，双击它')
-    run(at); await seen('安装', 40); await sleep(1.5); await P('安装第一页', '只有一页，要不要在桌面放图标')
-    await ask('key enter'); await sleep(4); await P('正在安装'); await seen('安装', 5)
-    for (let i = 0; i < 80 && !(fs.existsSync(APP + '/unins000.exe') && fs.existsSync(APP + '/app/版本.txt')); i++) await sleep(1); await sleep(5); await P('装好了', '点「完成」就会打开工作台')
+    fs.writeFileSync(at + ':Zone.Identifier', '[ZoneTransfer]\r\nZoneId=3\r\n'); run('explorer.exe', at); await sleep(12); await P('双击以后', '网上下载的文件，Windows 会先拦一下'); fs.writeFileSync(at + ':Zone.Identifier', '')
+    await ask('key escape'); try { execFileSync('taskkill', ['/F', '/T', '/IM', f]) } catch {} await sleep(1); run(at); await seen('安装 -', 40); await sleep(1.5); await P('安装第一页')
+    await ask('key enter'); await sleep(3); await P('正在安装')
+    for (let i = 0; i < 90 && !(fs.existsSync(APP + '/unins000.exe') && fs.existsSync(APP + '/app/版本.txt') && fs.existsSync(process.env.USERPROFILE + '/Desktop/' + NAME + '.lnk')); i++) await sleep(1); await sleep(5); await P('装好了')
   })
   await T('换替身', async () => console.log(execFileSync(APP + '/app/runtime/python.exe', ['-B', 'win/walk/stage.py', APP + '/app', '.'], { encoding: 'utf8', env: { ...process.env } })))
-  await T('第一次打开', async () => { await ask('key enter'); await seen(NAME, 60); await P('刚点开', '等软件启动'); await attach(); await sleep(4) })
+  await T('第一次打开', async () => { await ask('key enter'); await seen(NAME, 60); await P('刚点开', '等软件启动'); await attach(); await sleep(4); await ask('close Downloads') })
+  if (fail.length) end()
 } else await attach(20)
 
 if (on('引导')) {
   await T('引导', async () => {
     await P('首次引导 选要装的'); await c('开始安装', 1); await P('首次引导 自动安装'); await until('去登录', 40); await sleep(.8); await P('首次引导 登录账号')
-    for (let i = 0; i < 4 && await has('去登录'); i++) await c('去登录', 1.8); await P('首次引导 登录之后')
+    for (let i = 0; i < 4 && await has('去登录'); i++) await c('去登录', 5); await P('首次引导 登录之后')
     await c('css:.setCard .ink', 1.6); if (await has('开始使用')) { await P('首次引导 完成'); await c('开始使用', 1.6) }
   })
   await T('新建项目', async () => { await c('css:#startName', .4); await P('新建项目'); await type('最后一把伞'); await c('创建并进入', 2.5) })
@@ -38,10 +40,10 @@ if (on('剧本')) {
   await T('预演', async () => { await c('生成预演分镜', 1.5); await P('预演 确认窗'); await c('开始画', 1.5); await until('全部重画', 40); await sleep(1); await P('预演 画好了'); await key('Escape'); await sleep(1); if (await has('生成预演视频')) await c('css:[aria-label*=关闭],[title*=关闭]', 1); await c('分镜表', 1.3); await P('剧本 分镜表带画面') })
 }
 if (on('资产')) {
-  await T('整理资产', async () => { await go('资产'); await P('资产 还没有资产'); await c('整理资产清单', 1.2); await P('资产 整理确认窗'); await c('整理资产清单', 2); await until('css:.castRow', 40); await sleep(3); await P('资产 清单整理好了') })
+  await T('整理资产', async () => { await go('资产'); await P('资产 自动整理清单'); await until('css:.castRow', 40); await sleep(3); await P('资产 清单整理好了') })
   await T('人物肖像', async () => { await c('生成图片', 1.2); await P('资产 生图确认窗'); await c('开始生成', 1.2); await P('资产 正在生图'); await until('css:.tiny.solid', 40); await sleep(.8); await P('资产 肖像好了'); await c('css:.tiny.solid', 2); await P('资产 肖像定稿') })
   await T('四宫格', async () => { await sleep(3); await c('生成四宫格', 1.2); await P('资产 四宫格设置'); await c('生成四宫格', 1.2); await P('资产 四宫格确认窗'); await c('开始生成', 1.2); await until('css:.tiny.solid', 40); await sleep(.8); await P('资产 四宫格好了'); await c('css:.tiny.solid', 2) })
-  await T('其余自动', async () => { await c('全部自动生成', 1.2); await P('资产 全部自动生成'); await c('生成并自动定稿', 2); for (let i = 0; i < 60 && !await has('css:#next') || await has('停止自动生成'); i++) await sleep(1); await sleep(3); await P('资产 人物都定稿'); await c('场景', 1.2); await P('资产 场景'); await c('道具', 1.2); await P('资产 道具'); await c('音色', 1.2); await P('资产 音色') })
+  await T('其余自动', async () => { await c('全部自动生成', 1.2); await P('资产 全部自动生成'); await c('生成并自动定稿', 2); for (let i = 0; i < 60 && await has('停止自动生成'); i++) await sleep(1); await sleep(2); await P('资产 人物都定稿'); await c('场景', 1.2); await P('资产 场景'); await c('道具', 1.2); await P('资产 道具'); await c('音色', 1.2); await P('资产 音色') })
 }
 if (on('调色')) await T('调色', async () => { await go('调色'); await sleep(1); await P('调色 打开'); await c('css:.fold', 1); await c('冷蓝夜色', 2.5); await P('调色 现成颜色'); await c('并排看', 1); await P('调色 并排对比'); await c('定稿这张', 2); await P('调色 定稿') })
 if (on('提示词')) await T('提示词', async () => {
@@ -61,7 +63,7 @@ if (on('设置')) {
   await T('深色', async () => { await js('zimuShell.flip()'); await sleep(1.5); for (const n of ['剧本', '资产', '剪辑']) { await go(n); await P('深色 ' + n) } await js('zimuShell.flip()'); await sleep(1) })
 }
 if (on('小屏')) await T('小屏幕', async () => { // 笔记本常见的 1920×1080 放大 150%，页面里只剩约 1280×660
-  if (WIN) { console.log(await ask(`place ${NAME},120,80,1296,720`)); await sleep(1.5) }
+  if (WIN) { console.log(await ask(`place ${NAME},120,80,1296,720`)); await sleep(1.5) } else await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 660, deviceScaleFactor: 1, mobile: false })
   for (const n of ['剧本', '资产', '调色', '提示词', '视频', '剪辑']) { await go(n); await sleep(.6); await P('小屏 ' + n) } await go('剪辑'); await c('重新剪', 1.2); await P('小屏 剪辑选感觉'); await key('Escape'); await c('css:#gear', 1.2); await P('小屏 设置'); await key('Escape')
 })
 if (WIN) {

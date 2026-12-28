@@ -44,6 +44,6 @@ def picture(r, to):
     p = r['prompt']
     if '电影分镜草稿' in p: return sheet(r, to)
     ratio = r.get('ratio') or '4:3'                                       # 按画幅认：竖长是四宫格，3:4 是肖像，4:3 是道具，横的是场景
-    src = ROOT / 'web/asset/layouts/adult-7.5.jpg' if ratio == '9:16' else FACE / ('图%d.jpg' % (1 if '阿禾' in p else 0)) if ratio == '3:4' else ART / ('03.jpg' if ratio == '4:3' else '07.jpg')
+    src = ROOT / ('web/asset/layouts/adult-%s.jpg' % ('7.5' if '阿禾' in p else '6.5')) if ratio == '9:16' else FACE / ('图%d.jpg' % (1 if '阿禾' in p else 0)) if ratio == '3:4' else ART / ('03.jpg' if ratio == '4:3' else '07.jpg')
     from PIL import Image
     w, h = map(int, (r.get('ratio') or '4:3').split(':')); im = Image.open(src).convert('RGB'); im = im.crop((100, 0, 280, 135)) if ratio == '4:3' else im; k = min(im.width / w, im.height / h); W, H = int(w * k), int(h * k); im = im.crop(((im.width - W) // 2, (im.height - H) // 2, (im.width + W) // 2, (im.height + H) // 2)); s = 1200 / max(im.size); im.resize((int(im.width * s), int(im.height * s))).save(to); return True

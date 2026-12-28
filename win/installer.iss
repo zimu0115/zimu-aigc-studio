@@ -29,8 +29,12 @@ VersionInfoProductName={#Name}
 [Languages]
 Name: "zh"; MessagesFile: "compiler:Default.isl,{#Work}\zh.isl"
 
-[Tasks]
-Name: "desktopicon"; Description: "在桌面放一个图标"
+; 中文都用微软雅黑，不然一行字里会混进几种字体
+[LangOptions]
+zh.DialogFontName=Microsoft YaHei UI
+zh.DialogFontSize=9
+zh.WelcomeFontName=Microsoft YaHei UI
+zh.WelcomeFontSize=14
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\app"
@@ -41,7 +45,7 @@ Source: "{#Work}\WebView2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{autoprograms}\{#Name}"; Filename: "{app}\{#Name}.exe"; AppUserModelID: "{#Id}"
-Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Name}.exe"; AppUserModelID: "{#Id}"; Tasks: desktopicon
+Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Name}.exe"; AppUserModelID: "{#Id}"
 
 [Run]
 Filename: "{tmp}\WebView2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "正在装微软的网页组件，需要联网，一两分钟…"; Check: NeedWeb
