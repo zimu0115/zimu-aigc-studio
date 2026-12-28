@@ -4,7 +4,14 @@ import json, os, subprocess, sys, time
 from pathlib import Path
 F = Path(os.environ['ZIMU_LIBTV_STATE']); A = sys.argv[1:]; HERE = Path(__file__).resolve().parents[2]
 S = json.loads(F.read_text()) if F.exists() else {'login': True, 'canvas': [], 'nodes': {}, 'runs': [], 'uploads': 0, 'fail': '', 'slow': 3}
-def save(): t = F.with_suffix('.tmp%d' % os.getpid()); t.write_text(json.dumps(S, ensure_ascii=False)); os.replace(t, F)
+FF = os.environ.get('ZIMU_FF') or '/opt/homebrew/bin/ffmpeg'
+def save():
+    t = F.with_suffix('.tmp%d' % os.getpid()); t.write_text(json.dumps(S, ensure_ascii=False))
+    for n in range(60):      # Windows 上别的程序正在读时换不了，等一下再换
+        try: return os.replace(t, F)
+        except PermissionError:
+            if n == 59: raise
+            time.sleep(.05)
 def out(v): print(json.dumps(v, ensure_ascii=False)); sys.exit()
 def bad(m): sys.stderr.write(m); sys.exit(1)
 def opt(k): return A[A.index(k) + 1] if k in A else None
@@ -42,7 +49,7 @@ if A[0] == 'download':
     if any(x in A for x in ('--without-ai-watermark', '--vip')): bad('error: unknown option')
     kind = S['nodes'].get(opt('-n'), {}).get('type')
     if S.get('nofile'): bad('下载失败')
-    if kind == 'audio': subprocess.run(['/opt/homebrew/bin/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=%d:duration=3' % (300 + 40 * len(S['nodes'])), opt('-o') + '/【音色】结果.wav'], check=True); sys.exit()
-    if kind == 'image': subprocess.run(['/opt/homebrew/bin/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=600x800:r=1', '-vf', 'hue=h=%d' % (len(S['nodes']) * 25), '-frames:v', '1', opt('-o') + '/【人物】结果.png'], check=True); sys.exit()
-    subprocess.run(['/opt/homebrew/bin/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:d=2:r=24', '-pix_fmt', 'yuv420p', opt('-o') + '/result.mp4'], check=True); sys.exit()
+    if kind == 'audio': subprocess.run([FF, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=%d:duration=3' % (300 + 40 * len(S['nodes'])), opt('-o') + '/【音色】结果.wav'], check=True); sys.exit()
+    if kind == 'image': subprocess.run([FF, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=600x800:r=1', '-vf', 'hue=h=%d' % (len(S['nodes']) * 25), '-frames:v', '1', opt('-o') + '/【人物】结果.png'], check=True); sys.exit()
+    subprocess.run([FF, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:d=2:r=24', '-pix_fmt', 'yuv420p', opt('-o') + '/result.mp4'], check=True); sys.exit()
 bad('不认识的命令：' + ' '.join(A))

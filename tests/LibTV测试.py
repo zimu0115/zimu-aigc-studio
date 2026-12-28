@@ -71,7 +71,7 @@ def killed(d):
     """三条里第一条正在出、后面还没提交，软件连同命令行一起被强制关掉。"""
     d.set(slow=5); d.bind(); ids = [d.submit(d.prepare(title='第%d段' % n)) for n in (1, 2, 3)]
     while not d.now()['runs']: time.sleep(.05)
-    subprocess.run(['pkill', '-9', '-P', str(d.p.pid)]); time.sleep(.6); d.p.kill(); d.p.wait(); d.up()
+    subprocess.run(['taskkill', '/F', '/T', '/PID', str(d.p.pid)] if plat.WIN else ['pkill', '-9', '-P', str(d.p.pid)], capture_output=True); time.sleep(.6); d.p.kill(); d.p.wait(); d.up()
     js = [d.wait(i, 'completed', 'review', 'failed', 'interrupted') for i in ids]; runs = d.now()['runs']
     assert all(j['videos'] for j in js), [(j['status'], j['error']) for j in js]; assert len(runs) == 3, ('提交次数', len(runs))
 def together(d):

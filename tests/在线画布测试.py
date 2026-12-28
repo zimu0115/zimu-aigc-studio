@@ -1,5 +1,5 @@
 """在线画布（可灵、即梦）的全流程：真的视频后台 + 假的平台。不联网，不花额度。重点查：会不会重复扣。"""
-import base64, hashlib, io, json, os, socket, subprocess, sys, tarfile, zipfile, tempfile, time, urllib.error, urllib.parse, urllib.request
+import base64, hashlib, io, json, os, re, socket, subprocess, sys, tarfile, zipfile, tempfile, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parent)); import plat
@@ -115,7 +115,7 @@ try:
         tell(mode='lost'); j = wait(send(ready()), 'failed'); time.sleep(2); ok('交了没等到回执：绝不再交第二次', '不会自动再提交' in j['error'] and '没有扣' not in j['error'] and len(seen()['jobs']) == c + 1, j['error'])
         tell(mode='fail'); j = wait(send(ready()), 'failed'); ok('平台没做成，会标出来', '没有生成成功' in j['message'])
         tell(mode='', slow=6); a = send(ready()); wait(a, 'running'); c = len(seen()['jobs']); desk.kill(); desk.wait(); up(); wait(a, 'completed'); ok('做到一半强行关掉，重开接着收，不重交', len(seen()['jobs']) == c)
-        f = BASE / 'login/kling.json'; ok('登录凭证只有本人能读，也不进记录', oct(f.stat().st_mode)[-3:] == '600' and not subprocess.run(['grep', '-rlE', 'A2|access_token', str(BASE / 'data')], capture_output=True, text=True).stdout)
+        f = BASE / 'login/kling.json'; ok('登录凭证只有本人能读，也不进记录', plat.private(f) and not [x for x in (BASE / 'data').rglob('*') if x.is_file() and re.search(rb'A2|access_token', x.read_bytes())])
         r = post('online/forget', id='kling'); ok('断开就删掉凭证，做好的还在', not f.exists() and not row()['connected'] and any(j['videos'] for j in get('status?project=' + pid)['jobs']))
     if PART != '可灵':
         # ---- 即梦：走官方小工具 ----

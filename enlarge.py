@@ -30,7 +30,7 @@ def enlarge(src, out, scale, note=lambda t: None):
                 p.wait()
             finally: stop.cancel()
         except OSError: raise Trouble('放大程序没能启动，请重新安装工作台。')
-    if system.WIN and not out.is_file() and re.search(r'vulkan|vkCreate|invalid gpu|no gpu', ''.join(said), re.I): raise Trouble('这台电脑的显卡用不了高清放大（需要支持 Vulkan 的显卡，更新显卡驱动有时能解决）。原图没有变，可以照常用。')
+    if system.WIN and not out.is_file() and (p.returncode & 0xffffffff == 0xc0000135 or re.search(r'vulkan|vkCreate|invalid gpu|no gpu', ''.join(said), re.I)): raise Trouble('这台电脑的显卡用不了高清放大（需要支持 Vulkan 的显卡，更新显卡驱动有时能解决）。原图没有变，可以照常用。')
     if p.returncode or not out.is_file() or not out.stat().st_size: raise Trouble('这张图没有放大成功，原图没有变。可以再试一次。')
     if out.stat().st_size <= LIMIT: return out
     small = out.with_suffix('.jpg')

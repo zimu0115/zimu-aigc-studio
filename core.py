@@ -15,7 +15,7 @@ IMAGES = {'.png', '.jpg', '.jpeg', '.webp', '.heic', '.heif', '.tiff', '.tif', '
 AUDIO = {'.mp3', '.wav', '.m4a', '.aac', '.flac', '.aiff'}
 DOCS = {'.md', '.markdown', '.txt', '.json', '.pdf', '.docx', '.doc', '.rtf'}
 PATHS = system.paths()
-ENV = dict({k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'ANTHROPIC_'))}, PATH=os.pathsep.join(dict.fromkeys(PATHS + os.environ.get('PATH', '').split(os.pathsep))), LANG='zh_CN.UTF-8', **(dict(PYTHONUTF8='1') if WIN else {}))
+ENV = dict({k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'ANTHROPIC_')) and not (WIN and k.upper() == 'PSMODULEPATH')}, PATH=os.pathsep.join(dict.fromkeys(PATHS + os.environ.get('PATH', '').split(os.pathsep))), LANG='zh_CN.UTF-8', **(dict(PYTHONUTF8='1') if WIN else {}))
 
 class Trouble(Exception):
     """给用户看的问题，文字直接显示在界面上。"""

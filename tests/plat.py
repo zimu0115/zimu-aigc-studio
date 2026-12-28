@@ -15,6 +15,11 @@ def fake(name):
     g = f.with_suffix('.exe')
     if not g.exists(): t = g.with_suffix('.%d' % os.getpid()); t.write_bytes(exe(f)); os.replace(t, g)
     return str(g)
+def private(f):
+    """只有本人能读。Windows 看这个文件的权限表里有没有放给别的用户。"""
+    if not WIN: return oct(Path(f).stat().st_mode)[-3:] == '600'
+    said = subprocess.run(['icacls', str(f), '/findsid', '*S-1-1-0'], capture_output=True).stdout + subprocess.run(['icacls', str(f), '/findsid', '*S-1-5-32-545'], capture_output=True).stdout + subprocess.run(['icacls', str(f), '/findsid', '*S-1-5-11'], capture_output=True).stdout
+    return str(f).encode('mbcs', 'replace') not in said and Path(f).name.encode() not in said
 def shape(f): return list(system.tools().dims(f)) if WIN else [int(x) for x in subprocess.run(['sips', '-g', 'pixelWidth', '-g', 'pixelHeight', str(f)], capture_output=True, text=True).stdout.split() if x.isdigit()][-2:]
 def tool(*a):
     if WIN: return system.tools().run(*a).decode()

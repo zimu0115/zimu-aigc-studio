@@ -117,7 +117,7 @@ def swap(app, want, old, pids):
     if WIN:
         f = HOME / '换新.ps1'; q = lambda s: "'%s'" % str(s).replace("'", "''")
         f.write_text(SWAPWIN % dict(app=q(app), home=q(HOME), data=q(DATA), want=q(want), name=q(NAME), old=old, pids=','.join(map(str, pids)), curl=q(system.CURL)), 'utf-8-sig')
-        subprocess.Popen(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(f)], **system.apart(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(HOME)); return
+        subprocess.Popen(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(f)], **system.apart(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(HOME), env={k: v for k, v in os.environ.items() if k.upper() != 'PSMODULEPATH'}); return
     f = HOME / '换新.sh'; q = shlex.quote
     f.write_text(SWAP % dict(app=q(str(app)), home=q(str(HOME)), data=q(str(DATA)), want=q(want), name=NAME, old=old, pids=' '.join(map(str, pids)), open=q(os.environ.get('ZIMU_UPDATE_OPEN') or '/usr/bin/open')), 'utf-8')
     subprocess.Popen(['/bin/bash', str(f)], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd='/')

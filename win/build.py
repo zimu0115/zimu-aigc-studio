@@ -62,10 +62,16 @@ def main():
     for f in ('tool.py', 'media.py'): shutil.copy2(HERE / f, prog / 'win')
     shutil.copy2(get('face'), prog / 'win/models/face_detection_yunet_2023mar.onnx'); shutil.copy2(get('voice'), prog / 'win/models/silero_vad.onnx')
     tree(ROOT / 'upscayl', prog / 'upscayl'); (prog / 'upscayl/upscayl-bin').unlink(missing_ok=True)
-    with zipfile.ZipFile(get('upscayl')) as z: (prog / 'upscayl/upscayl-bin.exe').write_bytes(z.read(next(n for n in z.namelist() if n.endswith('upscayl-bin.exe'))))
+    with zipfile.ZipFile(get('upscayl')) as z: 
+        print(z.namelist())
+        for n in z.namelist():
+            if Path(n).name in ('upscayl-bin.exe', 'vcomp140.dll'): (prog / 'upscayl' / Path(n).name).write_bytes(z.read(n))
     for f in ('版本.txt', '更新地址.json', 'LICENSE', '许可说明.md'): shutil.copy2(ROOT / f, prog)
     if SOLO: (prog / '独立版.txt').write_text('有这个文件，就只开资产和调色。\n', 'utf-8')
     runtime(prog / 'runtime'); shell(home, work)
+    for d in ('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'): shutil.copy2(prog / 'runtime' / d, prog / 'upscayl')      # 放大程序也要用，它只认自己旁边的
+    if not (prog / 'upscayl/vcomp140.dll').is_file():
+        shutil.copy2(sorted(Path('C:/Program Files/Microsoft Visual Studio').glob('*/*/VC/Redist/MSVC/*/x64/Microsoft.VC14*.OpenMP/vcomp140.dll'))[-1], prog / 'upscayl')
     print('文件夹 %.0f MB' % (sum(f.stat().st_size for f in home.rglob('*') if f.is_file()) / 1e6))
     if '--folder' in ARGS: return
     shutil.copy2(get('setup'), work / 'WebView2Setup.exe'); shutil.copy2(get('chinese'), work / 'zh.isl')
