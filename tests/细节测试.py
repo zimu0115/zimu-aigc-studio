@@ -716,7 +716,9 @@ def lively():
     assert js.count('calm.matches') >= 3 and "ghost.inert=true" in js and '.zBye *{animation:none!important;pointer-events:none!important}' in css and "'/moves.js'" in (ROOT / 'video/server.py').read_text('utf-8')
 def run(c):
     try: c[1](); print('通过', c[0]); return True
-    except Exception as e: print('失败', c[0], type(e).__name__, str(e)[:500]); return False
+    except Exception as e:
+        if plat.WIN and '显卡用不了' in str(e): print('跳过（这台电脑没有能用的显卡）', c[0]); return None
+        print('失败', c[0], type(e).__name__, str(e)[:500]); return False
 import color, studio, script, film      # 先按顺序载好：下面几条同时跑，抢着载同一个模块会拿到半截
 CASES = [('加减镜头、加一场、移动，编号自动连着，撤销一字不差', reshaping),
     ('跳号的剧本加镜头不改别的编号', odd_numbers),
@@ -770,4 +772,4 @@ model = run(('每个 AI 各记各的模型，选了真的生效', brain))
 first = run(('Pinterest 帖子链接能取到大图，网络卡一下会再试', pin))                 # 它会临时换掉联网函数，不能和别的一起跑
 look = run(('网上找图真的把图带回来，只用自带小工具，不重复', hunt))
 with ThreadPoolExecutor(20) as ex: ok = [model, first, look] + list(ex.map(run, CASES))
-print('通过 %d / %d' % (sum(ok), len(ok))); sys.exit(not all(ok))
+print('通过 %d / %d' % (sum(map(bool, ok)), len(ok)) + ('，跳过 %d' % ok.count(None) if None in ok else '')); sys.exit(False in ok)
