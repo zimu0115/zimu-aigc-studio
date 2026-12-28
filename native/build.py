@@ -37,7 +37,7 @@ def main():
     for d in ('web', 'rules', 'video', 'bin', 'upscayl', 'runtime'): shutil.copytree(ROOT / d, program / d, symlinks=True, ignore=shutil.ignore_patterns('__pycache__', '.DS_Store', '_t.*'))
     big = program / 'upscayl/upscayl-bin'; run('/usr/bin/lipo', big, '-thin', 'arm64', '-output', big)      # 官方给的是两种芯片合在一起的；工作台只支持 M 芯片，留一半就够
     run('/usr/bin/codesign', '--force', '--sign', '-', big)      # 官方给的这一份签名不全，换台电脑可能被拦
-    for f in ('版本.txt', '更新地址.json', 'LICENSE', '许可说明.md'): shutil.copy2(ROOT / f, program)
+    for f in ('版本.txt', '更新内容.md', '更新地址.json', 'LICENSE', '许可说明.md'): shutil.copy2(ROOT / f, program)
     if SOLO: (program / '独立版.txt').write_text('有这个文件，就只开资产和调色。\n', 'utf-8')
     shutil.copy2(ROOT / ('web/asset/AssetDesk.png' if SOLO else 'web/shell/zimu-logo.png'), res / 'zimu-logo.png')
     run('/usr/bin/xcrun', 'swiftc', '-swift-version', '5', '-O', ROOT / 'native/Icon.swift', '-o', work / 'icon'); run(work / 'icon', ROOT / LOGO, work / 'App.iconset')

@@ -8,12 +8,12 @@ from core import BRAND, DATA, PROGRAM, SOLO, Trouble, read, write
 
 HOME = DATA / '更新'; ID = 'local.zimu.assetstudio' if SOLO else 'local.zimu.aigcstudio'; NAME = BRAND + ('.exe' if WIN else '.app'); API = os.environ.get('ZIMU_UPDATE_API') or 'https://api.github.com'
 VERSION = ((PROGRAM / '版本.txt').read_text('utf-8') if (PROGRAM / '版本.txt').is_file() else '0').strip()
-LOCK = threading.Lock(); NOW = dict(checked=0, latest='', notes='', error='', note='', page='', stars=None)
+LOCK = threading.Lock(); NOW = dict(checked=0, latest='', notes='', error='', note='', page='', date='', stars=None)
 DAY = 86400; LAST = HOME / '上次检查.json'      # 一天只查一次，所以上次查到的要记在电脑上，重开软件接着用
-def keep(): write(LAST, dict(good=time.time(), new=kit.NEW, **{k: NOW.get(k) for k in ('checked', 'latest', 'notes', 'page', 'file', 'stars')}))
+def keep(): write(LAST, dict(good=time.time(), new=kit.NEW, **{k: NOW.get(k) for k in ('checked', 'latest', 'notes', 'page', 'date', 'file', 'stars')}))
 def recall():
     d = read(LAST)
-    if isinstance(d, dict) and d.get('good'): NOW.update({k: d[k] for k in ('checked', 'latest', 'notes', 'page', 'file', 'stars') if k in d}); kit.NEW.update(d.get('new') or {})
+    if isinstance(d, dict) and d.get('good'): NOW.update({k: d[k] for k in ('checked', 'latest', 'notes', 'page', 'date', 'file', 'stars') if k in d}); kit.NEW.update(d.get('new') or {})
 def due(): return not 0 <= time.time() - ((read(LAST) or {}).get('good') or 0) < DAY      # 电脑时间往回调过，也当该查了
 def repo():
     r = str((read(PROGRAM / '更新地址.json') or {}).get('repo') or '').strip()
@@ -30,8 +30,10 @@ def ready():
     try: v = info(app)['CFBundleShortVersionString']
     except (OSError, ValueError, KeyError): return ''
     return v if kit.newer(v, VERSION) else ''
+NOTES = PROGRAM / '更新内容.md'      # 这一版更新了什么。跟着软件走，GitHub 发布页也用这一份
+def own(): return NOTES.read_text('utf-8') if NOTES.is_file() else ''
 def state():
-    now = kit.setting(); return dict(NOW, version=VERSION, repo=repo(), home='https://github.com/' + repo() if repo() else '', ready=ready(), has=kit.newer(NOW['latest'], VERSION),
+    now = kit.setting(); return dict(NOW, version=VERSION, own=own(), win=WIN, size=(NOW.get('file') or {}).get('size') or 0, told=str(now.get('told') or ''), repo=repo(), home='https://github.com/' + repo() if repo() else '', ready=ready(), has=kit.newer(NOW['latest'], VERSION),
                                      autoCheck=now.get('autoCheck', True), autoDownload=now.get('autoDownload', True), done=(read(HOME / '结果.json') or {}))
 def check():
     r = repo(); NOW['checked'] = time.time(); NOW['error'] = ''
@@ -41,7 +43,7 @@ def check():
     except Exception as e:
         NOW['error'] = '还没有发布过版本。' if getattr(e, 'code', 0) == 404 else 'GitHub 暂时限制了查询次数，过一会儿会再查。' if getattr(e, 'code', 0) in (403, 429) else '没连上 GitHub，过一会儿会再查。'; return state()
     file = next((a for a in d.get('assets', []) if re.fullmatch(('zimu-asset' if SOLO else 'zimu-aigc') + (r'-[\d.]+-windows-x64\.exe' if WIN else r'-[\d.]+-mac-arm64\.zip'), a['name'])), None)
-    NOW.update(latest=kit.number(d.get('tag_name')) if file else '', notes=str(d.get('body') or '')[:4000], page=str(d.get('html_url') or ''), file=file and dict(url=file['browser_download_url'], digest=str(file.get('digest') or ''), size=file.get('size') or 0)); keep()
+    NOW.update(latest=kit.number(d.get('tag_name')) if file else '', date=str(d.get('published_at') or '')[:10], notes=str(d.get('body') or '')[:4000], page=str(d.get('html_url') or ''), file=file and dict(url=file['browser_download_url'], digest=str(file.get('digest') or ''), size=file.get('size') or 0)); keep()
     return state()
 def stars():
     try: NOW['stars'] = int(json.loads(kit.get('%s/repos/%s' % (API, repo()), 6))['stargazers_count'])

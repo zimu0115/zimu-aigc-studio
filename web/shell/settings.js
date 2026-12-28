@@ -34,9 +34,8 @@
   },
   new:()=>{
    const a=news?.app;if(!a)return '<div class="setWait"><div class="ring"></div>正在读取</div>'
-   const right=notes.app?tone(notes.app):a.ready?`<button class="ink" data-set="apply">重启更新</button>`:a.has?btn('download','下载新版'):tone(!a.repo?'还没有发布地址':a.error||(a.checked?'已是最新版':'还没有检查'),a.repo&&!a.error&&a.checked?'ok':'')
-   return lastCheck()+line('子牧AIGC工作台 '+a.version,a.has||a.ready?'新版 '+esc(a.ready||a.latest)+' 可以更新了':'更新前会自动备份项目，有任务在做时不会重启',right)
-    +((a.has||a.ready)&&a.notes?`<div class="setNews">${esc(a.notes)}</div>`:'')
+   const fresh=a.has||a.ready,right=notes.app?tone(notes.app):a.ready?`<button class="ink" data-set="apply">重启更新</button>`:a.has?btn('download','下载新版'):tone(!a.repo?'还没有发布地址':a.error||(a.checked?'已是最新版':'还没有检查'),a.repo&&!a.error&&a.checked?'ok':'')
+   return (fresh?newsCard(a,right):'')+lastCheck()+(fresh?'':line('子牧AIGC工作台 '+a.version,'更新前会自动备份项目，有任务在做时不会重启',(a.own?btn('own',ownOpen?'收起':'这一版更新了什么'):'')+right)+(ownOpen&&a.own?`<div class="newsBox">${newsList(a.own,a.win)}</div>`:''))
     +(a.repo?line('给这个项目打星',starred?.done?'谢谢！已经用'+(starred.who?' '+esc(starred.who)+' 这个':'你的')+' GitHub 账号打好了'+count(a.stars):starred?'网页打开了，点右上角的 Star 就好；没登录 GitHub 的要先登录'+count(a.stars):'觉得好用就点一下，用的是你自己的 GitHub 账号'+count(a.stars),starred?.done?tone('已打星','ok'):`<button class="soft starBtn" data-set="star">${STAR}${starred?'再打开一次':'打星'}</button>`):'')
     +line('自动检查新版本','每天查一次；想马上知道就点右下角「全局检测」',flip('autoCheck',a.autoCheck,'自动检查新版本'))+line('自动下载新版本','下载好后提醒你，点「重启更新」才会换',flip('autoDownload',a.autoDownload,'自动下载新版本'))
     +line('AI 软件的更新','有新版会列在「部署与预登录」，点一下才更新','')+line('项目主页',a.home?esc(a.home):'发布到 GitHub 后显示在这里',a.home?btn('home','打开'):tone('暂时空着'))
@@ -72,6 +71,16 @@
  }
  const paint3=()=>mode==='guide'?paintGuide():at==='deck'?paintSet():0
  const todo=()=>(rows||[]).filter(r=>r.latest||r.need!=='more'&&(!r.here||r.login===false)&&(r.id!=='libtv'||!decks||decks.find(d=>d.id==='libtv')?.on)).length+(news?.app?.has||news?.app?.ready?1:0)
+ // 更新说明：第一段是一句话概括，「### 新增」这样的小标题分组，「- 标题：说明」一条一条；结尾写（仅 Windows）或（仅 Mac）的只给那边看，--- 以后是下载说明，不显示
+ let ownOpen=false
+ const newsList=(md,win)=>{const lead=[],groups=[];for(let t of String(md||'').split(/\n-{3,}\s*\n/)[0].split(/\r?\n/)){t=t.trim().replace(/\*\*/g,'');if(!t)continue
+   const g=t.match(/^#{1,4}\s*(.+)/),i=t.match(/^[-*]\s+(.+)/);if(g){groups.push([g[1],[]]);continue}
+   let s=i?i[1]:t;const only=s.match(/（仅 ?(Windows|Mac)）$/);if(only){if((only[1]==='Windows')!==!!win)continue;s=s.slice(0,only.index)}
+   if(!groups.length)lead.push(s);else groups.at(-1)[1].push(s)}
+  const item=s=>{const m=s.match(/^([^：，。]{2,12})：(.+)$/);return '<li>'+(m?'<b>'+esc(m[1])+'</b>'+esc(m[2]):esc(s))+'</li>'}
+  return (lead.length?`<p class="newsLead">${esc(lead.join(' '))}</p>`:'')+groups.filter(g=>g[1].length).map(([n,l])=>`<section><h4>${esc(n)}<i>${l.length}</i></h4><ul>${l.map(item).join('')}</ul></section>`).join('')}
+ const day=t=>{const m=String(t||'').match(/^\d+-(\d+)-(\d+)/);return m?+m[1]+' 月 '+ +m[2]+' 日发布':''}
+ const newsCard=(a,right)=>`<div class="newsCard"><header><div><strong>${esc(a.version)}<svg viewBox="0 0 24 24" aria-label="更新到"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>${esc(a.ready||a.latest)}</strong><small>${[day(a.date),a.size?'更新包 '+Math.round(a.size/1048576)+' MB':'',a.ready?'已经下载好了':''].filter(Boolean).join(' · ')}</small></div>${right}</header>${newsList(a.notes,a.win)}<footer>更新前会自动备份项目，有任务在做时不会重启；打不开会自动退回旧版</footer></div>`
  // 上次检测的时间和结果，放在「更新」页第一行
  const lastCheck=()=>{const t=news?.app?.checked,n=todo(),app=news?.app?.has||news?.app?.ready?1:0
   if(busyCheck)return line('正在检测','软件、账号和新版本',tone('请稍等'))
@@ -175,7 +184,7 @@
   async autoCheck(){news.app=await ask('kit/auto',{autoCheck:!news.app.autoCheck});paintSet()},async autoDownload(){news.app=await ask('kit/auto',{autoDownload:!news.app.autoDownload});paintSet()},
   async download(){notes.app='正在下载';paintSet();try{news.app=await long('download',{},t=>{notes.app=t;paintSet()})}finally{delete notes.app;paintSet()}},
   async apply(){await zimuShell.flush();const v=await ask('kit/apply');toast('正在换成 '+v+'，软件会自动重新打开');await sleep(900);native('quit')},
-  home:()=>ask('kit/home'),
+  home:()=>ask('kit/home'),own(){ownOpen=!ownOpen;paintSet()},
   async star(){starred=await ask('kit/star');if(starred.stars!=null)news.app.stars=starred.stars;paintSet()},
   async mac(){mac=null;paintGuide();mac=await ask('kit/mac');paintGuide()},pick(id){chosen.has(id)?chosen.delete(id):chosen.add(id);paintGuide()},
   back(){step=Math.max(0,step-1);watching++;paintGuide()},later:finish,
@@ -206,8 +215,9 @@
  addEventListener('focus',async()=>{if(!starred||starred.done||mode!=='set'||at!=='new')return;const n=await ask('kit/stars').catch(()=>null);if(n!=null&&news?.app){news.app.stars=n;paintSet()}})
  let told=''
  async function look2(){
-  const was=told,a=(await readNews()).app;if(a.done.time&&a.done.time*1000>Date.now()-180000&&!look2.done){look2.done=true;toast(a.done.ok?'已更新到 '+a.done.version:'没有更新：'+a.done.why)}
-  if(a.ready&&was!==a.ready){told=a.ready;toast('新版 '+a.ready+' 下载好了，点右上角的齿轮，在「更新」里重启就能用')}if(mode==='set'&&at==='new')paintSet()
+  const was=told,a=(await readNews()).app;if(a.done.time&&a.done.time*1000>Date.now()-180000&&!look2.done){look2.done=true;toast(a.done.ok?'已更新到 '+a.done.version:'没有更新：'+a.done.why)
+   if(a.done.ok&&a.own&&a.told!==a.version&&!mode){ownOpen=true;ask('kit/told',{version:a.version});openSet('new')}} // 刚更新完，还没看过这一版说明的，打开给他看一次
+  if(a.ready&&was!==a.ready){told=a.ready;if(!was&&!look2.open&&a.told!==a.ready&&!mode){ask('kit/told',{version:a.ready});openSet('new')}else toast('新版 '+a.ready+' 下载好了，点右上角的齿轮，在「更新」里看改了什么')}look2.open=true;if(mode==='set'&&at==='new')paintSet()
  }
  window.zimuStart=async fresh=>{await look2().catch(()=>{});if(!news?.guided&&SOLO&&fresh){forced=true;openGuide().catch(fail);await new Promise(r=>passed=r);forced=false}else if(!news?.guided&&SOLO){const r=await readRows().catch(()=>null);if(r?.some(x=>x.need==='must'&&(!x.here||!x.login)))openGuide()}setInterval(()=>look2().catch(()=>{}),60000)}
 }

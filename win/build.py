@@ -66,7 +66,7 @@ def main():
         print(z.namelist())
         for n in z.namelist():
             if Path(n).name in ('upscayl-bin.exe', 'vcomp140.dll'): (prog / 'upscayl' / Path(n).name).write_bytes(z.read(n))
-    for f in ('版本.txt', '更新地址.json', 'LICENSE', '许可说明.md'): shutil.copy2(ROOT / f, prog)
+    for f in ('版本.txt', '更新内容.md', '更新地址.json', 'LICENSE', '许可说明.md'): shutil.copy2(ROOT / f, prog)
     if SOLO: (prog / '独立版.txt').write_text('有这个文件，就只开资产和调色。\n', 'utf-8')
     runtime(prog / 'runtime'); shell(home, work)
     for d in ('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'): shutil.copy2(prog / 'runtime' / d, prog / 'upscayl')      # 放大程序也要用，它只认自己旁边的

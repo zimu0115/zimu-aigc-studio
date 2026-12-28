@@ -338,6 +338,7 @@ class Kit:
         if op == 'apply': return update.apply(busy)
         if op == 'busy': return busy()
         if op == 'ark': return (Path.home() / '.config/seedance-chat/api_key').is_file()
+        if op == 'told': kit.setting(told=str(b.get('version') or '')[:20]); return True      # 这一版的更新说明已经给用户看过
         if op == 'star': return dict(done=False, stars=update.NOW['stars']) if FAKE and not os.environ.get('ZIMU_STAR') else update.star()
         if op == 'stars': return None if FAKE and not os.environ.get('ZIMU_STAR') else update.stars()
         if op == 'home': s = update.state(); return s['home'] and not FAKE and system.launch(s['home'])

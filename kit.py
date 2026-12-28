@@ -1,6 +1,6 @@
 """工作台要用的外部软件：查有没有、是不是登录了、有没有新版，缺的从官方地址装上。
 只用各家公开的安装办法，装在用户自己的文件夹里，不要管理员密码；账号密码由用户在官方页面自己填，这里看不到。"""
-import hashlib, json, os, platform, re, shutil, signal, subprocess, threading, time, urllib.parse, urllib.request
+import hashlib, json, os, platform, re, shutil, signal, subprocess, sys, threading, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import channels, pins, system
@@ -126,6 +126,15 @@ def reason(text):
     if re.search(r'checksum|sha256|sha512|digest', text, re.I) and re.search('mismatch|match|不一致|abort', text, re.I): return '下载的文件不完整，已经丢掉。请点「重试」。'
     return '没有装好。可以点「重试」，或点「官网」手动安装。'
 def fetch(k, url, to, note, minutes=60): shell(k, [system.CURL, '-fL', '--proto', '=https', '--proto-redir', '=https', '--connect-timeout', '20', '--retry', '2', '-sS', '-o', Path(to).name, url], note, minutes, cwd=Path(to).parent); return Path(to)
+TAR = '''import sys, tarfile
+a = sys.argv[1:]
+if len(a) != 4 or a[0] != '-xzf' or a[2] != '-C': sys.exit('tar: ' + ' '.join(a))
+with tarfile.open(a[1]) as t: t.extractall(a[3], filter='data')
+'''
+def own_tar(d):
+    """用户名是中文的电脑：Codex 官方安装脚本用系统自带的 tar 解压，在有的 Windows 上打不开中文路径。安装时在前面垫一个自己的 tar。"""
+    (d / 'tar.py').write_text(TAR, 'ascii'); (d / 'tar.cmd').write_text('@"%ZIMU_PY%" -I "%~dp0tar.py" %*\r\n', 'ascii', newline='')
+    return dict(ZIMU_PY=sys.executable, PATH=os.pathsep.join((str(d), ENV['PATH'])))
 def official(k, note):
     d = DATA / '临时' / uid(); d.mkdir(parents=True)
     try:
@@ -135,6 +144,7 @@ def official(k, note):
             except (OSError, ValueError, KeyError, TypeError): raise Trouble('LibTV 的下载接口没有回应，请过一会儿点「重试」。')
         f = fetch(k, url, d / ('install.ps1' if WIN else 'install.sh'), note, 2); head = f.read_bytes()[:400]
         if (head.lstrip(b'\xef\xbb\xbf \r\n')[:1] in (b'<', b'{', b'') if WIN else head[:2] != b'#!'): raise Trouble('官方地址返回的不是安装程序，多半是网络被拦住了。请换个网络再试。')
+        if WIN and k == 'codex' and not str(Path.home()).isascii(): more = own_tar(d)
         shell(k, ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', f] if WIN else ['/bin/bash', f], note, env=dict(CODEX_NON_INTERACTIVE='1', LIBTV_CLI_SKIP_PROFILE='1', **({} if WIN else dict(SHELL='/bin/zsh', TERM='dumb')), **more))
     finally: shutil.rmtree(d, ignore_errors=True)
 def unpack(k, pack, to, note):
@@ -251,7 +261,7 @@ def update(b, note, busy):
             if not which('npm'): raise Trouble('当初是用 npm 装的，但现在找不到 npm。请点「官网」手动更新。')
             shell(k, [which('npm'), 'install', '-g', '--prefix', what[0], what[1] + '@latest'], say)
         elif how == 'app': raise Trouble('它跟着自己的 App 一起更新，打开那个 App 更新就行。')
-        elif k == 'libtv': official(k, say)
+        elif k == 'libtv' or WIN and k == 'codex' and not str(Path.home()).isascii(): official(k, say)
         else: shell(k, [path, 'update'], say)
         now = number(run([find(k), '--version'], 60)[1])
         if not now: raise Trouble('更新后打不开了，请点「官网」重新安装。')
