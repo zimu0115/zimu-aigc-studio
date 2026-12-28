@@ -3,6 +3,17 @@
 import json, os, subprocess, sys, time
 from pathlib import Path
 F = Path(os.environ['ZIMU_LIBTV_STATE']); A = sys.argv[1:]; HERE = Path(__file__).resolve().parents[2]
+LOCK = open(str(F) + '.lock', 'a+b')
+def lock(on=True):      # 几条命令同时跑：读出来、改好、写回去要一口气做完，不然会把别人刚写的盖掉。进程被杀掉，系统会自动松开
+    if os.name == 'nt':
+        import msvcrt; LOCK.seek(0)
+        for n in range(400):
+            try: return msvcrt.locking(LOCK.fileno(), msvcrt.LK_NBLCK if on else msvcrt.LK_UNLCK, 1)
+            except OSError:
+                if not on: return
+                time.sleep(.05)
+    else: import fcntl; fcntl.flock(LOCK, fcntl.LOCK_EX if on else fcntl.LOCK_UN)
+lock()
 S = json.loads(F.read_text()) if F.exists() else {'login': True, 'canvas': [], 'nodes': {}, 'runs': [], 'uploads': 0, 'fail': '', 'slow': 3}
 FF = os.environ.get('ZIMU_FF') or '/opt/homebrew/bin/ffmpeg'
 def save():
@@ -35,7 +46,7 @@ if A[0] == 'node' and 'create' in A:
     k = opt('-t') + '-%d' % (len(S['nodes']) + 1); S['nodes'][k] = {'type': opt('-t'), 'name': A[A.index('create') + 1], 'canvas': opt('-p'), 'prompt': opt('--prompt'), 'settings': settings(), 'left': [A[i + 1] for i, x in enumerate(A) if x == '--left'], 'y': int(opt('--y')), 'status': ''}; save(); out({'newNodeKey': k})
 if A[0] == 'node' and '--run' in A:
     if S['fail']: bad(S['fail'])
-    S['runs'].append(A[1]); S['nodes'][A[1]].update(status='running', at=time.time()); save(); time.sleep(S['slow'] + .5)
+    S['runs'].append(A[1]); S['nodes'][A[1]].update(status='running', at=time.time()); save(); lock(False); time.sleep(S['slow'] + .5); lock(); S = json.loads(F.read_text())
     if S.get('reject'): S['nodes'][A[1]]['status'] = 'failed'; save(); bad('生成失败')
     out({'status': 'success'})   # 新版会等到出片
 if A[0] == 'node':
@@ -44,6 +55,7 @@ if A[0] == 'node':
     t = {'running': {'status': 1, 'loading': True, 'progressPercent': 19}, 'success': {'status': 2}, 'failed': {'status': 3, 'failedReason': S.get('reject')}}.get(n.get('status'))
     out({'nodeKey': A[1], 'nodeType': n['type'], 'data': dict({'url': ['x'] if n.get('status') == 'success' else []}, **({'taskInfo': t} if t else {}))})
 if A[0] == 'download':
+    lock(False)
     if opt('--watermark') not in ('true', 'false'): bad("error: required option '--watermark <true|false>' not specified")
     if (opt('--watermark') == 'false') != S.get('member', True): bad('水印断言与服务端会员态不一致')
     if any(x in A for x in ('--without-ai-watermark', '--vip')): bad('error: unknown option')
