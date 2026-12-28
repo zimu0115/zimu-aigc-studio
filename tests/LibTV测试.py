@@ -75,8 +75,8 @@ def killed(d):
     js = [d.wait(i, 'completed', 'review', 'failed', 'interrupted') for i in ids]; runs = d.now()['runs']
     assert all(j['videos'] for j in js), [(j['status'], j['error']) for j in js]; assert len(runs) == 3, ('提交次数', len(runs))
 def together(d):
-    d.set(slow=6); d.bind(); js = [d.wait(i) for i in [d.submit(d.prepare(title='第%d段' % n)) for n in (1, 2)]]
-    at = [n['at'] for n in d.now()['nodes'].values() if n.get('at')]; assert all(j['videos'] for j in js) and len(at) == 2 and abs(at[0] - at[1]) < 6, ('第二条应该在第一条出片之前就开始', at)
+    slow = 30 if plat.WIN else 6; d.set(slow=slow); d.bind(); js = [d.wait(i, limit=120) for i in [d.submit(d.prepare(title='第%d段' % n)) for n in (1, 2)]]
+    at = [n['at'] for n in d.now()['nodes'].values() if n.get('at')]; assert all(j['videos'] for j in js) and len(at) == 2 and abs(at[0] - at[1]) < slow, ('第二条应该在第一条出片之前就开始', at); print('  （两条开始的时间差 %.1f 秒，一条要 %d 秒）' % (abs(at[0] - at[1]), slow))
 def again(d):
     d.bind(); a = d.wait(d.submit(d.prepare())); b = d.wait(d.submit(d.prepare(continueJobId=a['id']))); assert b['videos'] and b['sceneId'] == a['sceneId'] and b['version'] == a['version'] + 1, (a['version'], b['version'])
 def kling(d):
