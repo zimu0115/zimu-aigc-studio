@@ -208,3 +208,30 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "walk-${{ matrix.os }}", path: walk }
+  zhuser:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from != '') && contains(inputs.what, 'zhuser') }}
+    strategy: { fail-fast: false, matrix: { part: [走, 装] } }
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1', GH_TOKEN: '${{ github.token }}' }
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取安装包
+        run: |
+          $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; gh run download $id -n installer -D dist; python -m pip install -q imageio-ffmpeg
+      - name: 新建中文用户名的账号，用他的身份跑
+        timeout-minutes: 16
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $c='D:\c'; Copy-Item . $c -Recurse -Force; mkdir "$c\out" -Force | Out-Null
+          Copy-Item (python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())") "$c\ffmpeg.exe"; Copy-Item (python -c "import pip._vendor.distlib as d,os;print(os.path.join(os.path.dirname(d.__file__),'t64.exe'))") "$c\stub.exe"
+          @{ node=(Get-Command node).Source; ff="$c\ffmpeg.exe"; stub="$c\stub.exe" } | ConvertTo-Json | Set-Content "$c\where.json" -Encoding utf8
+          $word=ConvertTo-SecureString ('Aa1!'+[guid]::NewGuid().ToString('N')) -AsPlainText -Force; $name='张三 的电脑'; New-LocalUser $name -Password $word | Out-Null; Add-LocalGroupMember -SID S-1-5-32-545 -Member $name
+          icacls $c /grant '*S-1-5-32-545:(OI)(CI)F' /T /Q | Out-Null; Set-Service seclogon -StartupType Manual; Start-Service seclogon
+          $p=Start-Process (Get-Command pwsh).Source -Credential ([pscredential]::new($name,$word)) -LoadUserProfile -WorkingDirectory $c -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-Command',"& '$c\win\walk\user.ps1' ${{ matrix.part }} *> '$c\out\log.txt'; exit `$LASTEXITCODE" -PassThru; $null=$p.Handle
+          $end=(Get-Date).AddMinutes(14); while(-not $p.HasExited -and (Get-Date) -lt $end){ Start-Sleep 2 }; $done=$p.HasExited; Get-Content "$c\out\log.txt" -Encoding utf8; if(-not $done){ '没过 超时'; exit 1 }; "退出码 $($p.ExitCode)"; exit $p.ExitCode
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "zhuser-${{ strategy.job-index }}", path: 'D:\c\out' }
