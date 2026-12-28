@@ -8,7 +8,10 @@
  const line=(name,sub,right='',id='')=>`<div class="setLine"${id?` data-line="${id}"`:''}><div><b>${esc(name)}</b><small>${sub}</small></div>${right}</div>`
  const seg=(act,list,now,label)=>`<div class="zSeg${list.length>4?' many':''}${list.length%4===1?' three':''}" role="radiogroup" aria-label="${esc(label)}">${list.map(([k,n,off])=>`<button role="radio" data-set="${act}:${esc(k)}" aria-checked="${k===now}"${off?' disabled title="还没有安装"':''}>${esc(n)}</button>`).join('')}</div>`
  const flip=(act,on,label)=>`<button class="setSwitch" role="switch" aria-label="${esc(label)}" aria-checked="${!!on}" data-set="${act}"></button>`
- const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',count=n=>n?'；现在有 '+n+' 颗星':'';let starred=null
+ const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';let starred=null,starAsked=false
+ // 打星：放在更新页右上角，星数写在按钮上。点了以后要说的话在下面一行
+ const starBtn=a=>!a.repo?'':`<button class="starBtn${starred?.done?' on':''}" data-set="star"${starred?.done?' disabled':''} title="用你自己的 GitHub 账号，给这个项目加一颗星">${STAR}<span>${starred?.done?'已打星':'打星'}</span>${a.stars!=null?'<i>'+a.stars+'</i>':''}</button>`
+ const starSay=()=>!starred?'':`<p class="starSay">${starred.done?'谢谢！用的是'+(starred.who?' '+esc(starred.who)+' 这个':'你的')+' GitHub 账号。':'网页打开了，点网页右上角的 Star 就好；没登录 GitHub 的要先登录。回到这里，星数会跟着变。'}</p>`
  const btn=(act,text,more='')=>`<button class="soft" data-set="${act}"${more}>${text}</button>`,tone=(text,k='')=>`<em class="${k}">${esc(text)}</em>`,h=t=>`<h3>${t}</h3>`
 
  // ---- 四页 ----
@@ -34,11 +37,11 @@
   },
   new:()=>{
    const a=news?.app;if(!a)return '<div class="setWait"><div class="ring"></div>正在读取</div>'
-   const fresh=a.has||a.ready,right=notes.app?tone(notes.app):a.ready?`<button class="ink" data-set="apply">重启更新</button>`:a.has?btn('download','下载新版'):tone(!a.repo?'还没有发布地址':a.error||(a.checked?'已是最新版':'还没有检查'),a.repo&&!a.error&&a.checked?'ok':'')
-   return (fresh?newsCard(a,right):'')+lastCheck()+(fresh?'':line('子牧AIGC工作台 '+a.version,'更新前会自动备份项目，有任务在做时不会重启',(a.own?btn('own',ownOpen?'收起':'这一版更新了什么'):'')+right)+(ownOpen&&a.own?`<div class="newsBox">${newsList(a.own,a.win)}</div>`:''))
-    +(a.repo?line('给这个项目打星',starred?.done?'谢谢！已经用'+(starred.who?' '+esc(starred.who)+' 这个':'你的')+' GitHub 账号打好了'+count(a.stars):starred?'网页打开了，点右上角的 Star 就好；没登录 GitHub 的要先登录'+count(a.stars):'觉得好用就点一下，用的是你自己的 GitHub 账号'+count(a.stars),starred?.done?tone('已打星','ok'):`<button class="soft starBtn" data-set="star">${STAR}${starred?'再打开一次':'打星'}</button>`):'')
-    +line('自动检查新版本','每天查一次；想马上知道就点右下角「全局检测」',flip('autoCheck',a.autoCheck,'自动检查新版本'))+line('自动下载新版本','下载好后提醒你，点「重启更新」才会换',flip('autoDownload',a.autoDownload,'自动下载新版本'))
-    +line('AI 软件的更新','有新版会列在「部署与预登录」，点一下才更新','')+line('项目主页',a.home?esc(a.home):'发布到 GitHub 后显示在这里',a.home?btn('home','打开'):tone('暂时空着'))
+   if(a.repo&&a.stars==null&&!starAsked){starAsked=true;ask('kit/stars').then(n=>{if(n!=null&&news?.app){news.app.stars=n;if(mode==='set'&&at==='new')paintSet()}}).catch(()=>{})}
+   const n=todo()-(a.has||a.ready?1:0),box=(...l)=>'<div class="setGroup">'+l.join('')+'</div>'
+   return newsCard(a)+box(line('自动检查新版本','每天查一次；想马上知道就点右下角「全局检测」',flip('autoCheck',a.autoCheck,'自动检查新版本')),line('自动下载新版本','下载好了提醒你，点「现在更新」才会换',flip('autoDownload',a.autoDownload,'自动下载新版本')))
+    +h('其他')+box(line('AI 软件和账号','AI 软件有新版，也在「部署与预登录」里点一下更新',busyCheck?tone('正在检测'):!rows?tone('正在读取'):n>0?tone('有 '+n+' 项要处理')+btn('page:kit','查看'):tone('正常','ok')),
+     line('项目主页',a.home?esc(a.home):'发布到 GitHub 后显示在这里',a.home?btn('home','打开'):tone('暂时空着')))
   }
  }
  function kitLine(r){
@@ -80,11 +83,13 @@
   const item=s=>{const m=s.match(/^([^：，。]{2,12})：(.+)$/);return '<li>'+(m?'<b>'+esc(m[1])+'</b>'+esc(m[2]):esc(s))+'</li>'}
   return (lead.length?`<p class="newsLead">${esc(lead.join(' '))}</p>`:'')+groups.filter(g=>g[1].length).map(([n,l])=>`<section><h4>${esc(n)}<i>${l.length}</i></h4><ul>${l.map(item).join('')}</ul></section>`).join('')}
  const day=t=>{const m=String(t||'').match(/^\d+-(\d+)-(\d+)/);return m?+m[1]+' 月 '+ +m[2]+' 日发布':''}
- const newsCard=(a,right)=>`<div class="newsCard"><header><div><strong>${esc(a.version)}<svg viewBox="0 0 24 24" aria-label="更新到"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>${esc(a.ready||a.latest)}</strong><small>${[day(a.date),a.size?'更新包 '+Math.round(a.size/1048576)+' MB':'',a.ready?'已经下载好了':''].filter(Boolean).join(' · ')}</small></div>${right}</header>${newsList(a.notes,a.win)}<footer>更新前会自动备份项目，有任务在做时不会重启；打不开会自动退回旧版</footer></div>`
- // 上次检测的时间和结果，放在「更新」页第一行
- const lastCheck=()=>{const t=news?.app?.checked,n=todo(),app=news?.app?.has||news?.app?.ready?1:0
-  if(busyCheck)return line('正在检测','软件、账号和新版本',tone('请稍等'))
-  return line(t?'上次检测：'+new Date(t*1000).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'还没有检测过',rows?n?'有 '+n+' 项要处理':'软件和账号都正常':'正在读取',n>app?btn('page:kit','查看'):rows?tone('正常','ok'):'')}
+ // 照系统「软件更新」的样子：图标、版本、大小在上，说明在中间，通栏大按钮在底下，小字放卡片外面
+ const newsCard=a=>{
+  const fresh=a.has||a.ready,v=fresh?a.ready||a.latest:a.version,t=a.checked?new Date(a.checked*1000).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'',pct=notes.app?.match(/(\d+)%/)?.[1]
+  const head=(b,...l)=>`<header><img src="/shell/zimu-logo.png" alt=""><div><strong>子牧AIGC工作台 ${esc(v)}</strong>${l.filter(Boolean).map((x,i)=>`<small${i||!b?'':' class="big"'}>${x}</small>`).join('')}</div>${starBtn(a)}</header>${starSay()}`
+  if(!fresh)return `<div class="newsCard">${head(false,busyCheck?'正在检测新版本':esc(a.error)||(!a.repo?'还没有发布地址':a.checked?'已是最新版':'还没有检查过新版本'),t&&!busyCheck?'上次检测：'+t:'')}${a.own?(ownOpen?newsList(a.own,a.win):'')+`<button class="newsMore" data-set="own">${ownOpen?'收起':'这一版更新了什么'}</button>`:''}</div>`
+  const go=notes.app?`<button class="ink newsGo" disabled style="--p:${pct||0}%">${esc(notes.app)}</button>`:a.ready?'<button class="ink newsGo" data-set="apply">现在更新</button>':'<button class="ink newsGo" data-set="download">下载新版</button>'
+  return `<div class="newsCard">${head(true,a.size?(a.size/1048576).toFixed(1)+' MB':'',['从 '+esc(a.version)+' 更新',day(a.date)].filter(Boolean).join(' · '))}${newsList(a.notes,a.win)}<div class="newsActs">${go}<button class="newsLater" data-set="close">稍后</button></div></div><p class="newsFoot">更新时软件会自动关掉再打开。更新前会先备份项目，有任务在做时不会重启；万一新版打不开，会自动退回 ${esc(a.version)}。</p>`}
  async function paintSet(){
   if(mode!=='set')return;const mine=++turn,el=$('#setBody')
   for(const b of layer.querySelectorAll('[data-page]'))b.setAttribute('aria-selected',b.dataset.page===at)
