@@ -235,3 +235,20 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "zhuser-${{ strategy.job-index }}", path: 'D:\c\out' }
+  look:      # 看安装包里到底有什么：不该有教程，也不该有 Mac 的程序
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from != '') && contains(inputs.what, 'look') }}
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults: { run: { shell: pwsh } }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    permissions: { contents: read, actions: read }
+    steps:
+      - run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; $bad=0
+          foreach($n in 'installer','installer-asset'){
+            gh run download $id -R $env:GITHUB_REPOSITORY -n $n -D $n; $e=(Get-ChildItem $n\*.exe)[0]; $d="D:\$n"
+            $p=Start-Process $e.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$d" -PassThru -Wait; $all=Get-ChildItem $d -Recurse -File
+            "== $($e.Name) 装好退出码 $($p.ExitCode)，$($all.Count) 个文件"; Get-ChildItem $d,"$d\app" | ForEach-Object { $s=if($_.PSIsContainer){ (Get-ChildItem $_ -Recurse -File | Measure-Object Length -Sum).Sum }else{ $_.Length }; '{0,8:n1} MB  {1}' -f ($s/1MB),$_.FullName.Substring($d.Length) }
+            $no=$all | Where-Object { $_.FullName -match '教程|从零学会|\.pdf$|\.swift$|\.app\\|\.dylib$|\.html\.gz$' -or $_.Name -in 'zimu-tool','zimu-pins','media-info','upscayl-bin' }; $no | ForEach-Object { '不该有 ' + $_.FullName }; $bad+=@($no).Count }
+          "不该有的 $bad 个"; exit [Math]::Min($bad,1)
