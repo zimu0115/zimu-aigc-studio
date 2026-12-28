@@ -324,7 +324,7 @@ function typed(){ // 改字、改停留时间
 }
 const ACTS={
  hand(){st.raw=false;view='edit';draw();show();store()},bars(){change(()=>{fin.bars=!fin.bars})},
- tag(v){const [k,id]=v.split(':'),g=st.tags.find(g=>g.id===k),l=want[k]||[];want[k]=l.includes(id)?l.filter(x=>x!==id):g.many===1?[id]:[...l,id].slice(-g.many);extra=$('#wish').value;const top=box.querySelector('.brief').scrollTop;box.querySelector('.brief').outerHTML=ai_();box.querySelector('.brief').scrollTop=top;box.querySelector(`[data-act="tag:${v}"]`)?.focus({preventScroll:true})},
+ tag(v){const [k,id]=v.split(':'),g=st.tags.find(g=>g.id===k),l=want[k]||[];want[k]=l.includes(id)?l.filter(x=>x!==id):g.many===1?[id]:[...l,id].slice(-g.many);extra=$('#wish').value;const top=box.querySelector('.brief').scrollTop;const n=document.createElement('div');n.innerHTML=ai_();box.querySelector('.brief').replaceWith(n.firstElementChild);box.querySelector('.brief').scrollTop=top;box.querySelector(`[data-act="tag:${v}"]`)?.focus({preventScroll:true})},
  wordAdd(){const rows=laid(),r=rows[indexAt(at,rows)];if(!r)return;const t={id:uid(),kind:'line',text:'在这里打字',at:round(Math.min(r.c.out-.1,r.c.in+(at-r.from)*r.v)),len:2};sel='';change(()=>{(cuts[r.i].texts||=[]).push(t);word=t.id});const i=$('#wordText');i?.focus();i?.select()},
  wordDrop(){const id=word;word='';change(()=>{for(const c of cuts)if(c.texts){c.texts=c.texts.filter(t=>t.id!==id);if(!c.texts.length)delete c.texts}})},
  play:()=>playing?stop():play(),split,drop,swap,ai,aiGo,make,shut:()=>box.close(),undo:()=>back(past,next),redo:()=>back(next,past),halt:()=>ask('stop'),

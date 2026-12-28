@@ -184,3 +184,26 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots-asset, path: shots }
+  walk:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from != '') && contains(inputs.what, 'walk') }}
+    strategy: { fail-fast: false, matrix: { os: "${{ fromJSON(contains(inputs.what, 'walk2') && '[\"windows-2025\",\"windows-2022\"]' || '[\"windows-2025\"]') }}" } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1', GH_TOKEN: '${{ github.token }}' }
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取安装包
+        run: |
+          $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; gh run download $id -n installer -D dist; python -m pip install -q pillow imageio-ffmpeg
+      - name: 从安装走到卸载，每一步截图
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; mkdir walk -Force | Out-Null
+          $env:ZIMU_FF=(python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())"); $env:ZIMU_STUB=(python -c "import pip._vendor.distlib as d,os;print(os.path.join(os.path.dirname(d.__file__),'t64.exe'))"); $env:GRAB=(Get-Command python).Source
+          $env:APP_DIR="$env:LOCALAPPDATA\Programs\ZimuAIGCStudio"; $env:ZIMU_FAKE='1'; $env:ZIMU_FAKE_DELAY='1.5'; $env:ZIMU_DEBUG_PORT='9333'; $env:PORT_CDP='9333'; $env:OUT='walk'; $env:PYTHONDONTWRITEBYTECODE='1'
+          node win/walk/walk.mjs; $bad=$LASTEXITCODE; Get-Content "$env:LOCALAPPDATA\子牧AIGC工作台\日志.txt" -Encoding utf8 -Tail 40 -ErrorAction SilentlyContinue; exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "walk-${{ matrix.os }}", path: walk }
