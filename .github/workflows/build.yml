@@ -91,7 +91,7 @@ jobs:
           [Console]::OutputEncoding=[Text.Encoding]::UTF8; $py="D:\装 在这里\工作台\app\runtime\python.exe"
           python -m pip install -q imageio-ffmpeg; $env:ZIMU_FF=(python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())"); $env:ZIMU_STUB=(python -c "import pip._vendor.distlib as d,os;print(os.path.join(os.path.dirname(d.__file__),'t64.exe'))"); $env:PYTHONDONTWRITEBYTECODE='1'
           Copy-Item "D:\装 在这里\工作台\app\win\models" win\models -Recurse -Force; Copy-Item 'D:\装 在这里\工作台\app\upscayl\*' upscayl -Include *.exe,*.dll; $fail=0; mkdir logs -Force | Out-Null
-          foreach($set in @(@('选用','叫法','安装','故障'),@('存储','独立版','LibTV'),@('在线画布','剪辑'),@(,'细节'))){
+          foreach($set in @(@('选用','叫法','安装','故障'),@('存储','独立版','LibTV'),@('在线画布','剪辑','国内AI'),@(,'细节'))){
             $ps=foreach($t in $set){ $p=Start-Process $py -ArgumentList '-B',"tests\${t}测试.py" -RedirectStandardOutput "logs\$t.txt" -RedirectStandardError "logs\$t.err.txt" -PassThru -NoNewWindow; $null=$p.Handle; [pscustomobject]@{t=$t;p=$p} }
             foreach($x in $ps){ if(-not $x.p.WaitForExit(170000)){ $x.p.Kill($true); $fail++; "== $($x.t) 超时" } else { $fail+=[int]($x.p.ExitCode -ne 0); "== $($x.t) 退出码 $($x.p.ExitCode)" }; Get-Content "logs\$($x.t).txt","logs\$($x.t).err.txt" -Encoding utf8 -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^通过 ' -or $_ -match '^通过 \d' } | Select -First 40 }
           }

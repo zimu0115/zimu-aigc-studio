@@ -119,9 +119,9 @@
 
 | 用来做什么 | 可以用 | 说明 |
 |---|---|---|
-| 写剧本、拆分镜 | Gemini、Codex | Gemini 必装，默认用它 |
-| 写提示词、调色、剪辑 | Codex、Gemini | 推荐装 Codex |
-| 画人物、场景、道具 | Gemini（Nano Banana 3）、Codex、LibTV | 默认 Gemini |
+| 写剧本、拆分镜 | Gemini、Codex、豆包、Kimi、DeepSeek | 装一个就行，默认 Gemini |
+| 写提示词、调色、剪辑 | Codex、Gemini、豆包、Kimi、DeepSeek | 推荐装 Codex |
+| 画人物、场景、道具 | Gemini（Nano Banana 3）、Codex、即梦（Seedream）、LibTV | 默认 Gemini |
 | 画黑白预演 | Codex、Gemini | 默认 Codex |
 | 生成视频 | LibTV、可灵、即梦，或火山方舟的 Seedance 密钥 | 连好任意一个就行 |
 | 生成角色声音 | LibTV | 目前只有它 |
@@ -149,7 +149,7 @@
 - **Mac**：M 系列芯片，macOS 13 或更新。Intel 芯片的 Mac 用不了。
 - **Windows**：64 位的 Windows 10 或 11。高清放大要有能用的显卡和驱动，没有也不影响别的功能。
 - 能正常访问你要用的 AI 平台的网络。
-- 自己的 AI 账号：Gemini 必需；Codex 推荐；生成视频还要连一个平台，例如 LibTV 或可灵。
+- 自己的 AI 账号：Gemini、Codex、豆包（TRAE）、Kimi、DeepSeek（CodeBuddy）至少有一个；生成视频还要连一个平台，例如 LibTV 或可灵。
 
 软件本身免费，但 AI 平台会用你自己账号里的额度或积分。
 

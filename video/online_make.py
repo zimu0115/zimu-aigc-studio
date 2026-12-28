@@ -79,7 +79,7 @@ class Online:
         self.owner, self.a = owner, owner.a
         self.lock = threading.RLock()
         self.slots = {k: threading.Semaphore(2) for k in READY}
-        self.sent, self.fresh = {}, {}
+        self.sent, self.fresh, self.tags = {}, {}, {}
         self.canvas = online_jimeng.Canvas(self)
 
     # ---- 用户选了哪些平台 ----
@@ -100,7 +100,7 @@ class Online:
             seen = self.read(k+'-模型.json', {})
             tool = online_kit.TOOLS.get(k); f = online_kit.state(k) if tool else dict(online.login_state(k), connected=online.connected(k))
             out.append(dict(id=k, name=online.PLATFORMS[k]['name'], on=k in mine, connected=f['connected'], waiting=f['waiting'], doing=f.get('note', ''), size=tool['size'] if tool else 0,
-                            error=f['error'], credits=seen.get('credits'), paid=PAID[k], member=seen.get('member', ''), models=seen.get('models', [])))
+                            error=f['error'], credits=seen.get('credits'), paid=PAID[k], member=seen.get('member', ''), models=seen.get('models', []), images=seen.get('images', [])))
         for k, note in SOON.items():
             tool = online_kit.TOOLS.get(k); f = online_kit.state(k) if tool else online.login_state(k)
             out.append(dict(id=k, name=(tool or online.PLATFORMS.get(k))['name'], on=False, soon=True, main=k in MAIN, size=tool['size'] if tool else 0, note=note, connected=f['connected'], waiting=f['waiting'],
@@ -126,8 +126,18 @@ class Online:
         if op == 'site': open_page(SITES[key]); return {'ok': True}
         if op == 'info' and key in SOON:                       # 只看它开放了哪些功能，记在本机，接生成时照着写；不提交、不花钱
             tools = online.Session(key).tools(); self.store(key+'-功能.json', tools); return {'tools': len(tools)}
-        if op == 'info': return self.info(key)
+        if op == 'price' and key == 'jimeng': return self.tag(body)
+        if op == 'info': return self.info(key, body.get('quick') is True)
         raise ValueError('没有这个操作。')
+
+    def tag(self, body):
+        """资产页确认生成之前，先把一张图要多少积分给用户看。同一个型号和清晰度，一小时内不重复问。"""
+        now = self.info('jimeng', True); m = next((m for m in now['images'] if m['name'] == body.get('model')), None)
+        if not m or body.get('size') not in m['sizes']: raise ValueError('即梦现在没有这个型号或清晰度，请换一个。')
+        mark = '%s|%s|%s' % (now['account'], m['key'], body['size'])
+        with self.lock: old = self.tags.get(mark)
+        if not old or time.time()-old[0] > 3600: old = (time.time(), self.canvas.tag(now['account'], m['key'], body['size'], '1:1' if '1:1' in m['ratios'] else m['ratios'][0])); self.tags[mark] = old
+        return dict(price=old[1], credits=now['credits'])
 
     def info(self, key, quick=False):
         """账号、余额和模型，都以平台当场报的为准。只查，不花钱。"""

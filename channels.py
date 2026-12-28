@@ -1,5 +1,5 @@
 """把一件事交给谁做。每个渠道只回答三件事：怎么发、成果在哪、对方有没有明说失败。"""
-import base64, json, os, re, shutil, subprocess, sys, threading, time
+import base64, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import system
@@ -9,8 +9,11 @@ CODEX = ['exec', '--ignore-user-config', '--skip-git-repo-check', '--sandbox', '
          '-c', 'features.shell_tool=false', '--color', 'never', '--json']
 AGY_MODEL = os.environ.get('ZIMU_AGY_MODEL', 'gemini-4-carbon-low')
 AGY_WRITER = os.environ.get('ZIMU_AGY_WRITER', 'gemini-4-neon-medium')     # 写文字用的谷歌模型
-# 写提示词的 AI。画图另算：人物、场景、道具在资产页选；参考图调色和氛围跟着这里走，Claude 不会画图，就交给 Nano Banana。
-AIS = {'codex': ('Codex', 'codex-text', 'codex-image'), 'agy': ('Gemini', 'agy-text', 'agy'), 'claude': ('Claude', 'claude-text', 'agy')}
+# 写提示词的 AI：都是调用电脑上装好的官方程序，用各家账号自己的额度，不接按量收费的接口。
+# 画图另算：人物、场景、道具在资产页选；参考图调色和氛围跟着这里走，第三项空着的不会画图，见 drawer()。
+AIS = {'codex': ('Codex', 'codex-text', 'codex-image'), 'agy': ('Gemini', 'agy-text', 'agy'), 'claude': ('Claude', 'claude-text', ''),
+       'trae': ('豆包', 'trae-text', ''), 'kimi': ('Kimi', 'kimi-text', ''), 'buddy': ('DeepSeek', 'buddy-text', '')}
+VIA = dict(codex='ChatGPT 账号', agy='谷歌账号', claude='Claude 账号', trae='TRAE 账号', kimi='Kimi 会员', buddy='微信登录')      # 花的是谁的额度
 HIDDEN = ('claude',)          # 先藏起来的：选择、账号、安装、引导里都不出现，选过它的自动回到默认。想放回来，把这里清空就行
 def shown(): return {k: v for k, v in AIS.items() if k not in HIDDEN}
 SETTING = DATA / '设置.json'
@@ -19,12 +22,15 @@ PICKS = dict(dict.fromkeys(('talk', 'boards', 'story'), ('talkAi', 'agy')), roug
 def who(step=''):
     name, usual = PICKS.get(step, ('ai', 'codex')); k = (read(SETTING) or {}).get(name)
     if k in shown(): return k
-    return 'agy' if usual == 'codex' and not have('codex') and have('agy') else usual      # 没装 Codex 的 Mac，默认的活自动改由 Gemini 做
+    return next((x for x in (usual, 'agy', 'codex', *(() if step == 'rough' else ('trae', 'kimi', 'buddy'))) if have(x)), usual)      # 默认的那个没装，就给装了的；预演分镜要会画图
 def have(k):
     try: return bool(globals()[k]())
     except Trouble: return False
+def drawer(k):
+    """这个 AI 自己不会画图时，氛围图交给谁：Gemini 优先，没装就 Codex。"""
+    return AIS[k][2] or ('codex-image' if have('codex') and not have('agy') else 'agy')
 def choose(k, step=''):
-    if k not in shown(): raise Trouble('没有这个 AI。')
+    if k not in shown() or step == 'rough' and not AIS[k][2]: raise Trouble('没有这个 AI。')
     write(SETTING, dict(read(SETTING) or {}, **{PICKS.get(step, ('ai',))[0]: k}))
 def model(k=None):
     """这个 AI 用哪个模型。空的就是推荐：Codex、Claude 用它们自己的默认，Gemini 用 AGY_WRITER。"""
@@ -36,6 +42,30 @@ def spell(slug):
     if not m: return ''
     name = re.sub(r'(?<=\d)-(?=\d)', '.', m[1]).replace('-', ' ')
     return ' '.join(w[:1].upper() + w[1:] for w in name.split()) + (' · ' + LEVEL[m[2]] if m[2] else '')
+WORD = dict(deepseek='DeepSeek', glm='GLM', minimax='MiniMax', doubao='豆包', qwen='Qwen', hy3='混元 Hy3', hy4='混元 Hy4')
+def nice(slug):
+    """国内几家的型号编号写成人看的：deepseek-v4.1-flash → DeepSeek V4.1 Flash。"""
+    return ' '.join(WORD.get(w.lower()) or w[:1].upper() + w[1:] for w in re.split(r'[-_\s]+', str(slug).split('/')[-1]) if w)
+ROWS = DATA / '模型清单.json'
+def stock(k, ask=True):
+    """豆包、Kimi、DeepSeek 这三家能选的型号：问它们自己的程序，记在本机。登录后才有清单，没问到就用上次的。"""
+    old = [tuple(r) for r in (read(ROWS) or {}).get(k) or []]
+    if not ask or k == 'buddy' and old or os.environ.get('ZIMU_FAKE') == '1': return old
+    try: out = subprocess.run([globals()[k](), *dict(trae=('debug', 'models'), kimi=('provider', 'list', '--json'), buddy=('--help',))[k]], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=25, env=ENV, stdin=subprocess.DEVNULL).stdout
+    except (Trouble, OSError, subprocess.SubprocessError): return old
+    try:
+        if k == 'trae': rows = [(m.get('slug') or m.get('id'), m.get('display_name') or m.get('name') or '') for m in json.loads(out)['models'] if m.get('visibility') in (None, 'list')]
+        elif k == 'kimi': rows = [(i, (m or {}).get('displayName') or '') for i, m in json.loads(out)['models'].items()]
+        else: rows = [(i, '') for i in re.split(r'[,\s]+', re.search(r'supported:\s*\(([^)]+)\)', out)[1]) if re.match('deepseek|hy|glm|kimi|qwen|minimax', i)]      # 国内账号用不了的不列
+    except (ValueError, KeyError, TypeError, AttributeError): return old
+    rows = [(i, n if re.search('[A-Z一-龥]', n or '') else nice(n or i)) for i, n in rows if i]
+    if rows and rows != old: write(ROWS, dict(read(ROWS) or {}, **{k: rows}))
+    return rows or old
+def pick(k):
+    """真正交给它的型号。没选就用推荐：豆包要在 TRAE 的清单里认出豆包自己的那个，DeepSeek 同理，Kimi 用它自己的默认。"""
+    if model(k) or k not in ('trae', 'buddy'): return model(k)
+    rows = stock(k, False) or (stock(k) if k == 'trae' else [])
+    return next((i for i, n in rows if re.search('doubao|豆包|seed' if k == 'trae' else '^deepseek', i + n, re.I)), '' if k == 'trae' else 'deepseek-v4.1-flash')
 def codex_rows():
     home = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
     rows = [m for m in (read(home / 'models_cache.json') or {}).get('models', []) if m.get('visibility') == 'list' and m.get('slug')]
@@ -72,14 +102,17 @@ def model_name(k):
     m = model(k); known = (read(SETTING) or {}).get('labels') or {}
     if k == 'agy': return spell(m or AGY_WRITER) or known.get(m) or m
     if k == 'claude': return spell(claude_ids(False).get(m, '')) or spell(m) or known.get(m) or (m and 'Claude ' + m.capitalize()) or 'Claude'
+    if k in ('trae', 'kimi', 'buddy'):
+        rows = stock(k, False); m = m or (pick(k) if k == 'buddy' or rows else '') or k == 'kimi' and rows and rows[0][0] or ''
+        return dict(rows).get(m) or known.get(m) or nice(m) or AIS[k][0]
     rows = codex_rows(); return dict(rows).get(m) or known.get(m) or m or (rows[0][1] if rows else 'Codex')
 IMAGE = {'agy': 'Nano Banana 3', 'codex-image': 'Image 2.6'}          # Nano Banana 的代数以谷歌命令行日志里报的 gemini-nano-banana-3 为准
 def maker(channel, request=None):
     """这一次实际用的模型，记在任务上。"""
-    if channel == 'libtv': return ((request or {}).get('settings') or {}).get('model') or 'LibTV'
+    if channel in ('libtv', 'jimeng'): s = (request or {}).get('settings') or {}; return s.get('name') or s.get('model') or label(channel)
     return IMAGE.get(channel) or next((model_name(k) for k, row in AIS.items() if row[1] == channel), channel)
 def choose_model(k, name, show=''):
-    if k not in AIS or name and not re.fullmatch(r'[\w.\[\]-]{1,80}', name): raise Trouble('没有这个模型。')
+    if k not in AIS or name and not re.fullmatch(r'(?!-)[\w./:@\[\]-]{1,80}', name): raise Trouble('没有这个模型。')
     now = read(SETTING) or {}; write(SETTING, dict(now, models=dict(now.get('models') or {}, **{k: name}), labels=dict(now.get('labels') or {}, **({name: show} if show else {}))))
 LIST = {}
 def models(k):
@@ -88,13 +121,14 @@ def models(k):
         ids = claude_ids(); full = {i: spell(ids.get(i, '')) for i in CLAUDE}
         return [('', '推荐（%s）' % (full[''] or '跟随 Claude 默认'))] + [(i, full[i] or 'Claude ' + i.capitalize()) for i in CLAUDE if i]
     if k == 'codex': rows = codex_rows(); return [('', '推荐（%s）' % (rows[0][1] if rows else '跟随 Codex 默认'))] + rows
+    if k in ('trae', 'kimi', 'buddy'): rows = stock(k); now = pick(k) or (rows[0][0] if k == 'kimi' and rows else ''); return [('', '推荐（%s）' % (dict(rows).get(now) or nice(now or '') or '登录后显示'))] + rows
     if not LIST.get('agy'):
         try: out = subprocess.run([agy(), 'models'], capture_output=True, text=True, timeout=25, env=ENV, stdin=subprocess.DEVNULL).stdout
         except (OSError, subprocess.SubprocessError): out = ''
         rows = [m.groups() for m in re.finditer(r'^([\w.-]+)\t(.+?) \((\w+)\)$', out, re.M) if m[3].lower() in LEVEL]
         LIST['agy'] = [(i, spell(i) or '%s · %s' % (n, LEVEL[v.lower()])) for i, n, v in sorted(rows, key=lambda r: ([x[1] for x in rows].index(r[1]), list(LEVEL).index(r[2].lower())))]
     return [('', '推荐（%s）' % (spell(AGY_WRITER) or AGY_WRITER))] + LIST['agy']
-def label(channel): return next((n for n, text, image in AIS.values() if channel == text), IMAGE.get(channel) or 'LibTV')
+def label(channel): return next((n for n, text, image in AIS.values() if channel == text), IMAGE.get(channel) or ('即梦' if channel == 'jimeng' else 'LibTV'))
 
 def codex():
     path = which('codex')
@@ -111,6 +145,14 @@ def agy():
     path = which('agy')
     if not path: raise Trouble('这台 Mac 没有找到 agy（谷歌命令行），请先安装并登录。')
     return path
+
+def program(k, name, app):
+    path = which(name)
+    if not path: raise Trouble('这台 Mac 没有找到 %s，请先在「部署与预登录」里安装。' % app)
+    return path
+def trae(): return program('trae', 'traecli', 'TRAE（豆包）')
+def kimi(): return program('kimi', 'kimi', 'Kimi')
+def buddy(): return program('buddy', 'codebuddy', 'CodeBuddy（DeepSeek）')
 
 def events(log):
     for line in log.splitlines():
@@ -129,11 +171,12 @@ def keep(files, d):
     return out or None
 
 class CodexText:
-    lane, limit = 'text', 3
+    lane, limit, ai = 'text', 3, 'codex'
+    def lead(self): return []
     def command(self, j, d):
         r = j['request']; (d / 'schema.json').write_text(json.dumps(r['schema'], ensure_ascii=False), 'utf-8')
         refs = [a for f in r['refs'] for a in ('-i', f)]
-        return [codex(), *CODEX, *(['-m', model('codex')] if model('codex') else []), '--ephemeral', '--output-schema', str(d / 'schema.json'), '-o', str(d / 'answer.json'), *refs, '-'], r['prompt']
+        m = pick(self.ai); return [globals()[self.ai](), *CODEX, *self.lead(), *(['-m', m] if m else []), '--ephemeral', *refs, '--output-schema', str(d / 'schema.json'), '-o', str(d / 'answer.json'), '-'], r['prompt']
     def collect(self, j, d, log):
         try: data = json.loads((d / 'answer.json').read_text('utf-8'))
         except (OSError, ValueError): return None
@@ -148,6 +191,52 @@ def answer(value):
     try: data = json.loads(m[0]) if m else None
     except ValueError: return None
     return data if isinstance(data, dict) else None
+
+class TraeText(CodexText):
+    """豆包：走字节的 TRAE 命令行，和 Codex 同一套口令，用 TRAE 账号的额度。"""
+    limit, ai = 2, 'trae'
+    def lead(self): return ['--ignore-rules']
+    def command(self, j, d): args, text = super().command(j, d); return args, '这是一次纯写作任务，不使用任何工具，不执行命令、不联网、不读写文件。\n' + text
+
+def mend(v, s, top=True):
+    """对方不会照格式核对的，这里核对一遍。小处缺的字补成空的，关键的没写或类型不对就当没写完。"""
+    t = s.get('type')
+    if t == 'object':
+        if not isinstance(v, dict) or top and any(k not in v for k in s.get('required', [])): raise ValueError
+        return {k: mend(v.get(k, '' if p.get('type') == 'string' and not p.get('enum') else [] if p.get('type') == 'array' else None), p, False) for k, p in s.get('properties', {}).items() if k in v or k in s.get('required', [])}
+    if t == 'array':
+        if not isinstance(v, list): raise ValueError
+        return [mend(x, s.get('items') or {}, False) for x in v]
+    if t == 'string':
+        v = '' if v is None else v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
+        if s.get('enum') and v not in s['enum']: raise ValueError
+        return v
+    if t in ('integer', 'number'): v = float(v); return int(v) if t == 'integer' else v      # 写成 "3" 的也认
+    return v
+def fit(value, schema):
+    data = answer(value)
+    try: return mend(data, schema) if data else None
+    except (ValueError, TypeError): return None
+def shape(r): return '\n\n最后只交出一个 JSON 对象：不要代码框，不要解释，前后不加别的字。必须符合这个 JSON Schema，每一项都要写：\n' + json.dumps(r['schema'], ensure_ascii=False)
+def small(f, i, d):
+    """递给对方看的图：太大的、少见格式的先另存一份小的。"""
+    f = Path(f); to = d / ('图%d%s' % (i, f.suffix.lower()))
+    if f.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp') and f.stat().st_size <= 3_500_000: shutil.copyfile(f, to); return to
+    to = d / ('图%d.jpg' % i); tool('thumb', f, to, 1600); return to
+class KimiText:
+    """Kimi 官方命令行，用 Kimi 会员的额度。除了看图，其他工具全部关掉。"""
+    lane, limit = 'text', 2
+    def command(self, j, d):
+        r = j['request']; files = [small(f, i, d) for i, f in enumerate(r['refs'], 1)]; m = pick('kimi')
+        (d / 'zimu.md').write_text('---\nname: zimu\ndescription: 只写字\ntools: [%s]\n---\n你是写作助手，只按要求写字，交出指定格式的数据。\n' % ('ReadMediaFile' if files else ''), 'utf-8')
+        look = '先用 ReadMediaFile 逐张看完这些图片，再动笔：\n%s\n\n' % '\n'.join('图%d：%s' % (i, f) for i, f in enumerate(files, 1)) if files else ''
+        return [kimi(), '-p', '--stdin', '--output-format', 'stream-json', '--agent-file', str(d / 'zimu.md'), *(['-m', m] if m else [])], look + r['prompt'] + shape(r)
+    def words(self, log):
+        for e in events(log):
+            c = e.get('content') if e.get('role') == 'assistant' and not e.get('tool_calls') else None
+            if c: yield c if isinstance(c, str) else ''.join(str(p.get('text') or '') for p in c if isinstance(p, dict))
+    def collect(self, j, d, log): return next((x for x in (fit(w, j['request']['schema']) for w in reversed(list(self.words(log)))) if x), None)
+    def said(self, j, d, log): return '\n'.join([str(e.get('error_message') or '') for e in events(log) if e.get('role') == 'meta'][-1:] + [w[:400] for w in self.words(log)][-1:])
 
 def hand(args, text):
     """把要写的话交给 agy。Windows 的一条命令最多 3 万字，长剧本放不下，改从输入里递进去。"""
@@ -188,6 +277,42 @@ class ClaudeText:
             data = None if r.get('is_error') else answer(r.get('structured_output')) or answer(r.get('result'))
             if data and all(k in data for k in j['request']['schema'].get('required', [])): return data
     def said(self, j, d, log): return '\n'.join(str(r.get('result') or '')[:400] + ' '.join(map(str, r.get('errors') or [])) for r in self.results(log))
+
+class BuddyText(ClaudeText):
+    """腾讯 CodeBuddy 命令行，微信登录。里面有 DeepSeek，也能换混元、GLM、Kimi。口令和 Claude 命令行一样。"""
+    def command(self, j, d):
+        if signed(buddy()) is False: raise Trouble('CodeBuddy（DeepSeek）还没有登录，这次没有写。请在「部署与预登录」里登录，或在左下角换一个 AI 写。')      # 没登录时它会一直挂着不退出，所以先问
+        r = j['request']; args, line = ClaudeText.command(self, dict(request=dict(r, prompt=r['prompt'] + shape(r))), d)
+        return [buddy(), '-p', '--model', pick('buddy'), *args[args.index('--input-format'):args.index('--tools')], '--tools', '', '--strict-mcp-config', '--no-session-persistence'], line
+    def collect(self, j, d, log):
+        for r in reversed(self.results(log)):
+            data = None if r.get('is_error') else fit(r.get('structured_output'), j['request']['schema']) or fit(r.get('result'), j['request']['schema'])
+            if data: return data
+ASKED = {}
+def acp(path, *steps, wait=20, until=None):
+    """CodeBuddy 没有查登录的口令，借它给编辑器用的标准接口（ACP）问。返回每一步的答复，不花额度。"""
+    p = subprocess.Popen([path, '--acp'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding='utf-8', errors='replace', env=ENV, **system.apart()); got = {}
+    stop = threading.Timer(wait, lambda: system.end(p.pid, getattr(signal, 'SIGKILL', signal.SIGTERM))); stop.daemon = True; stop.start()
+    try:
+        for i, (name, body) in enumerate((('initialize', dict(protocolVersion=1, clientCapabilities={})), *steps), 1):
+            p.stdin.write(json.dumps(dict(jsonrpc='2.0', id=i, method=name, params=body)) + '\n'); p.stdin.flush()
+            for line in p.stdout:
+                e = next(events(line), {})
+                if until: until(line)
+                if e.get('id') == i and 'method' not in e: got[name] = e; break
+            else: break
+    except OSError: pass
+    finally: stop.cancel(); system.end(p.pid, getattr(signal, 'SIGKILL', signal.SIGTERM)); p.wait()
+    return got
+def signed(path, fresh=False):
+    """CodeBuddy 登录了没有，没问到返回 None。登录着的十分钟内不重复问。顺便记下这个账号能用的型号。"""
+    if not fresh and time.time() - ASKED.get(path, 0) < 600: return True
+    with tempfile.TemporaryDirectory(prefix='zimu-ask-', ignore_cleanup_errors=True) as d: r = acp(path, ('session/new', dict(cwd=d, mcpServers=[]))).get('session/new') or {}
+    ok = True if isinstance(r.get('result'), dict) else False if re.search('auth', json.dumps(r.get('error')), re.I) else None
+    ASKED[path] = time.time() if ok else 0
+    mine = [(m['modelId'], m.get('name') or '') for m in ((r.get('result') or {}).get('models') or {}).get('availableModels') or [] if isinstance(m, dict) and m.get('modelId')] if ok else []
+    if mine: write(ROWS, dict(read(ROWS) or {}, buddy=[(i, n or nice(i)) for i, n in mine]))
+    return ok
 
 class CodexImage(CodexText):
     """图固定存在 generated_images/<对话编号>/，编号在日志第一行，断线后也找得到。"""
@@ -246,6 +371,11 @@ class LibTV:
     def failed(self, d): return read(d / 'failed.json')
     def said(self, j, d, log): return log
 
+class Jimeng(LibTV):
+    """即梦账号里的 Seedream。用即梦积分，价钱在确认窗里先报；原图自动收回，也留在即梦画布上。"""
+    def command(self, j, d): return [sys.executable, '-B', str(PROGRAM / 'jimeng_make.py'), str(d)], ''
+
+WRITERS = dict(codex=CodexText, agy=AgyText, claude=ClaudeText, trae=TraeText, kimi=KimiText, buddy=BuddyText)
 class Fake:
     """测试用的假出图方，只在测试环境里启用。"""
     lane, limit = 'image', 1

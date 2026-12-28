@@ -77,7 +77,7 @@ function slotBox(x,key){
  ${s.act?`<div class="slotAct">${s.act}</div>`:''}</div>`
 }
 // 谷歌回了「没有空位」，还在等位、一张都没画
-const noRoom=j=>{const t=latestProgress(j||{})?.text||'';return j?.kind==='generate'&&j.state==='running'&&!['codex','libtv'].includes(j.request?.provider)&&/没有空位/.test(t)&&!/正在写 ·/.test(t)}
+const noRoom=j=>{const t=latestProgress(j||{})?.text||'';return j?.kind==='generate'&&j.state==='running'&&!['codex','libtv','jimeng'].includes(j.request?.provider)&&/没有空位/.test(t)&&!/正在写 ·/.test(t)}
 // 已经有图、又没在做：不占格子，「重新生成」在顶上。
 const needTile=(x,key)=>['work','lost','bad','rest'].includes(slotState(x,key).state)||!madeOf(x,key).length
 // 刚做好的排最前，然后是定稿的

@@ -5,10 +5,10 @@ import channels as people, system
 from core import DATA, ENV, PROGRAM, Trouble, copy, read, write
 
 LIVE = ('排队', '生成中')
-FAILS = [('login', r'not logged in|login required|authentication required|please (?:log|sign) in|\b401\b|unauthorized|unauthenticated|failed to authenticate|session expired|please run /login'),
+FAILS = [('login', r'not logged in|login required|authentication required|please (?:log|sign) in|\b401\b|unauthorized|unauthenticated|failed to authenticate|session expired|please run /login|use /login|no model configured|没有本地.{0,12}登录|(?:尚未|还没有|没有|未)登录'),
          ('busy', r'no capacity available|model is overloaded|\boverloaded\b'),
          ('model', r'issue with the selected model|(?:unknown|invalid|unsupported) model|model.{0,80}(?:does not exist|not (?:found|supported|exist|available)|no access)'),
-         ('quota', r'usage limit|session limit|weekly limit|hit your .{0,20}limit|limit reached|quota|rate.?limit|resource.?exhausted|\b429\b'),
+         ('quota', r'usage limit|session limit|weekly limit|hit your .{0,20}limit|limit reached|quota|rate.?limit|resource.?exhausted|\b429\b|\b402\b|insufficient.{0,20}(?:credit|balance)|额度.{0,6}(?:不足|用完|耗尽|上限)|余额不足|积分不足'),
          ('policy', r'content policy|safety system|safety filter|moderation|prohibited content|blocked by'),
          ('network', r'network|connection|timed? ?out|\b50[0234]\b|unavailable|stream disconnected')]
 WHY = {'login': '账号没有登录，这次没有生成图片。请重新登录后再试。', 'quota': '当前账号的额度用完了，这次没有生成图片。等额度恢复，或换一个图片模型。',
@@ -47,7 +47,7 @@ class Engine:
 
     def hand(self, kind, request, ticket, **info):
         """交给你选的那个 AI（kind：text 写文字，image 画预演分镜和氛围）。中途换了 AI，已经发出的还是跟原来那次，不会重复发。"""
-        mine = people.AIS[people.who('rough' if kind == 'image' and info.get('desk') == '剧本' else info.get('step', ''))][1 if kind == 'text' else 2]
+        mine = people.AIS[people.who('rough' if kind == 'image' and info.get('desk') == '剧本' else info.get('step', ''))]; mine = mine[1] if kind == 'text' else people.drawer(people.who('rough' if info.get('desk') == '剧本' else info.get('step', '')))
         for ch in dict.fromkeys(row[1 if kind == 'text' else 2] for row in people.AIS.values()):
             if hashlib.sha256((ch + '|' + ticket).encode()).hexdigest()[:16] in self.jobs: mine = ch
         return self.submit(mine, request, ticket, **info)

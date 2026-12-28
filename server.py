@@ -11,7 +11,7 @@ import asset, channels, color, eagle, film, kit, picks, results, script, skills,
 
 FAKE = os.environ.get('ZIMU_FAKE') == '1'
 if FAKE: ENV.setdefault('ZIMU_LIBTV', str(PROGRAM / ('tests/bin/libtv.exe' if system.WIN else 'tests/bin/libtv'))); ENV.setdefault('ZIMU_LIBTV_STATE', str(DATA / '视频/假LibTV.json'))   # 测试版绝不碰真的 LibTV，否则会花掉积分
-REAL = {'codex-text': channels.CodexText(), 'agy-text': channels.AgyText(), 'claude-text': channels.ClaudeText(), 'codex-image': channels.CodexImage(), 'agy': channels.Agy(), 'libtv': channels.LibTV()}
+REAL = dict({channels.AIS[k][1]: w() for k, w in channels.WRITERS.items()}, **{'codex-image': channels.CodexImage(), 'agy': channels.Agy(), 'libtv': channels.LibTV(), 'jimeng': channels.Jimeng()})
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))       # 本机通信不走代理
 
 class Flows:
@@ -150,6 +150,8 @@ def canvas(asset_pid, rows=1):
     if not p: raise Trouble('请先从左上角打开这个项目，再用 LibTV 生成。')
     return VIDEO.ask('libtv/ensure', 120, project=video_key(p, VIDEO.origin), rows=rows)['canvas']
 DESKS['asset'].canvas = DESKS['studio'].canvas = canvas
+def jimeng(op, **more): VIDEO.start(VIDEO.origin); return VIDEO.ask('online/' + op, 180, id='jimeng', **more)
+DESKS['asset'].jimeng = jimeng
 ACCOUNT = dict(time=0, rows=[])
 
 def share():
@@ -177,6 +179,9 @@ def accounts(force=False):
             except (ValueError, KeyError, TypeError): pass
         rows.append(dict(name='反重力（Gemini 和 Nano Banana 都用它）', ok=code == 0, text=(mail.group() if mail else '已登录') + ('　' + left if left else '') if code == 0 else '还没有登录', login='agy'))
     else: rows.append(dict(name='反重力（Gemini 和 Nano Banana 都用它）', ok=False, text='还没有安装'))
+    for k in ('trae', 'kimi', 'buddy'):
+        path = kit.find(k)
+        if path or k in who: ok = path and kit.login_ok(k, path)[0]; rows.append(dict(name=kit.KITS[k]['name'], ok=bool(ok), text='已登录' if ok else '还没有登录' if path else '还没有安装', login=k if path else None, idle=k not in who))
     for k, name, (code, out) in (('codex', 'Codex', c), ('claude', 'Claude', a)):
         if k in channels.HIDDEN: continue
         if code is None: rows.append(dict(name=name, ok=False, text=out, idle=k not in who)); continue
@@ -271,6 +276,9 @@ def clip_picture(jid):
 def job_rows():
     rows = sorted((j for j in ENGINE.find() if j.get('step') != 'talk'), key=lambda j: -j['time'])[:80]
     return [dict({k: j.get(k) for k in ('id', 'desk', 'title', 'project', 'state', 'why', 'time', 'begin', 'end', 'channel', 'model', 'step', 'page')}, image=bool(j.get('result')) and j.get('step') == 'image') for j in rows]
+def terminal(k):
+    """要用户自己在命令行窗口里登录的，开一个看得见的窗口。"""
+    system.console([getattr(channels, k)(), *dict(claude=('auth', 'login'), trae=('login', '--personal')).get(k, ('login',))], DATA / '登录.command')
 def shell(op, b):
     if op == 'jobs': return job_rows() + clip_rows()
     if op == 'progress': return progress(b.get('id'))
@@ -289,7 +297,7 @@ def shell(op, b):
         def here(k):
             try: return bool(getattr(channels, k)())
             except Trouble: return k == 'codex'
-        return dict(now=k, model=channels.model(k), draws=channels.maker(channels.AIS[k][2]), rough=channels.who('rough'), roughs=[dict(key='codex', name='Codex · ' + channels.IMAGE['codex-image']), dict(key='agy', name=channels.IMAGE['agy'])], show=channels.model_name(channels.who()), talk=channels.model_name(channels.who('talk')), skills=share(), all=[dict(key=k, name=v[0], here=here(k)) for k, v in channels.shown().items()])
+        return dict(now=k, model=channels.model(k), draws=channels.maker(channels.drawer(k)), rough=channels.who('rough'), roughs=[dict(key='codex', name='Codex · ' + channels.IMAGE['codex-image']), dict(key='agy', name=channels.IMAGE['agy'])], show=channels.model_name(channels.who()), talk=channels.model_name(channels.who('talk')), skills=share(), all=[dict(key=k, name=v[0], via=channels.VIA[k], here=here(k)) for k, v in channels.shown().items()])
     if op == 'models':                             # 模型清单要问对方，可能要两三秒，所以单独取
         k = channels.who(str(b.get('step') or '')); rows = channels.models(k); now = channels.model(k)
         return dict(ai=k, now=now, show=channels.model_name(channels.who()), talk=channels.model_name(channels.who('talk')), all=[dict(key=i, name=n) for i, n in rows + ([(now, now)] if now not in dict(rows) else [])])
@@ -298,9 +306,8 @@ def shell(op, b):
     if op == 'video': return VIDEO.start(b['origin'])
     if op == 'videoProject':
         return video_key(b, b['origin'])
-    if op == 'login':                              # 只负责打开登录命令，账号密码由用户自己在官方页面填
-        cmd = {'agy': lambda: [channels.agy(), 'login'], 'codex': lambda: [channels.codex(), 'login'], 'claude': lambda: [channels.claude(), 'auth', 'login']}[b['who']](); f = DATA / '登录.command'
-        system.console(cmd, f); ACCOUNT['time'] = 0; return None
+    if op == 'login':                              # 只负责打开登录，账号密码由用户自己在官方页面填
+        ACCOUNT['time'] = 0; return kit.login(b['who'], terminal)
     if op == 'openData': return show(DATA)
     if op == 'openOut':
         d = results.root(); d.mkdir(parents=True, exist_ok=True) if d == results.HOME / results.NAME else None      # 设置里的「打开」：装着全部项目的那一层
@@ -323,7 +330,7 @@ class Kit:
         if op == 'canvas': VIDEO.start(VIDEO.origin); return VIDEO.ask('online/' + {'rows': 'rows', 'pick': 'pick', 'connect': 'connect', 'forget': 'forget', 'info': 'info', 'site': 'site'}[b.get('do', 'rows')], 90, id=b.get('id'), on=b.get('on'))      # 在线画布：选用、连接、断开
         if op == 'stop': return kit.stop(b['id'])
         if op == 'site': return FAKE or system.launch(kit.KITS[b['id']]['site'])
-        if op == 'login': return kit.login(b['id'], lambda k: shell('login', dict(who=k)))
+        if op == 'login': return kit.login(b['id'], terminal)
         if op == 'logout': return kit.logout(b['id'])
         if op == 'news':                                                      # 只看记着的结果，不联网，网页可以常问
             s = update.state(); return dict(app=s, kits=sum(bool(r['latest']) for r in kit.SEEN['rows'] or []), guided=bool(kit.setting().get('guided')))
@@ -413,7 +420,7 @@ class Handler(BaseHTTPRequestHandler):
             root = (PROGRAM / 'web').resolve(); f = (root / ('shell/index.html' if path == '/' else path.lstrip('/'))).resolve()
             if f.is_dir(): f = f / 'index.html'
             if root not in f.parents or not f.is_file(): return self.json(dict(error='页面不存在。'), 404)
-            return self.send(solo(f, path), (mimetypes.guess_type(f.name)[0] or 'text/html') + '; charset=utf-8') if SOLO and f.suffix in ('.html', '.js') else self.file(f)
+            return self.send(solo(f, path), (mimetypes.guess_type(f.name)[0] or 'text/html') + '; charset=utf-8') if SOLO and f.suffix in ('.html', '.js') else self.file(f, 'private, max-age=86400' if '/logo/' in path else 'no-store')
         except (Trouble, OSError, KeyError, ValueError, TypeError, subprocess.SubprocessError) as e: self.json(dict(error=str(e)), 404)
     def do_POST(self):
         origin = 'http://127.0.0.1:%d' % self.server.server_port; n = int(self.headers.get('Content-Length') or 0)

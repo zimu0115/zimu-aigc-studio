@@ -57,9 +57,9 @@ def downloads(): return known('374de290-123f-4565-9164-39c4925e467b', 'Downloads
 def paths():
     """从图标打开的软件拿不到终端里的 PATH，所以这里写全。"""
     home = Path.home()
-    if not WIN: return [str(home / '.local/bin'), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin']
+    if not WIN: return [str(home / '.local/bin'), str(home / '.kimi-code/bin'), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin']
     local, root = Path(os.environ.get('LOCALAPPDATA') or home / 'AppData/Local'), Path(os.environ.get('SystemRoot') or r'C:\Windows')
-    return [str(p) for p in (local / 'agy/bin', local / 'Programs/OpenAI/Codex/bin', home / '.local/bin', home / '.libtv', Path(os.environ.get('APPDATA') or home / 'AppData/Roaming') / 'npm', root / 'System32', root, root / 'System32/WindowsPowerShell/v1.0')]
+    return [str(p) for p in (local / 'agy/bin', local / 'Programs/OpenAI/Codex/bin', local / 'Programs/TraeCLI/bin', local / 'codebuddy/bin', home / '.local/bin', home / '.kimi-code/bin', home / '.libtv', Path(os.environ.get('APPDATA') or home / 'AppData/Roaming') / 'npm', root / 'System32', root, root / 'System32/WindowsPowerShell/v1.0')]
 CURL = str(Path(os.environ.get('SystemRoot') or r'C:\Windows') / 'System32/curl.exe') if WIN else '/usr/bin/curl'
 def libtv(): return Path.home() / ('.libtv/libtv.exe' if WIN else '.libtv/libtv')
 def full(raw):
@@ -124,7 +124,7 @@ def end(pid, sig):
     """连它带出来的子进程一起停。"""
     if WIN: subprocess.run(['taskkill', '/T', '/F', '/PID', str(pid)], capture_output=True, stdin=subprocess.DEVNULL); return
     try: os.killpg(pid, sig)
-    except ProcessLookupError: pass
+    except (ProcessLookupError, PermissionError): pass                      # 已经自己退出了
 def watch(parent, done):
     """外壳没了就收工。"""
     h = WIN and K.OpenProcess(0x100000, False, parent)

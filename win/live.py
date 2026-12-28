@@ -14,7 +14,7 @@ for r in kit.rows(True): print({k: r[k] for k in ('id', 'here', 'version', 'logi
 if 'agy' in sys.argv: ok('没登录时说得清楚', kit.one('agy')['login'] is False); ok('来源认得出', kit.source('agy', kit.find('agy'))[0] == 'own', str(kit.source('agy', kit.find('agy'))))
 if 'codex' in sys.argv: ok('Codex 没登录', kit.one('codex')['login'] is False, channels.codex())
 if 'login' in sys.argv:      # 只看窗口和网页弹不弹得出来，不登录；看完把自己打开的关掉
-    import server; terminal = lambda k: server.shell('login', dict(who=k))
+    import server; terminal = server.terminal
     def look(what): return subprocess.run(['powershell', '-NoProfile', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8;' + what], capture_output=True, env=core.ENV).stdout.decode('utf-8', 'replace').strip()
     for k in ('agy', 'codex'):
         print(kit.login(k, terminal)); time.sleep(8); name = Path(kit.find(k)).stem; pids = look("Get-CimInstance Win32_Process | ? { $_.Name -like '%s*' } | %% { $_.CommandLine }" % name); ok('登录窗口里跑起来了 ' + k, 'login' in pids, pids)

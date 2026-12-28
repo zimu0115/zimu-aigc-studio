@@ -354,7 +354,7 @@ async function drawAI(pick){
  const el=$('#aiPanel');if(el.hidden)return
  try{
   const r=await ask('shell/ai',{step:aiStep,...pick?{pick}:{}});spread(r);if(pick)toast('已换成 '+(aiStep?r.talk:r.show)+'，正在写的不受影响'+(r.skills?.added.length?'。顺便装上了 '+r.skills.added.length+' 个 skill':''))
-  el.innerHTML='<h2 class="zHead">'+aiTitle()+'</h2><div class="zSeg" role="radiogroup" aria-label="用哪个 AI">'+r.all.map(x=>'<button role="radio" data-ai="'+x.key+'" aria-checked="'+(x.key===r.now)+'"'+(x.here?'':' disabled title="这台 Mac 还没有安装"')+'>'+esc(x.name)+'</button>').join('')+'</div><div class="aiLogin"></div><div class="models zList" role="radiogroup" aria-label="用哪个模型"><div class="none">正在读取模型</div></div>'+(aiStep?'<h3 class="zLabel">画预演分镜</h3><div class="zSeg" role="radiogroup" aria-label="预演分镜用哪个画">'+r.roughs.map(x=>'<button role="radio" data-rough="'+x.key+'" aria-checked="'+(x.key===r.rough)+'">'+esc(x.name)+'</button>').join('')+'</div>':'')+'<p class="zNote">'+(aiStep?'「剧本讨论」和「转换分镜」共用这一个选择，后面几步在各自的左下角另选。':'「文字处理」「智能调色」「撰写模型」共用这一个选择，改一处，三处都变。「剧本」那一步单独选。参考图调色和氛围用 '+esc(r.draws)+' 画。')+'人物、场景、道具的图用哪个模型，在资产页左下角的「生图模型」里选。</p>'+(r.skills?.bad.length?'<p class="sub">有 '+r.skills.bad.length+' 个 skill 没装过去：'+esc(r.skills.bad.join('、'))+'</p>':'')
+  el.innerHTML='<h2 class="zHead">'+aiTitle()+'</h2><div class="zSeg'+(r.all.filter(x=>x.here).length>4?' many three':'')+'" role="radiogroup" aria-label="用哪个 AI">'+r.all.filter(x=>x.here||x.key===r.now).map(x=>'<button role="radio" data-ai="'+x.key+'" aria-checked="'+(x.key===r.now)+'">'+esc(x.name)+'</button>').join('')+'</div>'+(r.all.every(x=>x.here)?'':'<button class="aiMore" data-more>连接更多 AI'+ico('right')+'</button>')+'<div class="aiLogin"></div><div class="models zList" role="radiogroup" aria-label="用哪个模型"><div class="none">正在读取模型</div></div>'+(aiStep?'<h3 class="zLabel">画预演分镜</h3><div class="zSeg" role="radiogroup" aria-label="预演分镜用哪个画">'+r.roughs.map(x=>'<button role="radio" data-rough="'+x.key+'" aria-checked="'+(x.key===r.rough)+'">'+esc(x.name)+'</button>').join('')+'</div>':'')+'<p class="zNote">'+(aiStep?'「剧本讨论」和「转换分镜」共用这一个选择，后面几步在各自的左下角另选。':'「文字处理」「智能调色」「撰写模型」共用这一个选择，改一处，三处都变。「剧本」那一步单独选。参考图调色和氛围用 '+esc(r.draws)+' 画。')+'人物、场景、道具的图用哪个模型，在资产页左下角的「生图模型」里选。</p>'+(r.skills?.bad.length?'<p class="sub">有 '+r.skills.bad.length+' 个 skill 没装过去：'+esc(r.skills.bad.join('、'))+'</p>':'')
   drawModels()
  }catch(e){el.textContent=e.message}
 }
@@ -370,6 +370,7 @@ $('#aiPanel').onclick=async e=>{
  const b=e.target.closest('button');if(!b||b.getAttribute('aria-checked')==='true')return
  try{
   if(b.dataset.login)return void await login(b.dataset.login)
+  if('more' in b.dataset){closePanels();return void await zimuSettings.open('kit')}
   if(b.dataset.rough){await ask('shell/ai',{step:aiStep,rough:b.dataset.rough});for(const x of $('#aiPanel').querySelectorAll('[data-rough]'))x.setAttribute('aria-checked',x===b);return toast('预演分镜改用 '+b.textContent+' 画')}
   if(b.dataset.ai){await drawAI(b.dataset.ai);return void await drawAccounts()}
   const r=await ask('shell/ai',{step:aiStep,model:b.dataset.model});spread(r);toast('已换成 '+b.textContent+'，下一次写就用它')

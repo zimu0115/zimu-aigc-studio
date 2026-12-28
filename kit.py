@@ -15,18 +15,23 @@ KITS = dict(
     agy=dict(name='Gemini（agy）', use='写剧本、画图', need='must', size=300, account='谷歌账号', script='https://antigravity.google/cli/install.sh', site='https://antigravity.google/docs/cli/install'),
     libtv=dict(name='LibTV', use='生成视频、声音和图片', need='more', size=60, account='LibTV 账号', script=LIBTV + 'latest/install-libtv-cli.sh', site='https://www.liblib.tv/'),
     codex=dict(name='Codex', use='画预演分镜、写提示词', need='good', size=360, account='ChatGPT 账号', script='https://chatgpt.com/codex/install.sh', site='https://developers.openai.com/codex/cli/'),
+    trae=dict(name='豆包（TRAE）', use='写剧本、写提示词 · 字节官方', need='more', size=520, account='TRAE 账号', script='https://trae.cn/trae-cli/install.sh', site='https://www.trae.cn/'),
+    kimi=dict(name='Kimi', use='写剧本、写提示词 · 要有 Kimi 会员', need='more', size=190, account='Kimi 账号', script='https://code.kimi.com/kimi-code/install.sh', site='https://www.kimi.com/code'),
+    buddy=dict(name='DeepSeek（CodeBuddy）', use='写剧本、写提示词 · 腾讯官方，微信登录', need='more', size=220, account='微信', script='https://www.codebuddy.cn/cli/install.sh', site='https://www.codebuddy.cn/'),
     pins=dict(name='Pinterest 找图', use='去 Pinterest 找参考图 · 工作台自带', need='more', size=0, account='Pinterest 账号', script='', site='https://www.pinterest.com/'),
     montage=dict(name='OpenMontage', use='剪辑用 · 教 AI 怎么剪片子的规范', need='more', size=90, account='', script='', site='https://github.com/OpenMontageInc/OpenMontage'),
     remotion=dict(name='Remotion', use='剪辑用 · 在本机把片段合成一条片子', need='more', size=660, account='', script='', site='https://www.remotion.dev/'),
     claude=dict(name='Claude', use='多一个写文字的选择', need='more', size=390, account='Claude 账号', script='https://claude.ai/install.sh', site='https://code.claude.com/docs/en/setup'))
 for _k in (*channels.HIDDEN, *(('montage', 'remotion') if SOLO else ())): KITS.pop(_k, None)      # 独立版不剪片，剪辑工具不用装
+if SOLO:
+    for _k in ('trae', 'kimi', 'buddy'): KITS[_k]['use'] = KITS[_k]['use'].replace('写剧本', '写设定')
 if SOLO: KITS['agy']['use'] = '写设定、画图、调色'; KITS['codex']['use'] = '写设定和提示词，也能画图、调色'; KITS['libtv']['use'] = '生成声音，也能画图'
 # 剪辑工具装在自己的文件夹里，不碰电脑上别的 Node。版本写死，所有电脑装出来都一样；要升级就改这里，旧的会显示成「未安装」，重装一次
 EDIT = Path(os.environ.get('ZIMU_EDIT_HOME') or Path.home() / '.zimu-edit'); STUDIO = EDIT / 'OpenMontage/remotion-composer'
 NODES = EDIT / 'node' if WIN else EDIT / 'node/bin'; NODER = NODES / ('node.exe' if WIN else 'node')
 MONTAGE = 'cdf36a075870201b164c1d865c00dbf7243c9ac0'; NODE = ('22.24.0', '4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366' if WIN else '3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b')
 if WIN:                                                                      # 官方给 Windows 的安装脚本是 .ps1
-    for _k in ('agy', 'libtv', 'codex', 'claude'):
+    for _k in ('agy', 'libtv', 'codex', 'claude', 'trae', 'kimi', 'buddy'):
         if _k in KITS: KITS[_k]['script'] = KITS[_k]['script'].replace('.sh', '.ps1')
 LOCK = threading.RLock(); RUNNING = {}; SEEN = dict(time=0, rows=None); NEW = {}
 MARK = DATA / '假安装.json'
@@ -68,19 +73,24 @@ def proxy():
 def login_ok(k, path):
     """返回（登录了没有，补充说明）。没查到就返回 None，不当成没登录。"""
     if k == 'pins': return pins.signed(), ''
-    cmd = [path, *dict(agy=('login', '--status'), codex=('login', 'status'), claude=('auth', 'status'), libtv=('account', 'info'))[k]]; code, out = run(cmd)
+    if k == 'buddy': return channels.signed(path, True), ''
+    if k == 'kimi':                                                        # 它没有查登录的口令；登录后才有能用的型号
+        code, out = run([path, 'provider', 'list', '--json'])
+        try: return bool(json.loads(out)['models']), ''
+        except (ValueError, KeyError, TypeError): return None, ''
+    cmd = [path, *dict(trae=('login', 'status'), agy=('login', '--status'), codex=('login', 'status'), claude=('auth', 'status'), libtv=('account', 'info'))[k]]; code, out = run(cmd)
     if code: code, out = run(cmd)                                          # 电脑忙、网络抖一下也会失败，再问一次才算
     if code and not out.strip(): return None, ''                           # 一个字都没回，是没查到，不是没登录
     if k == 'claude': return '"loggedIn": true' in out, ''
     name = re.search(r'"memberName":\s*"([^"]+)"', out) if k == 'libtv' else re.search(r'[\w.+-]+@[\w.-]+\w', out) if k == 'agy' else None
     return code == 0, (name[1] if k == 'libtv' else name[0]) if name and code == 0 else ''
 def one(k):
-    s = KITS[k]; base = dict(id=k, name=s['name'], use=s['use'], need=s['need'], size=s['size'], account=s['account'], site=s['site'], busy=RUNNING.get(k, {}).get('note', '') if k in RUNNING else '')
+    s = KITS[k]; base = dict(id=k, name=s['name'], use=s['use'], need=s['need'], size=s['size'], account=s['account'], site=s['site'], ai=k in channels.AIS, busy=RUNNING.get(k, {}).get('note', '') if k in RUNNING else '')
     if FAKE: f = (read(MARK) or {}).get(k) or {}; return dict(base, here=bool(f) or k == 'pins', version=f.get('version', ''), login=f.get('login') if f else False, who='', latest='')
     path = find(k)
     if not path: return dict(base, here=False, version='', login=False, who='', latest='')
     if k in ('montage', 'remotion'): return dict(base, here=True, version=number((read(STUDIO / 'node_modules/remotion/package.json') or {}).get('version')) if k == 'remotion' else '', login=True, who='', latest='')      # 不用登录
-    version = '' if k == 'pins' else number(run([path, '--version'])[1]); ok, who = login_ok(k, path); late = (NEW.get(k) or '')
+    version = '' if k == 'pins' else number(run([path, '--version'])[1]); ok, who = login_ok(k, path); ok and k in ('trae', 'kimi') and threading.Thread(target=channels.stock, args=(k,), daemon=True).start(); late = (NEW.get(k) or '')
     return dict(base, here=True, version=version, login=ok, who=who, latest=late if newer(late, version) else '')
 def rows(force=False):
     with LOCK: old = SEEN['rows']
@@ -100,9 +110,10 @@ def mac():
     def reach(row):
         try: get(row[1], 8, 1); return ''
         except Exception as e: return '' if isinstance(e, urllib.error.HTTPError) else row[0]        # 对方有回应就算连得上
-    with ThreadPoolExecutor(3) as ex: lost = [x for x in ex.map(reach, (('谷歌', KITS['agy']['script']), ('LibTV', KITS['libtv']['script']), ('OpenAI', KITS['codex']['script']))) if x]
-    good.append('网络能连上') if not lost else bad.append('现在连不上 %s，请检查网络' % '、'.join(lost))
-    return dict(ok=not bad, text=' · '.join(good), bad=bad)
+    with ThreadPoolExecutor(5) as ex: lost = [x for x in ex.map(reach, (('谷歌', KITS['agy']['script']), ('OpenAI', KITS['codex']['script']), ('LibTV', KITS['libtv']['script']), ('TRAE', KITS['trae']['script']), ('Kimi', KITS['kimi']['script']))) if x]
+    home = [x for x in lost if x not in ('谷歌', 'OpenAI')]; note = '%s 现在连不上。可以换成豆包、Kimi 或 DeepSeek，国内网络就能用' % '、'.join(x for x in lost if x not in home) if len(lost) > len(home) else ''
+    good.append('网络能连上') if not home else bad.append('现在连不上 %s，请检查网络' % '、'.join(home))
+    return dict(ok=not bad, text=' · '.join(good), bad=bad, note=note)
 
 # ---- 装 ----
 def shell(k, cmd, note, minutes=60, env=None, cwd=None):
@@ -203,6 +214,10 @@ def login(k, terminal):
         with LOCK: now = read(MARK) or {}; now.setdefault(k, {}).update(login=True); write(MARK, now)
         return '测试：已登录'
     if k == 'pins': pins.door(); return '请在弹出的小窗口里登录 Pinterest，登录好这里会自动变绿。'
+    if k == 'kimi': return kimi_door()
+    if k == 'buddy': return buddy_door()
+    if k == 'trae' and not run([channels.trae(), 'login', '--from-app'], 20)[0]: return '已经沿用 TRAE App 里的登录，不用再登。'
+    if k == 'trae': terminal(k); return '已打开登录窗口和网页。网页登录好会给一串代码，粘贴到窗口里按回车，这里会自动变绿。'
     if k != 'libtv': terminal(k); return '已打开登录窗口。在浏览器里点同意，登录好这里会自动变绿。'
     p = subprocess.Popen([channels.libtv(), 'login', 'web'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, env=ENV); got = []; ready = threading.Event()
     def listen():
@@ -214,6 +229,34 @@ def login(k, terminal):
     threading.Thread(target=listen, daemon=True).start(); t = threading.Timer(300, lambda: p.poll() is None and p.terminate()); t.daemon = True; t.start(); ready.wait(12)
     if not got: p.terminate(); raise Trouble('没有拿到 LibTV 的登录页面，请检查网络再点一次。')
     system.launch(got[0]); return '已打开 LibTV 登录页，登录好这里会自动变绿。'
+DOORS = {}
+def kimi_door():
+    """Kimi 自己会打开登录页。把页面上要核对的代码也报出来。"""
+    old = DOORS.pop('kimi', None); old and old.poll() is None and old.terminate()
+    p = DOORS['kimi'] = subprocess.Popen([channels.kimi(), 'login', '--region', 'mainland-cn'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', env=ENV); got = []; ready = threading.Event()
+    def listen():
+        for line in p.stdout:
+            m = re.search(r'https://(?:www|auth)\.kimi\.com/\S*user_code=([\w-]+)', line)
+            if m: got.append(m[1]); ready.set()
+        ready.set(); p.wait(); SEEN['time'] = 0
+    threading.Thread(target=listen, daemon=True).start(); t = threading.Timer(1800, lambda: p.poll() is None and p.terminate()); t.daemon = True; t.start(); ready.wait(20)
+    if not got:
+        if p.poll() == 0: return 'Kimi 已经登录好了。'
+        p.terminate(); raise Trouble('没有拿到 Kimi 的登录页面，请检查网络再点一次。')
+    return '已打开 Kimi 登录页。网页上的代码是 %s 就点同意，登录好这里会自动变绿。' % got[0]
+def buddy_door():
+    """CodeBuddy 给出微信登录的网址，由这里打开；登录完它自己收尾。"""
+    got = []; ready = threading.Event()
+    def seen(line):
+        url = str((next(channels.events(line), {}).get('params') or {}).get('authUrl') or '')
+        if not got and url.startswith('https://') and re.search(r'(^|\.)(tencent\.com|codebuddy\.cn)$', urllib.parse.urlsplit(url).hostname or ''): got.append(url); ready.set()
+    def go():
+        try: channels.acp(channels.buddy(), ('authenticate', dict(methodId='internal')), wait=600, until=seen)
+        except (Trouble, OSError): pass
+        channels.ASKED.clear(); SEEN['time'] = 0; ready.set()
+    threading.Thread(target=go, daemon=True).start(); ready.wait(25)
+    if not got: raise Trouble('没有拿到微信登录的页面，请检查网络再点一次。')
+    system.launch(got[0]); return '已打开微信登录页，扫码后这里会自动变绿。'
 def logout(k):
     """只有自带的 Pinterest 能在这里退出；别的软件归它们自己管。"""
     if k != 'pins': raise Trouble('请在它自己的软件里退出登录。')
@@ -227,7 +270,7 @@ def source(k, path):
     """当初怎么装的，就用什么更新，免得同一个软件装出两份。"""
     real = Path(path).resolve().as_posix(); m = re.search(r'/Caskroom/([^/]+)/', real)
     if m: return 'brew', m[1]
-    if WIN and Path(path).suffix.lower() == '.cmd': return 'npm', (str(Path(path).parent), dict(codex='@openai/codex', claude='@anthropic-ai/claude-code').get(Path(path).stem.lower(), Path(path).stem))
+    if WIN and Path(path).suffix.lower() == '.cmd' and k != 'trae': return 'npm', (str(Path(path).parent), dict(codex='@openai/codex', claude='@anthropic-ai/claude-code', kimi='@moonshot-ai/kimi-code', codebuddy='@tencent-ai/codebuddy-code').get(Path(path).stem.lower(), Path(path).stem))
     m = re.search(r'^(.*)/lib/node_modules/((?:@[^/]+/)?[^/]+)/', real)
     if m: return 'npm', (m[1], m[2])
     return ('app', '') if '.app/' in real else ('own', '')
@@ -241,6 +284,9 @@ def latest(k):
         if how == 'app' or k in ('pins', 'montage', 'remotion'): return ''                          # 跟着对方的 App 自己更新
         if k == 'agy': return json.loads(get('https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/%s.json' % ('windows_amd64' if WIN else 'darwin_arm64')))['version']
         if k == 'libtv': return libtv_news()[0]
+        if k == 'trae': return number((re.search(r'Latest[^:\n]*:\s*(\S+)', run([path, 'update', 'check'])[1]) or ['', ''])[1])
+        if k == 'kimi': return number(get('https://code.kimi.com/kimi-code/latest'))
+        if k == 'buddy': return number(get('https://acc-1258344699.cos.accelerate.myqcloud.com/@tencent-ai/codebuddy-code/releases/latest'))
         if k == 'claude': return number(get('https://downloads.claude.ai/claude-code-releases/latest'))
         m = re.search(r'/codex/releases/(\d+\.\d+\.\d+)/', get('https://releases.openai.com/codex/channels/latest')); return m[1] if m else ''
     except Exception: return ''
@@ -262,7 +308,7 @@ def update(b, note, busy):
             shell(k, [which('npm'), 'install', '-g', '--prefix', what[0], what[1] + '@latest'], say)
         elif how == 'app': raise Trouble('它跟着自己的 App 一起更新，打开那个 App 更新就行。')
         elif k == 'libtv' or WIN and k == 'codex' and not str(Path.home()).isascii(): official(k, say)
-        else: shell(k, [path, 'update'], say)
+        else: shell(k, [path, *(('upgrade', '-y') if k == 'kimi' else ('update',))], say)
         now = number(run([find(k), '--version'], 60)[1])
         if not now: raise Trouble('更新后打不开了，请点「官网」重新安装。')
         if not newer(now, old) and newer(NEW.get(k), old): raise Trouble('官方那边还没有准备好，现在还是 %s，过一阵再试。' % old)

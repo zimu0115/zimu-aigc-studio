@@ -42,7 +42,7 @@ try:
     tone = get(one + '/color/app.js'); ok('独立版带上了调色页，说法里不提视频', 'class="solo"' in get(one + '/color/index.html') and '归到哪一类' in tone and not any(w in tone for w in ('视频会用', '视频才会用', '视频暂时不会')) and get(full + '/color/app.js') == raw('color/app.js'))
     pic = ROOT / 'web/color/films/00.jpg'; ask(one, 'color/save', dict(db=dict(projects=[], assets=[], images=[dict(id='拖进来的', name='a.jpg', path=str(pic), size=1, mtime=1, w=480, h=270)])))
     name = ask(one, 'shell/adoptImage', dict(id='拖进来的')); ok('调色页归过来的图，资产页自己留一份原样的', (Path(da) / 'data/素材' / name).read_bytes() == pic.read_bytes())
-    ok('软件清单里没有剪辑工具', {r['id'] for r in ask(one, 'kit/rows', {})} == {'agy', 'codex', 'libtv', 'pins'} and any(r['id'] == 'remotion' for r in ask(full, 'kit/rows', {})))
+    ok('软件清单里没有剪辑工具', {r['id'] for r in ask(one, 'kit/rows', {})} == {'agy', 'codex', 'trae', 'kimi', 'buddy', 'libtv', 'pins'} and any(r['id'] == 'remotion' for r in ask(full, 'kit/rows', {})))
     words = {'类别': '人物', '用户的话': '修表匠', '已选': {}, '画风': '写实'}; body = dict(id='t1', step='compose', title='人物 · 想长相方向', value=json.dumps(words, ensure_ascii=False))
     r = ask(one, 'asset/codexTask', body); it = r['items'][0]
     ok('说一句话，写回设定、三个方向和提示词', len(it['ways']) == 3 and all(w['prompt'] and w['face'] for w in it['ways']) and it['profile']['body'] and it['wardrobe']['outfit'])

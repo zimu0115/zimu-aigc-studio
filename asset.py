@@ -14,7 +14,7 @@ OUTFIT = dict(outfit='整套穿搭', collar='头肩照可见的衣领与肩线',
 FIELDS = dict(人物='年龄、体态、发型、服装、气质', 场景='地域、时间、天气、光线、空间关系、陈设', 道具='形状、材质、颜色、尺寸、细节、状态', 音色='年龄感、声线、口音、语速、气息、情绪')
 RATIO = {'正面肖像': '3:4', '侧面肖像': '3:4', '半身参考': '3:4', '人物四宫格': '9:16', '人物三视图': '16:9', '正面全身照': '9:16', '特写三视图': '16:9',
          '场景空镜': '16:9', '反向视角': '16:9', '俯视布局': '16:9', '道具四视图': '4:3', '单体特写': '1:1', '状态对比': '16:9', '材质细节': '4:3', '局部细节': '4:3', '正背全身': '4:3', '表情参考': '4:3'}
-CHANNEL = dict(nano='agy', libtv='libtv', codex='codex-image')
+CHANNEL = dict(nano='agy', libtv='libtv', codex='codex-image', jimeng='jimeng')
 
 LIBTV_RATIO = ['1:1', '9:16', '16:9', '3:4', '4:3', '3:2', '2:3', '21:9']       # 每个模型都支持的画幅
 # 画布里能用的图片模型：分辨率那一项叫什么、有哪些、最多几张参考图；其余开关一律写明，不让 LibTV 自己加东西。
@@ -23,12 +23,14 @@ LIBTV = {'General image Pro': dict(key='quality', sizes=['1K', '2K', '4K'], refs
          'General image V2.1': dict(key='quality', sizes=['1K', '2K', '4K'], refs=7, fixed=dict(search_enabled=0)),
          'Seedream 5.5': dict(key='quality', sizes=['1.5K', '2K', '3K'], refs=10, fixed=dict(background='opaque')),
          'Kling Image 4.0': dict(key='resolution', sizes=['2K', '4K', '8K'], refs=10, fixed=dict(result_type='single'))}
+def near(shape, ratios):
+    """最接近的画幅。"""
+    w, h = map(int, shape.split(':')); return shape if shape in ratios else min(ratios, key=lambda r: abs(math.log(int(r.split(':')[0]) * h / int(r.split(':')[1]) / w)))
 def libtv_set(t, shape):
     """页面选的模型和分辨率。没选就是 General image Pro、2K。画幅按图片种类，不用「自适应」。"""
     c = t.get('canvas') or {}; name = c.get('model') if c.get('model') in LIBTV else 'General image Pro'; m = LIBTV[name]
-    size = c.get('size') if c.get('size') in m['sizes'] else '2K'; w, h = map(int, shape.split(':'))
-    near = shape if shape in LIBTV_RATIO else min(LIBTV_RATIO, key=lambda r: abs(math.log(int(r.split(':')[0]) * h / int(r.split(':')[1]) / w)))
-    return dict({'model': name, 'ratio': near, m['key']: size.lower() if name.startswith('Kling') else size}, **m['fixed'])
+    size = c.get('size') if c.get('size') in m['sizes'] else '2K'
+    return dict({'model': name, 'ratio': near(shape, LIBTV_RATIO), m['key']: size.lower() if name.startswith('Kling') else size}, **m['fixed'])
 def ref_tag(r):
     """参考图在画布上的名字：一眼看出哪张是白模、哪张是肖像。"""
     return '表情白膜' if str(r.get('layoutKey')).startswith('mood-') else '白模' if r.get('template') else '定稿肖像' if '唯一人物依据' in (r.get('roles') or []) else '要改的图' if r.get('adjustmentBase') else ''
@@ -350,7 +352,11 @@ class Asset:
         elif fetch: return dict(status='notStarted', definite=True, phase='没有出图', detail=(last or {}).get('why') or '这次还没有真正发出，没有用掉额度，可以重新生成。')
         else:
             if not channel: return dict(status='notStarted', detail='Midjourney 要靠网页自动点击，不稳定，这一版没有接入。请改用 Nano Banana 3。')
-            most = LIBTV[libtv_set(t, '1:1')['model']]['refs'] if channel == 'libtv' else 10
+            most = LIBTV[libtv_set(t, '1:1')['model']]['refs'] if channel == 'libtv' else 10; jm = {}
+            if channel == 'jimeng':
+                try: jm = self.seedream(t)
+                except (Trouble, OSError) as e: return dict(status='notStarted', phase='没有出图', detail=(str(e) if isinstance(e, Trouble) else '视频后台没有回应，请稍后再试。') + ' 还没有出图，没有用掉积分。')
+                most = jm['refs']
             if len(t.get('refs', [])) > most: return dict(status='notStarted', phase='没有出图', detail='这个模型一次最多带 %d 张参考图，现在有 %d 张。请减少几张，或换一个图片模型。还没有出图，没有用掉积分。' % (most, len(t['refs'])))
             text, wear = (t.get('text') or '').strip(), None
             if not text:
@@ -358,20 +364,34 @@ class Asset:
                 except Trouble as e: return dict(status='notStarted', phase='没有出图', detail=str(e) + ' 还没有出图，没有用掉出图额度。')
                 text, wear = draft['text'], draft.get('wardrobe')
             files = [str(ref_path(r)) for r in t.get('refs', [])]
-            who = channels.maker(channel, dict(settings=libtv_set(t, '1:1')) if channel == 'libtv' else None); note('提示词已就绪，带上%d张参考图交给 %s' % (len(files), who) if files else '提示词已就绪，交给 ' + who)
+            who = channels.maker(channel, dict(settings=libtv_set(t, '1:1')) if channel == 'libtv' else dict(settings=jm)); note('提示词已就绪，带上%d张参考图交给 %s' % (len(files), who) if files else '提示词已就绪，交给 ' + who)
             shape = self.ratio(t, words); more = {}
             if channel == 'libtv':
                 try: spot = self.canvas(pr['id'])
                 except (Trouble, OSError) as e: return dict(status='notStarted', phase='没有出图', detail=(str(e) if isinstance(e, Trouble) else '视频后台没有回应，请稍后再试。') + ' 还没有出图，没有用掉积分。')
                 more = dict(kind='image', label=t.get('category') or '资产', name=j.get('name') or t.get('name') or '图片', tag=body['id'][:6], canvas=spot,
                             settings=libtv_set(t, shape), tags=[ref_tag(r) for r in t.get('refs', [])])
-            jid = self.engine.submit(channel, dict(more, prompt=text, refs=files, ratio=shape, timeout=1800 if channel == 'libtv' else 600, wear=wear), '%s|image|%d' % (body['id'], len(past) + 1),
+            if jm: more = dict(kind='image', name=j.get('name') or t.get('name') or '图片', tag=body['id'][:6], home=pr['id'], title=pr['name'], account=jm['account'], price=jm['price'],
+                               settings=dict(name=jm['name'], model=jm['key'], resolution=jm['size'], ratio=near(shape, jm['ratios'])))
+            jid = self.engine.submit(channel, dict(more, prompt=text, refs=files, ratio=shape, timeout=1800 if more else 600, wear=wear), '%s|image|%d' % (body['id'], len(past) + 1),
                                      page=body['id'], step='image', desk='资产', title=j.get('name') or t.get('name'), project=pr['name'])
             last = self.engine.get(jid)
         self.flows.setdefault(body['id'], dict(extra=[], live=None))['live'] = last['id']
         last = self.engine.wait(last['id'], lambda s: note((last.get('model') or channels.label(last['channel'])) + ' · ' + s))
         return self.outcome(last)
 
+    def seedream(self, t):
+        """用户在确认窗里选的即梦型号、清晰度和看到的价钱。价钱就是上限，涨了就不生成。"""
+        c = t.get('canvas') or {}; now = self.jimeng('info', quick=True); m = next((m for m in now['images'] if m['name'] == c.get('model')), None)
+        if not m or c.get('size') not in m['sizes']: raise Trouble('即梦现在没有这个型号或清晰度，请换一个。')
+        if type(c.get('price')) is not int: raise Trouble('还没有看到这次要多少积分，请重新点一次生成。')
+        return dict(m, size=c['size'], price=c['price'], account=now['account'])
+    def seedreams(self):
+        """确认窗要的：即梦连着没有、有哪些型号、还剩多少积分。"""
+        row = next(r for r in self.jimeng('rows') if r['id'] == 'jimeng')
+        if not row['connected']: return dict(ready=False, wait=row['waiting'], note=row['doing'], error=row['error'], models=[])
+        now = self.jimeng('info', quick=True)
+        return dict(ready=True, models=now['images'], credits=now['credits'], member=now['member'])
     def voiceWrite(self, body, note):
         """照着人物的小传和性格，写一段约 15 秒的声音描述和台词。只写字，不生成声音。"""
         return self.text(body, 'voice', body.get('value') or '', note)
@@ -466,6 +486,8 @@ class Asset:
         if op == 'boot': return BOOK.text()
         if op == 'save': return BOOK.save(v)
         if op == 'copy': return copy_text(v)
+        if op == 'seedreams': return self.seedreams()
+        if op == 'seedreamPrice': return self.jimeng('price', model=b['model'], size=b['size'])
         if op == 'pick': return self.import_files(b.get('paths') or [], v)
         if op == 'grab': return self.grab(v)
         if op == 'eagle':

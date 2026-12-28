@@ -89,7 +89,7 @@
 /* 项目在左上角统一切换，资产页不再放第二个 */
 .proj{display:none!important}.inside>.zimuTabs{margin-top:14px}
 /* 生图模型：左下角、确认弹窗、全部自动生成共用 */
-.drawPick .zList svg{stroke-width:1.8}.askGo .zList,.modal .zList{grid-template-columns:1fr 1fr}
+.drawPick .zList svg{stroke-width:1.8}.drawPick .zList small{margin-left:auto;flex:none;font-size:11.5px;font-weight:400;color:var(--pop-dim)}.drawPick .zList svg{margin-left:auto}.drawPick .zList small+svg{margin-left:0}.drawPick .zLabel small{margin-left:8px;font-size:11.5px;font-weight:400}.seedPrice b{color:var(--pop-text);font-weight:650}.seedDoor{display:flex;align-items:center;gap:12px;padding:12px 2px 2px}.seedDoor .zNote{flex:1;margin:0}:is(#pop,.drawPick) .seedDoor .solid.solid{flex:none;width:auto;height:34px;min-height:0;padding:0 15px;border-radius:99px;font-size:13px}.askGo .zList,.modal .zList{grid-template-columns:1fr 1fr}
 #pop:has(.drawPanel){padding:0;max-width:none;max-height:calc(100vh - 80px)}
 .foot button:has([data-draw-now]){gap:9px}.foot [data-draw-now]{font-size:11.5px;letter-spacing:-.1px}.foot .sub:has([data-draw-now]),.foot .sub:has([data-brain]){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.foot button:has([data-draw-now])>.grow,.foot button:has([data-brain])>.grow{flex:1 0 auto}
 .askGo{margin:auto;width:min(500px,92vw);max-height:90vh;padding:22px;color:var(--fg);outline:0}

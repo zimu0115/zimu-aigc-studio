@@ -186,7 +186,7 @@ function hidePop(){$('#pop').innerHTML='';popAnchor=null}
 function pop(anchor,html){
  if(!anchor)return
  const r=anchor.getBoundingClientRect(),el=$('#pop')
- popAnchor=anchor;el.innerHTML=html;el.style.left='0';el.style.top='0'
+ popAnchor=anchor;el.innerHTML=html;el.style.left='0';el.style.top='0';el.style.bottom=''
  const w=el.offsetWidth,h=el.offsetHeight
  el.style.left=Math.max(10,Math.min(innerWidth-w-10,r.left+r.width/2-w/2))+'px'
  el.style.top=Math.max(10,Math.min(innerHeight-h-10,r.bottom+6+h>innerHeight-10?r.top-h-6:r.bottom+6))+'px'

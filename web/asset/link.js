@@ -62,7 +62,7 @@
    if(fresh)planNow();else toast('剧本已更新到最新版，已有的资产和图片都保留')
    return pr.id
   },
-  draw(way){if(way){db.draw=tidyDraw({...drawDefault(),way});save();paintDraw()}const c=drawDefault();return {now:c.way,all:DRAW_WAYS.map(k=>[k,WAY_NAMES[k]]),show:drawShort(c)}}, // 全局设置里的「资产图片」
+  draw(way){if(way){db.draw=turnDraw(drawDefault(),'way',way);save();paintDraw()}const c=drawDefault();return {now:c.way,all:DRAW_WAYS.map(k=>[k,WAY_NAMES[k]]),show:drawShort(c)}}, // 全局设置里的「资产图片」
   theme(dark){window.command('theme',dark)}
  }
  // 断网或重启后，成图可能晚一点才找到；找到就自动放进「成图」，不会重发。

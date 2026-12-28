@@ -1,0 +1,41 @@
+#!/usr/bin/python3
+"""假的三家官方程序：TRAE、Kimi、CodeBuddy。口令、答复格式和退出码照云端实测到的来，不联网。放错口令就退出 9。"""
+import json, os, re, sys, time
+from pathlib import Path
+who, *a = sys.argv[1:]; F = Path(os.environ['ZIMU_AI_STATE']); S = json.loads(F.read_text('utf-8')); me = S[who]
+def say(**d): print(json.dumps(d, ensure_ascii=False), flush=True)
+def note(**d):
+    with open(F.with_suffix('.txt'), 'a', encoding='utf-8') as f: f.write(json.dumps(dict(who=who, args=a, **d), ensure_ascii=False) + '\n')
+def after(flag): return a[a.index(flag) + 1] if flag in a else ''
+def login(): S.update(json.loads(F.read_text('utf-8'))); S[who]['login'] = True; F.write_text(json.dumps(S), 'utf-8')
+reply = json.dumps(me.get('answer') or dict(title=who + '写的', lines=['一', '二']), ensure_ascii=False)
+if a == ['--version']: print('1.2.3'); sys.exit(0)
+if who == 'trae':
+    if a[:2] == ['login', 'status']: print('Logged in' if me['login'] else '没有本地 TRAE 登录。', file=sys.stderr); sys.exit(not me['login'])
+    if a[:2] == ['login', '--from-app']: me.get('app') and login(); sys.exit(not me.get('app'))
+    if a == ['debug', 'models']: say(models=[dict(slug='glm-5.2', display_name='GLM 5.2'), dict(slug='doubao-seed-2.5', display_name='Doubao-Seed-2.5'), dict(slug='x', visibility='hide')] if me['login'] else []); sys.exit(0)
+    if a[0] != 'exec' or a[-1] != '-' or a[-3] == '-i' or '--output-schema' not in a: sys.exit(9)
+    text = sys.stdin.read(); note(text=text)
+    if not me['login']: say(type='error', message='Not logged in. Please run traecli login'); sys.exit(1)
+    if me.get('poor'): say(type='turn.failed', error=dict(message='额度不足，请升级套餐')); sys.exit(1)
+    Path(after('-o')).write_text(reply, 'utf-8'); say(type='turn.completed'); sys.exit(0)
+if who == 'kimi':
+    if a == ['provider', 'list', '--json']: say(models={'kimi-code/k3': dict(displayName='Kimi K3')} if me['login'] else {}); sys.exit(0)
+    if a[:2] == ['login', '--region']: print('open https://www.kimi.com/code/authorize_device?user_code=IX87-TB0E', flush=True); time.sleep(.5); login(); sys.exit(0)
+    if a[:2] != ['-p', '--stdin'] or after('--output-format') != 'stream-json': sys.exit(9)
+    text = sys.stdin.read(); note(text=text, agent=Path(after('--agent-file')).read_text('utf-8')); say(role='meta', type='system.version', version='1.2.3')
+    if not me['login']: print('error: failed to run prompt: No model configured. Run `kimi` and use /login to sign in, then retry; or set default_model in config.toml.', file=sys.stderr); sys.exit(1)
+    say(role='assistant', content='看完图了', tool_calls=[dict(name='ReadMediaFile')]); say(role='assistant', content=[dict(type='text', text='```json\n%s\n```' % reply)]); sys.exit(0)
+if a == ['--help']: print('--model <m>  Currently supported: (deepseek-v4.1-flash, hy4-preview, glm-5.2, claude-x)'); sys.exit(0)
+if a == ['--acp']:
+    for line in sys.stdin:
+        q = json.loads(line); S = json.loads(F.read_text('utf-8')); more = {}
+        if q['method'] == 'session/new' and not S[who]['login']: say(jsonrpc='2.0', id=q['id'], error=dict(code=-32000, message='Authentication required')); continue
+        if q['method'] == 'session/new': more = dict(sessionId='1', models=dict(availableModels=[dict(modelId='deepseek-v4.1-flash', name='DeepSeek V4.1 Flash'), dict(modelId='hy4-preview')]))
+        if q['method'] == 'authenticate': say(jsonrpc='2.0', method='_codebuddy.ai/authUrl', params=dict(authUrl='https://copilot.tencent.com/login?platform=CLI')) ; time.sleep(.5); login()
+        say(jsonrpc='2.0', id=q['id'], result=more)
+    sys.exit(0)
+if a[:1] != ['-p'] or after('--tools') != '' or '--json-schema' not in a: sys.exit(9)
+if not me['login']: time.sleep(600)                 # 真的就是这样：没登录时一直挂着
+line = json.loads(sys.stdin.readline()); note(text=line['message']['content'][-1]['text'], pics=len([p for p in line['message']['content'] if p['type'] == 'image']))
+say(type='system'); say(type='result', is_error=False, result='好的：' + reply); sys.exit(0)

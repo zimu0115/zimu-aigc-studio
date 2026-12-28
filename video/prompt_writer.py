@@ -367,15 +367,16 @@ class PromptWriter:
     def ready(self):
         """和其他页用同一个 AI，在左下角「撰写模型」里换。"""
         command='codex' if os.environ.get('ZIMU_FAKE')=='1' else channels.who()
-        try: {'codex':channels.codex,'agy':channels.agy,'claude':channels.claude}[command]()
+        try: getattr(channels,command)()
         except channels.Trouble as error: raise ValueError(str(error))
         return command
 
     def write(self,command,folder,schema,shots,prompt,timeout=1200,what='写完提示词'):
         name=channels.AIS[command][0]
-        writer={'codex':channels.CodexText,'agy':channels.AgyText,'claude':channels.ClaudeText}[command]()
+        writer=channels.WRITERS[command]()
         task=dict(request=dict(schema=schema,refs=shots,prompt=prompt))
-        args,text=writer.command(task,folder)
+        try: args,text=writer.command(task,folder)
+        except channels.Trouble as error: raise ValueError(str(error)) from None
         proc=subprocess.run(args,input=text.encode(),cwd=folder,capture_output=True,timeout=timeout,env=channels.ENV)
         log=proc.stdout.decode(errors='replace')
         raw=writer.collect(task,folder,log)

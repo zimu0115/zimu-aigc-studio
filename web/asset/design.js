@@ -17,50 +17,86 @@ const canvasModels={
 const imageProviders={
  nano:{name:'Nano Banana 3',via:'谷歌会员额度 · 约1K',detail:'在后台用谷歌会员额度生成图片，不打开网页，做好自动收回。'},
  libtv:{name:'在线画布',via:'LibTV · 用LibTV积分',detail:'提示词、参考图和白模都按工作台的规则准备好，放进在线画布生成，原图自动收回。每张都会用掉LibTV积分。'},
+ jimeng:{name:'即梦',via:'即梦账号 · 用即梦积分',detail:'用即梦账号里的 Seedream 画，提示词、参考图和白模都按工作台的规则准备好，原图自动收回。每张都会用掉即梦积分，确认前先报价。'},
  codex:{name:'Image 2.6',via:'ChatGPT会员额度',detail:'用Codex自带的图片工具，走ChatGPT会员额度。'},
  midjourney:{name:'Midjourney',via:'Midjourney官网',detail:'在Midjourney官网提交一次，使用账号额度。作品可能公开，返回多张时收取第一张。'}
 }
 // 全局默认的生图模型，在左下角「生图模型」里改。每次生成都从它开始，确认时可以只改这一张。
-const DRAW_WAYS=['nano','libtv','codex'] // 第一个就是默认
+const DRAW_WAYS=['nano','codex','jimeng','libtv'] // 第一个就是默认
+// 即梦有哪些型号、清晰度，以它当场报的为准；价钱按型号和清晰度问，问到了记一小时
+const jimeng={ready:null,models:[],credits:null,error:''},jimengPrice={}
+const seedOf=c=>jimeng.models.find(m=>m.name===c.model)
+const priceKey=c=>c.model+'|'+c.size,priceOf=c=>{const r=jimengPrice[priceKey(c)];return r&&Date.now()-r.at<3e6?r:null}
 const drawDefault=()=>{const d=db?.draw||{};return tidyDraw({way:d.way,model:d.model,size:d.size})}
 function tidyDraw({way,model,size}){
  if(!DRAW_WAYS.includes(way))way=DRAW_WAYS[0]
+ if(way==='jimeng'){
+  if(!jimeng.models.length)return {way,model:model||'',size:size||''} // 清单还没读到，先记着原来选的
+  const free=m=>m.sizes.filter(s=>!m.paid.includes(s)),m=jimeng.models.find(m=>m.name===model)||jimeng.models.find(m=>free(m).includes('2K'))||jimeng.models.find(m=>free(m).length)||jimeng.models[0]
+  return {way,model:m.name,size:m.sizes.includes(size)&&(m.name===model||!m.paid.includes(size))?size:free(m).includes('2K')?'2K':free(m)[0]||(m.sizes.includes('2K')?'2K':m.sizes[0])}
+ }
  if(!Object.hasOwn(canvasModels,model))model='General image Pro'
  return {way,model,size:canvasModels[model].sizes.includes(size)?size:'2K'}
 }
+// 换平台、换型号时：两边的型号不通用，清晰度也先落在不用会员的那一档，要会员的由用户自己点
+function turnDraw(c,k,v){
+ const next={...c,[k]:v}
+ if(k==='way'&&v!==c.way&&(v==='jimeng'||c.way==='jimeng'))next.model=next.size=undefined
+ if(k==='model'&&c.way==='jimeng')next.size=undefined
+ return tidyDraw(next)
+}
 // 这个资产这一次用哪个：确认弹窗里选好后记在它身上，没确认过就看全局默认。
 const drawOf=x=>DRAW_WAYS.includes(x?.imageProvider)?tidyDraw({way:x.imageProvider,model:x.canvasModel,size:x.canvasSize}):drawDefault()
-const useDraw=(x,c)=>Object.assign(x,{imageProvider:c.way,canvasModel:c.model,canvasSize:c.size})
-const drawText=c=>c.way==='libtv'?c.model+' · '+c.size:imageProviders[c.way].name
+const useDraw=(x,c)=>{Object.assign(x,{imageProvider:c.way,canvasModel:c.model,canvasSize:c.size});if(c.way==='jimeng')x.canvasPrice=c.price;else delete x.canvasPrice}
+const byCanvas=way=>way==='libtv'||way==='jimeng' // 要选型号和清晰度、用积分的
+const drawText=c=>byCanvas(c.way)&&c.model?c.model+' · '+c.size:imageProviders[c.way].name
 const modelKey=x=>drawOf(x).way
-const jobProvider=j=>{const t=j?.request||{};return t.provider==='libtv'?{...imageProviders.libtv,name:'LibTV'+(t.canvas?' · '+t.canvas.model+' · '+t.canvas.size:'')}:imageProviders[t.provider]||imageProviders.nano}
-const canvasSet=x=>{const {model,size}=drawOf(x);return {model,size}}
+const jobProvider=j=>{const t=j?.request||{};return byCanvas(t.provider)?{...imageProviders[t.provider],name:(t.provider==='libtv'?'LibTV':'即梦')+(t.canvas?' · '+t.canvas.model+' · '+t.canvas.size:'')}:imageProviders[t.provider]||imageProviders.nano}
+const canvasSet=x=>{const {way,model,size}=drawOf(x);return {model,size,...way==='jimeng'?{price:x.canvasPrice}:{}}}
 // 画幅跟着图片种类走：正面肖像 3:4，四宫格 9:16（和白模一致，不能改）。
 const FRAMES=['3∶4','9∶16','1∶1','4∶3','16∶9','3∶2','2∶3','21∶9']
 const usualFrame=key=>presetRatio(key)||{俯视布局:'16∶9',局部细节:'4∶3',道具四视图:'4∶3',单体特写:'1∶1',状态对比:'16∶9',材质细节:'4∶3',正背全身:'4∶3',表情参考:'4∶3'}[key]||'4∶3'
 const frameOf=(x,key=x.layout)=>key!=='人物四宫格'&&FRAMES.includes(x.frames?.[key])?x.frames[key]:''
 // ---- 选生图模型：左下角的全局默认、确认弹窗、全部自动生成，用的是同一块 ----
-const WAY_NAMES={libtv:'在线画布',nano:'Gemini',codex:'Codex'}
+const WAY_NAMES={nano:'Gemini',codex:'Codex',jimeng:'即梦',libtv:'LibTV'}
 const pills=(kind,list,now)=>'<div class="zSeg" role="radiogroup">'+list.map(v=>'<button type="button" role="radio" data-draw="'+kind+':'+v+'" aria-checked="'+(v===now)+'">'+v+'</button>').join('')+'</div>'
-const drawCost=c=>c.way==='libtv'?'每张都会用掉 LibTV 积分':c.way==='nano'?'用你的谷歌会员额度，不用积分':'用你的 ChatGPT 会员额度，不用积分'
+const drawCost=c=>c.way==='libtv'?'每张都会用掉 LibTV 积分':c.way==='jimeng'?'用你的即梦积分':c.way==='nano'?'用你的谷歌会员额度，不用积分':'用你的 ChatGPT 会员额度，不用积分'
 function drawPicker(c){
- return '<div class="zSeg" role="radiogroup" aria-label="生图方式">'+DRAW_WAYS.map(k=>'<button type="button" role="radio" data-draw="way:'+k+'" aria-checked="'+(k===c.way)+'">'+WAY_NAMES[k]+'</button>').join('')+'</div><div class="zList" role="radiogroup" aria-label="模型">'+(c.way==='libtv'?Object.keys(canvasModels):[imageProviders[c.way].name]).map(v=>{const on=c.way!=='libtv'||v===c.model;return '<button type="button" role="radio" data-draw="model:'+(c.way==='libtv'?v:c.model)+'" aria-checked="'+on+'"><span>'+v+'</span>'+ico('check')+'</button>'}).join('')+'</div>'
+ return '<div class="zSeg" role="radiogroup" aria-label="生图方式">'+DRAW_WAYS.map(k=>'<button type="button" role="radio" data-draw="way:'+k+'" aria-checked="'+(k===c.way)+'">'+WAY_NAMES[k]+'</button>').join('')+'</div>'+(c.way==='jimeng'?seedPicker(c):'<div class="zList" role="radiogroup" aria-label="模型">'+(c.way==='libtv'?Object.keys(canvasModels):[imageProviders[c.way].name]).map(v=>{const on=c.way!=='libtv'||v===c.model;return '<button type="button" role="radio" data-draw="model:'+(c.way==='libtv'?v:c.model)+'" aria-checked="'+on+'"><span>'+v+'</span>'+ico('check')+'</button>'}).join('')+'</div>'
   +(c.way==='libtv'?'<label class="zLabel">清晰度</label>'+pills('size',canvasModels[c.model].sizes,c.size):'')
-  +'<p class="zNote">'+(c.way==='libtv'?canvasModels[c.model].note+'。在线画布画图目前只支持 LibTV，'  :c.way==='nano'?'清晰度约 1K，不能选。':'清晰度由 Codex 决定，不能选。')+drawCost(c)+'。</p>'
+  +'<p class="zNote">'+(c.way==='libtv'?canvasModels[c.model].note+'。'  :c.way==='nano'?'清晰度约 1K，不能选。':'清晰度由 Codex 决定，不能选。')+drawCost(c)+'。</p>')
 }
+// 即梦这一块：没连接就给「去连接」；连着就列型号、清晰度和这一张的价钱
+function seedPicker(c){
+ if(!jimeng.ready)return '<div class="seedDoor">'+(jimeng.ready===null?'<p class="zNote">正在看即梦连接好了没有…</p>':'<p class="zNote">'+esc(jimeng.error||(jimeng.wait?'等你在网页上点同意，连好这里会自动变。':jimeng.note||'即梦还没有连接。连上你的即梦账号，就能用里面的 Seedream 画图。'))+'</p>'+(jimeng.wait||jimeng.note?'':'<button type="button" class="solid" data-draw="link:jimeng">连接即梦</button>'))+'</div>'
+ const m=seedOf(c);if(!m)return '<p class="zNote">即梦现在没有报出能画图的型号，请稍后再试。</p>'
+ const r=priceOf(c)
+ return '<div class="zList" role="radiogroup" aria-label="模型">'+jimeng.models.map(m=>'<button type="button" role="radio" data-draw="model:'+esc(m.name)+'" aria-checked="'+(m.name===c.model)+'"><span>'+esc(m.name)+'</span>'+(m.paid.length===m.sizes.length?'<small>要会员</small>':'')+ico('check')+'</button>').join('')+'</div><label class="zLabel">清晰度'+(m.paid.length&&m.paid.length<m.sizes.length?'<small>'+m.paid.join('、')+' 要会员</small>':'')+'</label>'+pills('size',m.sizes,c.size)
+  +'<p class="zNote seedPrice">'+(!r?'正在问这一张要多少积分…':r.error?esc(r.error):'每张最多 <b>'+r.price+'</b> 积分'+(r.credits==null?'':'，你还剩 '+Math.floor(r.credits)))+'</p>'
+}
+const seedStop=c=>c.way!=='jimeng'?'':!jimeng.ready?'wait':!seedOf(c)?'wait':(r=>!r||r.error?'wait':r.credits!=null&&r.credits<r.price?'即梦积分不够这一张用的。换一个型号，或去即梦补积分。':'')(priceOf(c))
+async function readJimeng(){try{Object.assign(jimeng,{error:'',wait:false,note:''},await desk.call('asset','seedreams',{}))}catch(e){Object.assign(jimeng,{ready:false,error:e.message})}return jimeng}
+async function askPrice(c){const k=priceKey(c);if(priceOf(c))return;try{jimengPrice[k]={...await desk.call('asset','seedreamPrice',{model:c.model,size:c.size}),at:Date.now()}}catch(e){jimengPrice[k]={error:e.message,at:Date.now()-3e6+15000}}} // 没问到的，十五秒后可以再问
 function mountDraw(el,c,changed=()=>{}){
- const paint=()=>{el.innerHTML=drawPicker(c);changed(c)}
- el.onclick=e=>{const b=e.target.closest('[data-draw]');if(!b)return;e.stopPropagation();const i=b.dataset.draw.indexOf(':') /* 重画后原按钮不在了，别让外面误以为点了空白 */;Object.assign(c,tidyDraw({...c,[b.dataset.draw.slice(0,i)]:b.dataset.draw.slice(i+1)}));paint()}
- paint()
+ let turn=0
+ const paint=()=>{c.price=c.way==='jimeng'?priceOf(c)?.price:undefined;el.innerHTML=drawPicker(c);changed(c)}
+ // 即梦的连接、型号、价钱都要问：问到一样就重画一次；没连上的每三秒看一眼，连好自动变
+ const chase=async()=>{const me=++turn,on=()=>me===turn&&el.isConnected&&c.way==='jimeng'
+  if(!on())return
+  if(!jimeng.ready||!jimeng.at||Date.now()-jimeng.at>6e4){await readJimeng();jimeng.at=Date.now();while(on()&&!jimeng.ready){paint();await new Promise(r=>setTimeout(r,3000));if(on())await readJimeng()}if(!on())return;Object.assign(c,tidyDraw(c));paint()}
+  if(seedOf(c)&&!priceOf(c)){await askPrice(c);if(on())paint()}
+ }
+ el.onclick=e=>{const b=e.target.closest('[data-draw]');if(!b)return;e.stopPropagation();if(b.dataset.draw==='link:jimeng'){jimeng.wait=true;paint();parent.zimuSettings?.join('jimeng').catch(e=>{jimeng.wait=false;jimeng.error=e.message;paint()});return void setTimeout(chase,700)}const i=b.dataset.draw.indexOf(':') /* 重画后原按钮不在了，别让外面误以为点了空白 */;Object.assign(c,turnDraw(c,b.dataset.draw.slice(0,i),b.dataset.draw.slice(i+1)));paint();chase()}
+ paint();setTimeout(chase)
 }
-const drawShort=c=>c.way==='libtv'?c.model:imageProviders[c.way].name
+const drawShort=c=>byCanvas(c.way)&&c.model?c.model:imageProviders[c.way].name
 function paintDraw(){for(const el of $$('[data-draw-now]')){el.textContent=drawShort(drawDefault());el.title=drawText(drawDefault())}}
 function drawPanel(anchor){
  const r=anchor.getBoundingClientRect(),el=$('#pop')
  pop(anchor,'<div class="drawPanel dock"><div class="dockIn"><h2 class="zHead">生图模型</h2><div class="drawPick"></div><p class="zNote">所有项目都默认用它，每次生成前还会请你确认。</p></div></div>')
  mountDraw(el.querySelector('.drawPick'),drawDefault(),c=>{
-  if(JSON.stringify(c)!==JSON.stringify(drawDefault())){db.draw={...c};save();paintDraw()}
-  el.style.left=Math.max(10,r.left)+'px';el.style.top=Math.max(10,r.top-el.offsetHeight-6)+'px'
+  const {price,...now}=c;if(JSON.stringify(now)!==JSON.stringify(db.draw||drawDefault())){db.draw=now;save();paintDraw()}
+  el.style.left=Math.max(10,r.left)+'px';el.style.top='auto';el.style.bottom=innerHeight-r.top+6+'px' // 底边贴着按钮，内容多了往上长
  })
 }
 // ---- 生成前的确认：点了「开始生成」才会发出去，关掉或取消就什么都不发 ----
@@ -103,7 +139,7 @@ async function confirmDraw({name,kind,refs=[],wish='',before='',frame='',usual='
   const f=d.querySelector('.askFrame'),stop=d.querySelector('.askStop')
   const draw=()=>{f.innerHTML=frameShapes([...new Set([...FRAMES,frame])],shape,v=>'data-draw="frame:'+v+'"',usual)}
   if(f){draw();f.onclick=e=>{const b=e.target.closest('[data-draw]');if(b){shape=b.dataset.draw.slice(6);draw()}}}
-  mountDraw(d.querySelector('.drawPick'),c,()=>{const most=c.way==='libtv'?canvasModels[c.model].refs:10,over=refs.length>most;yes.disabled=over;stop.hidden=!over;stop.textContent=over?'这个模型一次最多带 '+most+' 张参考图，现在有 '+refs.length+' 张。换一个模型，或先去掉几张。':''})
+  mountDraw(d.querySelector('.drawPick'),c,()=>{const most=c.way==='libtv'?canvasModels[c.model].refs:c.way==='jimeng'?seedOf(c)?.refs??10:10,over=refs.length>most,seed=seedStop(c);yes.disabled=over||!!seed;stop.hidden=!over&&(!seed||seed==='wait');stop.textContent=!over?seed:over?'这个模型一次最多带 '+most+' 张参考图，现在有 '+refs.length+' 张。换一个模型，或先去掉几张。':''})
  },lead)
  return ok?{...c,frame:shape}:null
 }
@@ -527,7 +563,7 @@ async function submitImageRequest(pr,x,t,closeOnSubmit,agreed=false){ // agreed�
   useDraw(x,c);if(free){setFrame(x,t.key,c.frame);t.frame=frameOf(x,t.key)||undefined}
  }
  delete t.prefer;t.provider=modelKey(x)
- if(t.provider==='libtv')t.canvas=canvasSet(x);else delete t.canvas
+ if(byCanvas(t.provider))t.canvas=canvasSet(x);else delete t.canvas
  const idx=channelNames.indexOf(assetChannel(x))
  if(!t.adjustment&&t.fromExpansionMenu&&t.key==='人物四宫格'){
   x.fields.身高=t.shapeConfirmation.height
@@ -556,7 +592,7 @@ async function retryUpload(id){
  const c=await confirmDraw({name:x.name,kind:was.layout,refs:was.refs,wish:was.adjustment?.note||was.requirements,fixed:was.frame||usualFrame(was.key),from:tidyDraw({way:was.provider,model:was.canvas?.model,size:was.canvas?.size}),lead:drawSay.resend})
  if(!c)return
  if(p!==pr||!canRetryUpload(j,x)||busy(lastWork(pr,x.id))||imagePending(x))return toast('任务已变化，请再点一次')
- const request={...structuredClone(was),provider:c.way};if(c.way==='libtv')request.canvas={model:c.model,size:c.size};else delete request.canvas
+ const request={...structuredClone(was),provider:c.way};if(byCanvas(c.way))request.canvas={model:c.model,size:c.size,...c.way==='jimeng'?{price:c.price}:{}};else delete request.canvas
  useDraw(x,c)
  const retry=enqueue(pr,x)
  Object.assign(retry,{kind:'generate',model:jobProvider({request}).name,channel:assetChannel(x),name:j.name,request,retryOf:j.id,
