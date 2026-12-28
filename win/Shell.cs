@@ -109,7 +109,7 @@ sealed class Shell : Form {
         theme = Kept("theme", "auto"); Wear(); SystemEvents.UserPreferenceChanged += Changed;
         var t = new Thread(() => { while (knock.WaitOne()) try { BeginInvoke((Action)Front); } catch { return; } }) { IsBackground = true }; t.Start();
         Activated += (s, e) => Native.AllowSetForegroundWindow(-1);      // 后台要打开文件夹时，让它能出现在最前面
-        Shown += (s, e) => Connect();
+        Shown += async (s, e) => { Refresh(); await Task.Delay(60); Connect(); };      // 先把开场画出来再去忙，不然会白一下
     }
     string Kept(string k, string other) { string v; return kept.TryGetValue(k, out v) ? v : other; }
     void Keep(string k, string v) { kept[k] = v; try { File.WriteAllLines(Ini, kept.Select(x => x.Key + "=" + x.Value)); } catch { } }

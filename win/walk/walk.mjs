@@ -23,7 +23,7 @@ if (WIN) {
     for (let i = 0; i < 90 && !(fs.existsSync(APP + '/unins000.exe') && fs.existsSync(APP + '/app/版本.txt') && fs.existsSync(process.env.USERPROFILE + '/Desktop/' + NAME + '.lnk')); i++) await sleep(1); await sleep(5); await P('装好了')
   })
   await T('换替身', async () => console.log(execFileSync(APP + '/app/runtime/python.exe', ['-B', 'win/walk/stage.py', APP + '/app', '.'], { encoding: 'utf8', env: { ...process.env } })))
-  await T('第一次打开', async () => { await ask('key enter'); await seen(NAME, 60); await P('刚点开', '等软件启动'); await attach(); await sleep(4); await ask('close Downloads') })
+  await T('第一次打开', async () => { await ask('key enter'); await seen(NAME, 60); await sleep(.4); await P('刚点开', '等软件启动'); await attach(); await sleep(4); await ask('close Downloads') })
   if (fail.length) end()
 } else await attach(20)
 
