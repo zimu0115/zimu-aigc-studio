@@ -35,7 +35,7 @@ main{margin-left:var(--sw);min-height:100vh}.doc{max-width:1320px;margin:auto;pa
 .solid,.plain{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 19px;border-radius:99px;font-weight:600;font-size:14.5px;transition:transform .15s,opacity .15s;white-space:nowrap}.solid{background:var(--btn);color:var(--btnink)}.plain{background:var(--soft);font-weight:500}.solid:active,.plain:active{transform:scale(.97)}.plain:disabled{opacity:.35;cursor:default}
 /* 跟着点 */
 .play{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:clamp(18px,2.2vw,32px);align-items:start;margin-top:24px}.show{position:sticky;top:66px;width:min(100%,calc((100vh - 150px)*1.6));justify-self:center}.solo{margin-top:24px}.solo .show{position:static;max-width:1080px;margin:0}
-.stage{position:relative;aspect-ratio:1440/900;width:100%;border-radius:14px;overflow:hidden;background:#e9e9ec;box-shadow:0 0 0 1px var(--line),var(--shade);cursor:zoom-out;user-select:none}
+.stage{position:relative;aspect-ratio:1440/900;width:100%;border-radius:14px;overflow:hidden;background:#e9e9ec;box-shadow:0 0 0 1px var(--line),var(--shade);cursor:zoom-in;user-select:none}.stage.near{cursor:zoom-out}
 .cam{position:absolute;inset:0;transform-origin:0 0;transition:transform .75s var(--ease)}.cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}.cam img.old{animation:gone .35s forwards}@keyframes gone{to{opacity:0}}
 .spot{position:absolute;z-index:3;border-radius:11px;cursor:pointer;box-shadow:0 0 0 3px var(--hot);transition:left .75s var(--ease),top .75s var(--ease),width .75s var(--ease),height .75s var(--ease)}.spot::after{content:"";position:absolute;inset:-3px;border-radius:13px;border:2.5px solid var(--hot);animation:ring 1.9s infinite ease-out}@keyframes ring{0%{transform:none;opacity:.8}100%{transform:scale(1.2,1.45);opacity:0}}.spot.miss{animation:nudge .4s}@keyframes nudge{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .map{position:absolute;z-index:4;right:12px;bottom:12px;width:clamp(84px,17%,150px);aspect-ratio:1440/900;border-radius:8px;overflow:hidden;background:#e9e9ec;box-shadow:0 0 0 1px #0003,0 6px 20px #0004;transition:opacity .3s,transform .2s;cursor:zoom-out}.map.l{right:auto;left:12px}.map:hover{transform:scale(1.04)}.map img{width:100%;height:100%;object-fit:fill}.map i{position:absolute;border-radius:4px;box-shadow:0 0 0 2px var(--hot),0 0 0 400px #0006;transition:left .75s var(--ease),top .75s var(--ease),width .75s var(--ease),height .75s var(--ease)}.map.off{opacity:0;pointer-events:none}
@@ -230,7 +230,7 @@ for(const [r,t,i] of [['where','按钮在哪','pin'],['faq','遇到问题','ask'
 const by=new Map(P.map(p=>[p.r,p])),LINE=P.filter(p=>p.k!=='more'),TOURS=P.filter(p=>p.k==='tour'),url=r=>'#'+encodeURI(r)
 const steps=p=>p.c.tours[p.n].steps,isMap=p=>!!p.c?.tours?.[p.n]?.map,learnt=()=>TOURS.filter(p=>mem.done[p.ck]).length
 const words=new Map(D.WORDS),term=t=>{let h=esc(t);for(const w of ['四宫格','提示词','在线画布','用作参考'])if(h.includes(w)&&!h.includes('「'+w))return h.replace(w,`<span class="term" tabindex="0" data-w="${w}">${w}</span>`);return h}
-let now=P[0],step=0,near=true,sound=null,auto=0,clocks=[],seg=0
+let now=P[0],step=0,near=false,sound=null,auto=0,clocks=[],seg=0
 const later=(f,ms)=>{const c=setTimeout(f,ms);clocks.push(c);return c}
 
 // ---- 侧边栏 ----
@@ -309,31 +309,36 @@ const all=()=>now.k==='tour'?steps(now):now.k==='more'?[{i:now.m.i,b:now.m.b,f:n
 function show(){
  const s=st();if(!s)return;$('#stage .done')?.remove();const cam=$('#cam'),old=cam.querySelector('img:last-child')
  if(old?.dataset.i!==s.i){const n=new Image;n.alt='软件截图：'+s.t;n.src=src(s.i);n.draggable=false;n.dataset.i=s.i;cam.prepend(n);if(old){old.classList.add('old');setTimeout(()=>old.remove(),360)}}
- near=!(first&&isMap(now)&&!deep);if(first)$('#dots').innerHTML=isMap(now)?all().map((s,i)=>`<button class="dot" data-go="${i}" aria-label="${esc(s.t)}"><b>${i+1}</b><span>${esc(s.t)}</span></button>`).join(''):'';const mp=$('#map img');if(mp.dataset.i!==s.i){mp.dataset.i=s.i;mp.src=src(s.i)}place();point()
+ if(first)$('#dots').innerHTML=isMap(now)?all().map((s,i)=>`<button class="dot" data-go="${i}" aria-label="${esc(s.t)}"><b>${i+1}</b><span>${esc(s.t)}</span></button>`).join(''):'';const mp=$('#map img');if(mp.dataset.i!==s.i){mp.dataset.i=s.i;mp.src=src(s.i)}place();point()
  if(now.k==='tour'){mem.at[now.ck]=step;keep();$$('#list li').forEach((e,i)=>e.className=i<step?'was':i===step?'on':'');const nx=all()[step+1];if(nx)setTimeout(()=>src(nx.i),250)
   const li=$('#list li.on'),r=li.getBoundingClientRect();if(!first&&(r.bottom>innerHeight-70||r.top<60))li.scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}
  ctl()}
-let first=false,deep=false
+let first=false
+// 每一篇打开都先看整个窗口；看不清时观众自己点「局部放大」，同一篇里会一直保持他选的
 function ctl(){
- const s=st(),t=now.k==='tour',z=`<button class="plain" id="zoom">${ico(near?'minus':'plus')}${near?'看整个窗口':isMap(now)?'放大看':'回到放大'}</button>`
+ const s=st(),t=now.k==='tour',z=fit().z<1.08?'':`<button class="plain" id="zoom">${ico(near?'minus':'plus')}${near?'看整个窗口':'局部放大'}</button>`
  $('#ctl').innerHTML=t?`<button class="plain" data-go="${step-1}" ${step?'':'disabled'} aria-label="上一步" style="padding:0 13px">${ico('back')}</button><button class="solid" data-next>${step===all().length-1?'完成':'下一步'} ${ico(step===all().length-1?'ok':'go')}</button><button class="plain" id="auto">${ico(auto?'stop':'play')}${auto?'停下':'自动演示'}</button>${z}<p>${isMap(now)?`第 ${step+1} 处，共 ${all().length} 处`:s.b?'点橙圈就到下一步':'这一步只看，不用点'}</p>`:z}
-function place(){
- const s=st(),W=$('#stage')?.clientWidth;if(!s||!W)return;const H=$('#stage').clientHeight,k=W/1440,b=s.b,spot=$('#spot');let z=1,x=0,y=0
+// 局部放大时该放多大、停在哪
+function fit(){
+ const s=st(),W=$('#stage')?.clientWidth;let z=1,x=0,y=0;if(!s||!W)return {z,x,y};const H=$('#stage').clientHeight,k=W/1440,b=s.b
  const w=s.w,t=b||s.f,pad=b?[W<700?150:300,W<700?110:200]:[40,30]
- if(w&&near&&W>=700){ // 弹窗：能整个看清就整个框住，太高的就按宽度放大，停在要点的地方
+ if(w&&W>=700){ // 弹窗：能整个看清就整个框住，太高的就按宽度放大，停在要点的地方
   const all=Math.min(1440/(w[2]+50),900/(w[3]+40)),q=b||w;z=Math.max(1,Math.min(2.3,all>=1.4?all:1440/(w[2]+50)))
   const vh=900/z,my=w[3]+40<=vh?w[1]+w[3]/2:Math.max(w[1]-20+vh/2,Math.min(w[1]+w[3]+20-vh/2,q[1]+q[3]/2))
   x=Math.min(0,Math.max(W-W*z,W/2-(w[0]+w[2]/2)*k*z));y=Math.min(0,Math.max(H-H*z,H/2-my*k*z))
- }else if(t&&near){z=Math.max(1,Math.min(W<700?3.2:2.3,1440/(t[2]+pad[0]),900/(t[3]+pad[1])));x=Math.min(0,Math.max(W-W*z,W/2-(t[0]+t[2]/2)*k*z));y=Math.min(0,Math.max(H-H*z,H/2-(t[1]+t[3]/2)*k*z))}
+ }else if(t){z=Math.max(1,Math.min(W<700?3.2:2.3,1440/(t[2]+pad[0]),900/(t[3]+pad[1])));x=Math.min(0,Math.max(W-W*z,W/2-(t[0]+t[2]/2)*k*z));y=Math.min(0,Math.max(H-H*z,H/2-(t[1]+t[3]/2)*k*z))}
+ return {z,x,y}}
+function place(){
+ const s=st(),W=$('#stage')?.clientWidth;if(!s||!W)return;const H=$('#stage').clientHeight,k=W/1440,b=s.b,t=b||s.f,spot=$('#spot'),{z,x,y}=near?fit():{z:1,x:0,y:0};$('#stage').classList.toggle('near',near)
  // 小地图：现在看的是窗口里的哪一块。躲开要点的地方
  const mp=$('#map'),mw=mp.offsetWidth,mh=mp.offsetHeight,cx=t?(t[0]+t[2]/2)*k*z+x:0,cy=t?(t[1]+t[3]/2)*k*z+y:0;mp.classList.toggle('off',z<1.08);mp.classList.toggle('l',cx>W-mw-90&&cy>H-mh-90)
  Object.assign(mp.querySelector('i').style,{left:-x/W/z*100+'%',top:-y/H/z*100+'%',width:100/z+'%',height:100/z+'%'})
- $('#cam').style.transform=`translate(${x}px,${y}px) scale(${z})`;const far=isMap(now)&&!near;spot.hidden=!b||far;$('#hand').hidden=!b||isMap(now)
+ $('#cam').style.transform=`translate(${x}px,${y}px) scale(${z})`;spot.hidden=!b;$('#hand').hidden=!b||isMap(now)
  if(isMap(now))$$('#dots .dot').forEach((e,i)=>{const q=all()[i].b,X=near?q[0]*k*z+x:Math.max(13,Math.min(W-13,q[0]*k+1)),Y=near?q[1]*k*z+y:Math.max(13,Math.min(H-13,q[1]*k+1));Object.assign(e.style,{left:X+'px',top:Y+'px'});e.classList.toggle('on',i===step&&near);e.classList.toggle('low',near&&i!==step);e.classList.toggle('rt',X>W*.72)})
  if(b){const p=5;Object.assign(spot.style,{left:b[0]*k*z+x-p+'px',top:b[1]*k*z+y-p+'px',width:b[2]*k*z+2*p+'px',height:b[3]*k*z+2*p+'px'});Object.assign($('#hand').style,{left:(b[0]+b[2]*.62)*k*z+x+'px',top:(b[1]+b[3]*.6)*k*z+y+'px'})}}
 const point=()=>{const h=$('#hand');h.classList.remove('tap');clearTimeout(point.c);point.c=later(()=>h.classList.add('tap'),930)}
 const long=s=>Math.max(3400,Math.min(7600,1500+(s.t.length+s.s.length)*95))
-function demo(on){clearTimeout(demo.c);auto=on?1:0;const p=$('#play');p?.classList.remove('auto');if(!on||!p)return;if(!near){near=true;place()}const d=long(st());p.style.setProperty('--d',d+'ms');void p.offsetWidth;p.classList.add('auto');demo.c=later(()=>{next(true)},d)}
+function demo(on){clearTimeout(demo.c);auto=on?1:0;const p=$('#play');p?.classList.remove('auto');if(!on||!p)return;const d=long(st());p.style.setProperty('--d',d+'ms');void p.offsetWidth;p.classList.add('auto');demo.c=later(()=>{next(true)},d)}
 function next(byItself){
  if(now.k!=='tour'){point();return}
  if(step<all().length-1){step++;show();if(auto)demo(byItself===true);ctl();return}
@@ -359,7 +364,7 @@ function open(){
  const d=$('#doc');d.innerHTML=(VIEW[now.k]||VIEW[now.r])(now)+pn(now);d.style.animation='none';void d.offsetWidth;d.style.animation=''
  $$('img[data-m]').forEach(e=>seen.observe(e));$$('video[data-v]').forEach(v=>{v.src=src(v.dataset.v)});titleSeen.disconnect();titleSeen.observe($('h1'));$('#mg').textContent=now.up?now.c.name+' ·':'';$('#mt').textContent=now.t
  document.title=now.t+' · 子牧AIGC工作台教程';if($('#word').value){$('#try').hidden=true}else here();scrollTo(0,0)
- if($('#stage')){deep=s!==null;first=true;show();first=false}
+ if($('#stage')){near=false;first=true;show();first=false}
  cycle($('#mp'),5,3200,morph);cycle($('#five')?.parentNode,6,1500,stepTo);cycle($('#swap')?.parentNode,2,2200,i=>fix(!!i))
  if($('#cmp'))slide()
  if(what){const e=$$('[data-t]').find(e=>e.dataset.t===what);if(e){if(e.tagName==='DETAILS')e.open=true;e.classList.add('hitme');setTimeout(()=>e.scrollIntoView({block:'center'}),40);later(()=>e.classList.remove('hitme'),2600)}}}
@@ -376,7 +381,7 @@ document.addEventListener('click',e=>{
  if(q('.top>.it')){const x=q('.top');if(x.dataset.top===now.r){e.preventDefault();x.classList.toggle('open');setTimeout(pill,290)}return}
  if(q('[data-fav]')){const i=mem.fav.indexOf(now.r),on=i<0;on?mem.fav.push(now.r):mem.fav.splice(i,1);keep();q('[data-fav]').setAttribute('aria-pressed',on);q('[data-fav]').querySelector('span').textContent=on?'已收藏':'收藏';if(seg===2&&!$('#word').value)tree();return}
  if(q('.dot')){step=+q('.dot').dataset.go;show();if(auto)demo(false);return ctl()}
- if(q('#big'))return $('#big').close();if(q('#spot')||q('[data-next]')){if(isMap(now)&&!near){near=true;place();return ctl()}next();return}if(q('#zoom')||q('#map')||q('.stage')&&!q('.done')){near=!near;place();return ctl()}if(q('#auto')){if(!auto&&step===all().length-1){step=0;show()}demo(!auto);return ctl()}
+ if(q('#big'))return $('#big').close();if(q('#spot')||q('[data-next]')){next();return}if(q('#zoom')||q('#map')||q('.stage')&&!q('.done')){if(!near&&fit().z<1.08)return;near=!near;place();return ctl()}if(q('#auto')){if(!auto&&step===all().length-1){step=0;show()}demo(!auto);return ctl()}
  if(q('[data-go]')){const n=+q('[data-go]').dataset.go;if(n>=0){step=n;show();if(auto)demo(false);ctl()}return}
  if(q('.pic')){$('#big img').src=q('.pic').querySelector('img').src;$('#big').showModal();return}
  if(q('#mp button'))return morph(+q('button').dataset.i);
