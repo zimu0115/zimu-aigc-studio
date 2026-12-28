@@ -3,8 +3,11 @@ import copy
 import os
 from pathlib import Path
 import re
+import sys
 import time
 import unicodedata
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+import system
 
 MENTION = re.compile(r'(?<![A-Za-z0-9_.+-])@(?:「([^」\n]+)」|\[([^\]\n]+)\]|"([^"\n]+)"|([^\s，,。；;！!？?：:、]+))')
 GENERIC_FOLDERS = {'人物', '角色', '场景', '道具', '图片', '视频', '音频', '素材', '资产', '参考', '参考图', 'images', 'videos', 'audio'}
@@ -63,12 +66,12 @@ class ReferenceLibrary:
 
     def add(self, body):
         raw = str(body.get('path', '')).strip().strip('"').strip("'")
-        if not raw.startswith(('/', '~/')) or '\x00' in raw:
+        if not system.full(raw) or '\x00' in raw:
             raise ValueError('请填写完整文件夹路径，或点击「选择文件夹」。')
         root = Path(raw).expanduser().resolve()
         if not root.is_dir():
             raise ValueError('这个文件夹不存在或暂时无法访问。')
-        if root == Path('/') or root == Path.home():
+        if root == Path(root.anchor) or root == Path.home():
             raise ValueError('请选择整理好的素材文件夹，不要选择整个磁盘或个人主目录。')
         alias = str(body.get('name') or root.name).strip()
         if not alias or len(alias) > 80 or any(c in alias for c in '/@「」\n\r'):
@@ -215,7 +218,7 @@ class ReferenceLibrary:
         registered = {f['path'] for f in self.folders()}
         for match in MENTION.finditer(prompt):
             token = next(v for v in match.groups() if v is not None).rstrip('/')
-            if token.startswith(('/', '~/')) and Path(token).expanduser().is_dir():
+            if system.full(token) and Path(token).expanduser().is_dir():
                 path = str(Path(token).expanduser().resolve())
                 if path not in registered:
                     self.add({'path': path, 'project':pid})
@@ -244,7 +247,7 @@ class ReferenceLibrary:
             # Numbered provider references remain valid alongside named references.
             if NUMBER_REFERENCE.fullmatch(token):
                 continue
-            lookup = str(Path(token).expanduser().resolve()) if token.startswith(('/', '~/')) else token.rstrip('/')
+            lookup = str(Path(token).expanduser().resolve()) if system.full(token) else token.rstrip('/')
             choices = list(targets.get(normalized(lookup), {}).values())
             if len(choices) != 1:
                 if not choices:

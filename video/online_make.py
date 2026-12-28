@@ -15,7 +15,7 @@ import online
 import online_jimeng
 import online_kit
 import reference_media
-from libtv_backend import open_page
+from libtv_backend import open_page, system
 
 # 已经接好生成的平台。
 READY = ('kling', 'jimeng')
@@ -66,12 +66,10 @@ def kling_models(who):
 def picture(path):
     """可灵只收 4K 以内、30MB 以内的 PNG/JPG：不合适的另存一份，原图不动。"""
     path = Path(path)
-    size = subprocess.run(['/usr/bin/sips', '-g', 'pixelWidth', '-g', 'pixelHeight', str(path)], capture_output=True, text=True, timeout=30).stdout
-    edge = max([int(n) for n in re.findall(r'pixel(?:Width|Height): (\d+)', size)] or [0])
+    edge = system.edge(path)
     if path.suffix.lower() in ('.png', '.jpg', '.jpeg') and edge <= 3840 and path.stat().st_size <= 28 << 20: return path
     small = Path(tempfile.mkdtemp(prefix='zimu-up-'))/(path.stem[:40]+'.jpg')
-    subprocess.run(['/usr/bin/sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '92', *(['-Z', '3840'] if edge > 3840 else []), str(path), '--out', str(small)],
-                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    system.jpeg(path, small, 92, 3840 if edge > 3840 else 0)
     if small.is_file() and small.stat().st_size <= 28 << 20: return small
     raise ValueError('这张图没能自动转成可灵能收的格式：'+path.name)
 

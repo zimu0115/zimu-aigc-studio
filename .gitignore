@@ -3,3 +3,6 @@ __pycache__/
 .DS_Store
 ._*
 *.app
+dist/
+.cache/
+shots/

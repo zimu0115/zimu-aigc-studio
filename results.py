@@ -2,10 +2,11 @@
 每个项目的文件夹里，按「剧本、资产、调色、提示词、视频、剪辑」自动整理好。
 图和视频只存一份：成果文件夹里看到的，和软件自己用的，是同一个文件的两个名字（硬链接），不会多占地方。
 所以在里面改名、删掉都不会弄坏项目。总位置在别的硬盘上时做不到两个名字，软件会在 Mac 上留一份，拔掉硬盘也能照常用。"""
-import filecmp, hashlib, json, os, re, shutil, threading, time
+import filecmp, hashlib, json, os, re, shutil, subprocess, threading, time
 from pathlib import Path
+import system
 import picks, script, talk
-from core import BRAND, DATA, OUT, SOLO, Trouble, copy, free, read, safe, tool, uid, write
+from core import BRAND, DATA, OUT, PROGRAM, SOLO, Trouble, copy, free, read, safe, tool, uid, write
 
 NAME = '子牧资产成果' if SOLO else '子牧AIGC成果'
 HOME = Path(os.environ.get('ZIMU_RESULTS') or OUT.parent)                        # 默认放在「影片」里
@@ -39,7 +40,7 @@ def check(to, items):
 def usable(d, items):
     for own in (DATA, OUT):
         if d == own.resolve() or own.resolve() in d.parents: raise Trouble('这里是软件自己用的文件夹，请换一个。')
-    if any(x.suffix == '.app' for x in (d, *d.parents)): raise Trouble('不能放在软件里面，请换一个。')
+    if system.WIN and PROGRAM.parent in (d, *d.parents) or any(x.suffix == '.app' for x in (d, *d.parents)): raise Trouble('不能放在软件里面，请换一个。')
     for o in items:
         b = base_of(o).resolve(); inside = [b / s for s in STEPS.values()] if o.get('folder') else [b]
         inside += [x for w, only in o.get('was', []) for x in ([Path(w).resolve() / s for s in STEPS.values()] if only else [Path(w).resolve()])]
@@ -78,8 +79,8 @@ def rename(p, name):
         if old != new and old.is_dir() and (not new.exists() or new.samefile(old)): old.rename(new); note.is_file() and os.replace(note, ledger(p, new))
         p.update(name=name, first=first)                                       # first：预演视频的原件一直在最初那个名字的文件夹里
 def shown(d):
-    home = str(Path.home()); names = {'Movies': '影片', 'Desktop': '桌面', 'Documents': '文稿', 'Downloads': '下载', 'Pictures': '图片'}; d = Path(d)
-    return ' › '.join([names.get(x, x) if i == 0 else x for i, x in enumerate(d.relative_to(home).parts)] if str(d).startswith(home + '/') else [x for x in d.parts if x not in ('/', 'Volumes')])
+    home = str(Path.home()); names = {'Movies': '影片', 'Videos': '视频', 'Desktop': '桌面', 'Documents': '文稿', 'Downloads': '下载', 'Pictures': '图片'}; d = Path(d)
+    return ' › '.join([names.get(x, x) if i == 0 else x for i, x in enumerate(d.relative_to(home).parts)] if str(d).startswith(home + os.sep) else [x for x in d.parts if x not in ('/', 'Volumes')])
 def place(p=None):
     """给界面看：总位置在哪；带上项目，就再说这个项目的文件夹在哪。"""
     r = root(); behind = sum(bool(o.get('folder') or any(Path(d).is_dir() for d, _ in o.get('was', []))) for o in (read(ITEMS) or {}).get('items', []))      # 还有几个项目的旧文件留在别处
@@ -192,6 +193,7 @@ MAKERS = dict(script=scripts, asset=assets, color=colors, prompt=prompts, video=
 def stamp(f): s = Path(f).stat(); return [s.st_size, s.st_mtime_ns]
 def cloud(d):
     """iCloud 和各种网盘会自己搬动文件，那里不用「两个名字」，改放一份克隆。"""
+    if system.WIN: return any(Path(os.environ[k]) in (Path(d), *Path(d).parents) for k in ('OneDrive', 'OneDriveConsumer', 'OneDriveCommercial') if os.environ.get(k))
     home = Path.home(); d = Path(d); sync = home / 'Library/Mobile Documents/com~apple~CloudDocs'
     return any(home / 'Library' / x in d.parents for x in ('Mobile Documents', 'CloudStorage')) or any(home / x in (d, *d.parents) and (sync / x).exists() for x in ('Desktop', 'Documents'))
 def linkable(src, base):
@@ -455,6 +457,7 @@ def slim():
     write(mark, dict(time=time.time(), saved=saved)); return saved
 def tuck():
     """「影片」里那个软件自己用的文件夹，在访达里藏起来，免得和成果文件夹搞混。位置不变，里面的东西一样能用。"""
+    if system.WIN: OUT.is_dir() and OUT == system.movies() / BRAND and subprocess.run(['attrib', '+h', str(OUT)], capture_output=True); return
     if OUT.is_dir() and OUT == Path.home() / 'Movies' / BRAND and not OUT.stat().st_flags & 0x8000: os.chflags(OUT, OUT.stat().st_flags | 0x8000)
 
 def look(items):

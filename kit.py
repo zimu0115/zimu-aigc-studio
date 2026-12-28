@@ -3,7 +3,8 @@
 import hashlib, json, os, platform, re, shutil, signal, subprocess, threading, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import channels, pins
+import channels, pins, system
+from system import WIN
 from core import DATA, ENV, SOLO, Trouble, read, uid, which, write
 
 FAKE = os.environ.get('ZIMU_FAKE') == '1' or os.environ.get('ZIMU_KIT_FAKE') == '1'      # 测试时只演一遍，不碰真的软件
@@ -22,7 +23,11 @@ for _k in (*channels.HIDDEN, *(('montage', 'remotion') if SOLO else ())): KITS.p
 if SOLO: KITS['agy']['use'] = '写设定、画图、调色'; KITS['codex']['use'] = '写设定和提示词，也能画图、调色'; KITS['libtv']['use'] = '生成声音，也能画图'
 # 剪辑工具装在自己的文件夹里，不碰电脑上别的 Node。版本写死，所有电脑装出来都一样；要升级就改这里，旧的会显示成「未安装」，重装一次
 EDIT = Path(os.environ.get('ZIMU_EDIT_HOME') or Path.home() / '.zimu-edit'); STUDIO = EDIT / 'OpenMontage/remotion-composer'
-MONTAGE = 'cdf36a075870201b164c1d865c00dbf7243c9ac0'; NODE = ('22.24.0', '3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b')
+NODES = EDIT / 'node' if WIN else EDIT / 'node/bin'; NODER = NODES / ('node.exe' if WIN else 'node')
+MONTAGE = 'cdf36a075870201b164c1d865c00dbf7243c9ac0'; NODE = ('22.24.0', '4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366' if WIN else '3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b')
+if WIN:                                                                      # 官方给 Windows 的安装脚本是 .ps1
+    for _k in ('agy', 'libtv', 'codex', 'claude'):
+        if _k in KITS: KITS[_k]['script'] = KITS[_k]['script'].replace('.sh', '.ps1')
 LOCK = threading.RLock(); RUNNING = {}; SEEN = dict(time=0, rows=None); NEW = {}
 MARK = DATA / '假安装.json'
 
@@ -45,19 +50,19 @@ def newer(a, b):
 def find(k):
     if k == 'pins': return str(pins.TOOL)                                 # 工作台自带，不用装
     if k == 'montage': f = EDIT / 'OpenMontage/AGENT_GUIDE.md'; return str(f) if f.is_file() and (EDIT / 'OpenMontage/.zimu').is_file() and (EDIT / 'OpenMontage/.zimu').read_text().strip() == MONTAGE else ''
-    if k == 'remotion': f = EDIT / 'node/bin/node'; return str(f) if f.is_file() and (STUDIO / 'node_modules/.zimu').is_file() and (STUDIO / 'node_modules/.zimu').read_text().strip() == NODE[0] else ''
+    if k == 'remotion': f = NODER; return str(f) if f.is_file() and (STUDIO / 'node_modules/.zimu').is_file() and (STUDIO / 'node_modules/.zimu').read_text().strip() == NODE[0] else ''
     try: return getattr(channels, k)()
     except Trouble: return ''
 
 def libtv_news():
-    d = json.loads(json.loads(get(LIBTV_NEWS))['data']['linkUrl']); url = d['install']['shell']
+    d = json.loads(json.loads(get(LIBTV_NEWS))['data']['linkUrl']); url = d['install']['PowerShell' if WIN else 'shell']
     if not url.startswith(LIBTV) or not number(d['version']): raise ValueError('地址不对')
     return d['version'], url
 def proxy():
     """curl 不看系统里设的代理，浏览器能上而它不能。装东西时把系统的代理、和「哪些网站不走代理」的名单一起告诉它。"""
     p = {k + '_proxy': v for k, v in urllib.request.getproxies().items() if k in ('http', 'https')}
     if not p or ENV.get('https_proxy') or ENV.get('HTTPS_PROXY'): return {}
-    skip = re.findall(r'^\s+\d+ : (\S+)$', run(['/usr/sbin/scutil', '--proxy'], 5)[1], re.M); return dict(p, no_proxy=','.join(dict.fromkeys(['127.0.0.1', 'localhost', *(y for x in skip for y in ((x[2:], x[1:]) if x.startswith('*.') else (x,)))])))
+    skip = system.unproxied() if WIN else re.findall(r'^\s+\d+ : (\S+)$', run(['/usr/sbin/scutil', '--proxy'], 5)[1], re.M); return dict(p, no_proxy=','.join(dict.fromkeys(['127.0.0.1', 'localhost', *(y for x in skip for y in ((x[2:], x[1:]) if x.startswith('*.') else (x,)))])))
 
 # ---- 查 ----
 def login_ok(k, path):
@@ -82,12 +87,15 @@ def rows(force=False):
     if old and not force and time.time() - SEEN['time'] < 60 and not RUNNING: return old
     with ThreadPoolExecutor(5) as ex: got = list(ex.map(one, KITS))
     SEEN.update(time=time.time(), rows=got); return got
-def mac():
-    """这台 Mac 合不合适，装东西之前先看一眼。"""
-    if FAKE: return dict(ok=True, text='M 芯片 · 系统版本合适 · 空间够 · 网络能连上', bad=[])
-    good, bad = [], []; ver = platform.mac_ver()[0]; free = shutil.disk_usage(Path.home()).free / 1e9
+def chip(good, bad, ver):
     good.append('M 芯片') if platform.machine() == 'arm64' else bad.append('这台是 Intel 芯片的 Mac，工作台只支持 M 芯片')
     good.append('macOS ' + ver) if int(ver.split('.')[0]) >= 13 else bad.append('系统是 macOS %s，请先升级到 13 或更新' % ver)
+def mac():
+    """这台 Mac 合不合适，装东西之前先看一眼。"""
+    if FAKE: return dict(ok=True, text=('' if WIN else 'M 芯片 · ') + '系统版本合适 · 空间够 · 网络能连上', bad=[])
+    good, bad = [], []; ver = platform.mac_ver()[0]; free = shutil.disk_usage(Path.home()).free / 1e9
+    if WIN: a, b = system.fit(); good += a; bad += b
+    else: chip(good, bad, ver)
     good.append('剩余空间 %d GB' % free) if free > 5 else bad.append('只剩 %.1f GB 空间，请先腾出 5 GB' % free)
     def reach(row):
         try: get(row[1], 8, 1); return ''
@@ -101,24 +109,23 @@ def shell(k, cmd, note, minutes=60, env=None, cwd=None):
     """在后台跑一条安装命令。进度条没有真实百分比，就只报用了多久，不编数字。"""
     LOGS.mkdir(parents=True, exist_ok=True); log = LOGS / (k + '.log'); begin = time.time()
     with open(log, 'wb') as f:
-        p = subprocess.Popen([str(c) for c in cmd], stdin=subprocess.DEVNULL, stdout=f, stderr=f, env=dict(ENV, **proxy(), **(env or {})), start_new_session=True, cwd=str(cwd or Path.home()))
+        p = subprocess.Popen([str(c) for c in cmd], stdin=subprocess.DEVNULL, stdout=f, stderr=f, env=dict(ENV, **proxy(), **(env or {})), **system.apart(), cwd=str(cwd or Path.home()))
         RUNNING[k]['process'] = p
         while p.poll() is None:
             time.sleep(.5); spent = int(time.time() - begin); note('正在下载安装 · 已用 %s' % ('%d 分 %d 秒' % divmod(spent, 60) if spent >= 60 else '%d 秒' % spent))
             if RUNNING[k].get('stop') or spent > minutes * 60:
-                try: os.killpg(p.pid, signal.SIGTERM)
-                except OSError: pass
+                system.end(p.pid, signal.SIGTERM)
                 p.wait(); raise Trouble('已停止。' if RUNNING[k].get('stop') else '等了 %d 分钟还没装好，多半是网络太慢，可以再试一次。' % minutes)
     text = log.read_text('utf-8', 'replace')
     if p.returncode: raise Trouble(reason(text))
     return text
 def reason(text):
-    if re.search(r'Could not resolve|Failed to connect|timed out|Connection (refused|reset)|SSL_|Could not connect|curl: \((6|7|28|35|52|56)\)', text, re.I): return '网络没连上，没有装好。检查网络后点「重试」。'
+    if re.search(r'Could not resolve|remote name could not be|Unable to connect|Network or DNS|Failed to connect|timed out|Connection (refused|reset)|SSL_|Could not connect|curl: \((6|7|28|35|52|56)\)', text, re.I): return '网络没连上，没有装好。检查网络后点「重试」。'
     if re.search(r'No space left', text, re.I): return '电脑空间不够，腾出一些再点「重试」。'
-    if re.search(r'Permission denied|not permitted|Read-only', text, re.I): return '没有写入权限，没有装好。可以点「官网」手动安装。'
+    if re.search(r'Access.{0,20} denied|Permission denied|not permitted|Read-only', text, re.I): return '没有写入权限，没有装好。可以点「官网」手动安装。'
     if re.search(r'checksum|sha256|sha512|digest', text, re.I) and re.search('mismatch|match|不一致|abort', text, re.I): return '下载的文件不完整，已经丢掉。请点「重试」。'
     return '没有装好。可以点「重试」，或点「官网」手动安装。'
-def fetch(k, url, to, note, minutes=60): shell(k, ['/usr/bin/curl', '-fL', '--proto', '=https', '--proto-redir', '=https', '--connect-timeout', '20', '--retry', '2', '-sS', '-o', to, url], note, minutes); return Path(to)
+def fetch(k, url, to, note, minutes=60): shell(k, [system.CURL, '-fL', '--proto', '=https', '--proto-redir', '=https', '--connect-timeout', '20', '--retry', '2', '-sS', '-o', to, url], note, minutes); return Path(to)
 def official(k, note):
     d = DATA / '临时' / uid(); d.mkdir(parents=True)
     try:
@@ -126,13 +133,13 @@ def official(k, note):
         if k == 'libtv':
             try: version, url = libtv_news(); more = dict(LIBTV_CLI_VERSION=version)
             except (OSError, ValueError, KeyError, TypeError): raise Trouble('LibTV 的下载接口没有回应，请过一会儿点「重试」。')
-        f = fetch(k, url, d / 'install.sh', note, 2)
-        if not f.read_bytes()[:2] == b'#!': raise Trouble('官方地址返回的不是安装程序，多半是网络被拦住了。请换个网络再试。')
-        shell(k, ['/bin/bash', f], note, env=dict(CODEX_NON_INTERACTIVE='1', LIBTV_CLI_SKIP_PROFILE='1', SHELL='/bin/zsh', TERM='dumb', **more))
+        f = fetch(k, url, d / ('install.ps1' if WIN else 'install.sh'), note, 2); head = f.read_bytes()[:400]
+        if (head.lstrip(b'\xef\xbb\xbf \r\n')[:1] in (b'<', b'{', b'') if WIN else head[:2] != b'#!'): raise Trouble('官方地址返回的不是安装程序，多半是网络被拦住了。请换个网络再试。')
+        shell(k, ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', f] if WIN else ['/bin/bash', f], note, env=dict(CODEX_NON_INTERACTIVE='1', LIBTV_CLI_SKIP_PROFILE='1', **({} if WIN else dict(SHELL='/bin/zsh', TERM='dumb')), **more))
     finally: shutil.rmtree(d, ignore_errors=True)
 def unpack(k, pack, to, note):
     """先解到旁边，完整了再换上去，中途停了不会留下半份。"""
-    d = pack.with_name('解压'); d.mkdir(); shell(k, ['/usr/bin/tar', '-xzf', pack, '-C', d, '--strip-components', '1'], note, 5)
+    d = pack.with_name('解压'); d.mkdir(); system.unpack(pack, d) if WIN else shell(k, ['/usr/bin/tar', '-xzf', pack, '-C', d, '--strip-components', '1'], note, 5)
     if to.exists(): shutil.rmtree(to)
     to.parent.mkdir(parents=True, exist_ok=True); os.replace(d, to)
 def montage(note, k='montage'):
@@ -149,14 +156,14 @@ def montage(note, k='montage'):
 def remotion(note):
     """Remotion 跑在 Node 上，工程用 OpenMontage 自带的那一份，缺了一起装。"""
     if not find('montage'): montage(note, 'remotion')
-    d = EDIT / 'dl' / uid(); d.mkdir(parents=True); node = EDIT / 'node/bin'
+    d = EDIT / 'dl' / uid(); d.mkdir(parents=True); node = NODES
     try:
-        if number(run([node / 'node', '--version'])[1]) != NODE[0]:
-            f = fetch('remotion', 'https://nodejs.org/dist/v%s/node-v%s-darwin-arm64.tar.gz' % (NODE[0], NODE[0]), d / 'n.tar.gz', note, 30)
+        if number(run([NODER, '--version'])[1]) != NODE[0]:
+            f = fetch('remotion', 'https://nodejs.org/dist/v%s/node-v%s-%s' % (NODE[0], NODE[0], 'win-x64.zip' if WIN else 'darwin-arm64.tar.gz'), d / ('n.zip' if WIN else 'n.tar.gz'), note, 30)
             if hashlib.sha256(f.read_bytes()).hexdigest() != NODE[1]: raise Trouble('下载的 Node 不完整，已经丢掉。请点「重试」。')
             unpack('remotion', f, EDIT / 'node', note)
-        env = dict(PATH='%s:/usr/bin:/bin' % node, npm_config_cache=str(EDIT / 'dl/npm')); go = lambda *a: shell('remotion', [node / 'node', *a], note, 40, env, STUDIO)
-        go(EDIT / 'node/lib/node_modules/npm/bin/npm-cli.js', 'ci', '--no-audit', '--no-fund', '--loglevel=error'); go(STUDIO / 'node_modules/@remotion/cli/remotion-cli.js', 'browser', 'ensure')
+        env = dict(PATH=os.pathsep.join((str(node), ENV['PATH'])) if WIN else '%s:/usr/bin:/bin' % node, npm_config_cache=str(EDIT / 'dl/npm')); go = lambda *a: shell('remotion', [NODER, *a], note, 40, env, STUDIO)
+        go(EDIT / ('node' if WIN else 'node/lib') / 'node_modules/npm/bin/npm-cli.js', 'ci', '--no-audit', '--no-fund', '--loglevel=error'); go(STUDIO / 'node_modules/@remotion/cli/remotion-cli.js', 'browser', 'ensure')
         (STUDIO / 'node_modules/.zimu').write_text(NODE[0])
     finally: shutil.rmtree(EDIT / 'dl', ignore_errors=True)
 SETUP = dict(montage=montage, remotion=remotion)
@@ -196,7 +203,7 @@ def login(k, terminal):
         ready.set(); p.wait()
     threading.Thread(target=listen, daemon=True).start(); t = threading.Timer(300, lambda: p.poll() is None and p.terminate()); t.daemon = True; t.start(); ready.wait(12)
     if not got: p.terminate(); raise Trouble('没有拿到 LibTV 的登录页面，请检查网络再点一次。')
-    subprocess.Popen(['/usr/bin/open', got[0]]); return '已打开 LibTV 登录页，登录好这里会自动变绿。'
+    system.launch(got[0]); return '已打开 LibTV 登录页，登录好这里会自动变绿。'
 def logout(k):
     """只有自带的 Pinterest 能在这里退出；别的软件归它们自己管。"""
     if k != 'pins': raise Trouble('请在它自己的软件里退出登录。')
@@ -208,8 +215,9 @@ def logout(k):
 # ---- 新版 ----
 def source(k, path):
     """当初怎么装的，就用什么更新，免得同一个软件装出两份。"""
-    real = str(Path(path).resolve()); m = re.search(r'/Caskroom/([^/]+)/', real)
+    real = Path(path).resolve().as_posix(); m = re.search(r'/Caskroom/([^/]+)/', real)
     if m: return 'brew', m[1]
+    if WIN and Path(path).suffix.lower() == '.cmd': return 'npm', (str(Path(path).parent), dict(codex='@openai/codex', claude='@anthropic-ai/claude-code').get(Path(path).stem.lower(), Path(path).stem))
     m = re.search(r'^(.*)/lib/node_modules/((?:@[^/]+/)?[^/]+)/', real)
     if m: return 'npm', (m[1], m[2])
     return ('app', '') if '.app/' in real else ('own', '')
@@ -221,7 +229,7 @@ def latest(k):
         if how == 'brew': return json.loads(get('https://formulae.brew.sh/api/cask/%s.json' % what))['version'].split(',')[0]
         if how == 'npm': return json.loads(get('https://registry.npmjs.org/%s/latest' % what[1]))['version']
         if how == 'app' or k in ('pins', 'montage', 'remotion'): return ''                          # 跟着对方的 App 自己更新
-        if k == 'agy': return json.loads(get('https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/darwin_arm64.json'))['version']
+        if k == 'agy': return json.loads(get('https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/%s.json' % ('windows_amd64' if WIN else 'darwin_arm64')))['version']
         if k == 'libtv': return libtv_news()[0]
         if k == 'claude': return number(get('https://downloads.claude.ai/claude-code-releases/latest'))
         m = re.search(r'/codex/releases/(\d+\.\d+\.\d+)/', get('https://releases.openai.com/codex/channels/latest')); return m[1] if m else ''

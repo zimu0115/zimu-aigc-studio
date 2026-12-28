@@ -431,9 +431,8 @@ seconds非空只能从中选择，空则遵守min和max。derived非空则由对
                     if stat.st_size!=entry['size'] or abs(stat.st_mtime-entry['modified'])>.001:
                         raise ValueError('图片已改变，未发送。')
                     preview=base/(code+'.jpg')
-                    subprocess.run([str(Path(__file__).parent/'bin/media-info'),str(path),'--strip',str(preview),'9','3','320'] if entry['kind']=='video' else
-                                   ['/usr/bin/sips','-Z','768','-s','format','jpeg',str(path),'--out',str(preview)],
-                                   check=True,capture_output=True,timeout=30)
+                    if entry['kind']=='video': subprocess.run([*channels.system.media('video/bin'),str(path),'--strip',str(preview),'9','3','320'],check=True,capture_output=True,timeout=30)
+                    elif not channels.system.jpeg(path,preview,80,768,30): raise subprocess.CalledProcessError(1,'jpeg')
                     shots.append(str(preview))
                 raw=self.write(command,base,SCHEMA,shots,prompt)
                 segments=parse_segments(raw,job['assets'],job['parts'],profile['modes'])

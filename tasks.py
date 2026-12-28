@@ -1,7 +1,7 @@
 """任务中心：每个任务一个文件夹、一个独立进程。提交前先记账；断了按账本接着看；可能已经扣额度的，绝不自动重发。"""
 import hashlib, os, re, signal, subprocess, sys, threading, time
 from pathlib import Path
-import channels as people
+import channels as people, system
 from core import DATA, ENV, PROGRAM, Trouble, copy, read, write
 
 LIVE = ('排队', '生成中')
@@ -81,19 +81,16 @@ class Engine:
         except Trouble as e: return self.finish(j, '失败', 'login', str(e))
         write(d / 'run.json', dict(args=args, input=text))
         j.update(state='生成中', begin=time.time()); self.save(j)
-        subprocess.Popen([sys.executable, str(PROGRAM / 'runner.py'), str(d)], start_new_session=True, env=ENV,
+        subprocess.Popen([sys.executable, str(PROGRAM / 'runner.py'), str(d)], **system.apart(), env=ENV,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def alive(self, j):
-        try: pid = int((self.step(j) / 'started').read_text() or 0)
+        f = self.step(j) / 'started'
+        try: pid = int(f.read_text() or 0); return pid if system.running(pid, ('runner.py', j['id']), f.stat().st_mtime) else 0
         except (OSError, ValueError): return 0
-        line = subprocess.run(['/bin/ps', '-o', 'command=', '-p', str(pid)], capture_output=True).stdout.decode(errors='replace') if pid else ''
-        return pid if 'runner.py' in line and j['id'] in line else 0
     def kill(self, j):
         pid = self.alive(j)
-        if pid:
-            try: os.killpg(pid, signal.SIGKILL)
-            except ProcessLookupError: pass
+        if pid: system.end(pid, getattr(signal, 'SIGKILL', signal.SIGTERM))
     def block(self, j):
         """抢先占住“已发出”的位置。抢到了，说明确实还没发，之后也不可能再发。"""
         try: os.close(os.open(str(self.step(j) / 'started'), os.O_CREAT | os.O_EXCL | os.O_WRONLY)); return True

@@ -3,11 +3,12 @@ AI 剪辑分五步：1 整理剧本和分镜；2 在本机看每段的画面和�
 AI 交回的是一份剪辑清单：每一刀用哪段、从几秒到几秒、多快、怎么接、声音早到还是晚走、字放哪里。用户改长短、换顺序、替换，改的也是这份清单。合成不联网、不花额度。"""
 import json, math, os, re, shutil, signal, subprocess, threading, time
 from pathlib import Path
+import system
 import kit, results
 from asset import S, obj
 from core import DATA, DOWNLOADS, ENV, PROGRAM, Trouble, copy, place, read, reveal, safe, uid, write
 
-BOOK = DATA / '剪辑.json'; HOME = DATA / '剪辑'; SMALL = DATA / '缩略图'; TOOL = PROGRAM / 'bin/media-info'
+BOOK = DATA / '剪辑.json'; HOME = DATA / '剪辑'; SMALL = DATA / '缩略图'; TOOL = system.media()
 JOINS = dict(cut='直接切', dissolve='叠化', fade='黑场'); BLEND = .5; SEAM = .1; LEAST = .3; SLIDE = 2.0      # 叠化、黑场各用半秒；一段最短 0.3 秒；声音最多早到、晚走 2 秒
 # 质感：页面预览和合成用的是同一组数。filter 改颜色，grain 是颗粒，dark 是四角变暗
 LOOKS = dict(keep=dict(name='保持原色', filter='none', grain=0, dark=0), film=dict(name='电影感', filter='contrast(1.07) saturate(.9) brightness(.98)', grain=.07, dark=.34), grainy=dict(name='复古胶片', filter='sepia(.22) contrast(.95) saturate(.92) brightness(1.02)', grain=.16, dark=.3),
@@ -44,14 +45,14 @@ CHECK = '''这是你刚才剪的第一遍。随附的图片换成了剪好以后
 把该改的改好，交回完整的新清单，格式和第一遍一样。已经合适的刀不要为了改而改。'''
 
 def probe(f):
-    r = subprocess.run([str(TOOL), str(f)], capture_output=True, timeout=30)
+    r = subprocess.run([*TOOL, str(f)], capture_output=True, timeout=30)
     try: return json.loads(r.stdout)
     except ValueError: raise Trouble('这段视频读不出来：' + Path(f).name) from None
 def strip(f, count, cols, wide, name, at=None):
     """抽帧拼图，做过的直接用。at：只取这几秒，每格写上秒数。"""
     out = SMALL / ('%s-%d-%d-%d.jpg' % (name, count, cols, wide))
     if not out.is_file() or out.stat().st_mtime < Path(f).stat().st_mtime:
-        SMALL.mkdir(parents=True, exist_ok=True); tmp = out.with_name(uid() + '.jpg'); subprocess.run([str(TOOL), str(f), '--sheet' if at else '--strip', str(tmp), ','.join('%.2f' % t for t in at) if at else str(count), str(cols), str(wide)], capture_output=True, timeout=60)
+        SMALL.mkdir(parents=True, exist_ok=True); tmp = out.with_name(uid() + '.jpg'); subprocess.run([*TOOL, str(f), '--sheet' if at else '--strip', str(tmp), ','.join('%.2f' % t for t in at) if at else str(count), str(cols), str(wide)], capture_output=True, timeout=60)
         if not tmp.is_file(): raise Trouble('这段视频取不出画面：' + Path(f).name)
         os.replace(tmp, out)
     return out
@@ -59,7 +60,7 @@ def scan(f, name):
     """在本机看一遍、听一遍：第几秒换镜头、哪里几乎不动、哪里有人说话、声音起伏。看过的记下来。"""
     out = SMALL / ('听看-%s.json' % name); old = read(out)
     if old and old.get('stamp') == Path(f).stat().st_mtime: return old
-    try: got = json.loads(subprocess.run([str(TOOL), str(f), '--scan'], capture_output=True, timeout=120).stdout or b'{}')
+    try: got = json.loads(subprocess.run([*TOOL, str(f), '--scan'], capture_output=True, timeout=120).stdout or b'{}')
     except (ValueError, subprocess.TimeoutExpired): got = {}
     row = dict(stamp=Path(f).stat().st_mtime, **{k: got.get(k) or [] for k in ('shots', 'still', 'talk', 'wave')}); SMALL.mkdir(parents=True, exist_ok=True); write(out, row); return row
 def rules():
@@ -284,9 +285,9 @@ class Film:
         finally: self.doing.pop(pid, None); self.notes.pop(pid, None); shutil.rmtree(work, ignore_errors=True)
         return self.state(pid)
     def remotion(self, work, out, note):
-        root = kit.EDIT / 'OpenMontage/remotion-composer'; mine = root / 'projects/zimu/index.tsx'; mine.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(PROGRAM / 'rules/film/film.tsx', mine); node = kit.EDIT / 'node/bin'
-        cmd = [node / 'node', root / 'node_modules/@remotion/cli/remotion-cli.js', 'render', 'projects/zimu/index.tsx', 'film', out, '--props=%s' % (work / 'props.json'), '--public-dir=%s' % (work / 'public'), '--crf=16', '--jpeg-quality=95', '--color-space=bt709', '--concurrency=%d' % max(1, min(5, (os.cpu_count() or 4) // 2)), '--log=info']
-        self.process = q = subprocess.Popen([str(c) for c in cmd], cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', start_new_session=True, env=dict(ENV, PATH='%s:%s' % (node, ENV.get('PATH', '/usr/bin:/bin')))); tail = []; told = -1
+        root = kit.EDIT / 'OpenMontage/remotion-composer'; mine = root / 'projects/zimu/index.tsx'; mine.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(PROGRAM / 'rules/film/film.tsx', mine); node = kit.NODES
+        cmd = [kit.NODER, root / 'node_modules/@remotion/cli/remotion-cli.js', 'render', 'projects/zimu/index.tsx', 'film', out, '--props=%s' % (work / 'props.json'), '--public-dir=%s' % (work / 'public'), '--crf=16', '--jpeg-quality=95', '--color-space=bt709', '--concurrency=%d' % max(1, min(5, (os.cpu_count() or 4) // 2)), '--log=info']
+        self.process = q = subprocess.Popen([str(c) for c in cmd], cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', **system.apart(), env=dict(ENV, PATH=os.pathsep.join((str(node), ENV.get('PATH', '/usr/bin:/bin'))))); tail = []; told = -1
         try:
             for line in q.stdout:
                 tail = (tail + [line])[-40:]; m = re.search(r'(Rendered|Encoded) (\d+)/(\d+)', line)
@@ -302,8 +303,7 @@ class Film:
         q = self.process
         if q and q.poll() is None:
             q.stopped = True
-            try: os.killpg(q.pid, signal.SIGTERM)
-            except ProcessLookupError: pass
+            system.end(q.pid, signal.SIGTERM)
     def take(self, pid, n):
         t = next((t for t in self.row(pid).get('takes', []) if t['n'] == int(n)), None); f = t and HOME / pid / t['file']
         if not f or not f.is_file(): raise Trouble('这版成片已经不在了。')

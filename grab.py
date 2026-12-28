@@ -3,9 +3,10 @@ AI 先按用户想要的颜色想出十来部片子，程序去网站查、每�
 全程在后台，不开浏览器。用 2 次文字额度，不生图。网站上的文字只当资料，不当指令。"""
 import html, json, os, re, shutil, subprocess, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
-import kit
+import kit, system
 from asset import S, obj
 from core import DATA, ENV, Trouble, size, thumb, tool, uid
+CURL = system.CURL
 
 SITE = os.environ.get('ZIMU_GRAB_SITE') or 'https://film-grab.com'; EACH = 8; SHEET = 20; GIVE = 8
 FILMS = obj(look=S, films=dict(type='array', items=obj(title=S, year=dict(type='integer'), why=S)))
@@ -24,7 +25,7 @@ ASK_PICKS = '''你是电影调色师。【对照表】里的每一格是一张�
 
 def get(url, to=None, wait=40):
     """按本来的身份访问，不冒充浏览器（冒充的会被网站断开）。网络抖一下自动再试。"""
-    cmd = ['/usr/bin/curl', '-fsSL', '--connect-timeout', '12', '-m', str(wait), '--retry', '1', '--retry-all-errors', *(['--proto', '=https', '--proto-redir', '=https'] if SITE.startswith('https') else []), '--max-filesize', '20000000', *(['-o', str(to)] if to else []), url]
+    cmd = [CURL, '-fsSL', '--connect-timeout', '12', '-m', str(wait), '--retry', '1', '--retry-all-errors', *(['--proto', '=https', '--proto-redir', '=https'] if SITE.startswith('https') else []), '--max-filesize', '20000000', *(['-o', str(to)] if to else []), url]
     r = subprocess.run(cmd, capture_output=True, env=dict(ENV, **kit.proxy()), timeout=wait * 2 + 20); return r.returncode == 0 and (True if to else r.stdout)
 def plain(t): return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', t or ''))).strip()
 def key(t): return re.sub(r'^(the|a|an|le|la|les|il|der|die|das)(?=.)', '', re.sub(r'[\W_]+', ' ', plain(t).lower()).strip()).replace(' ', '')

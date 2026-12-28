@@ -2,6 +2,7 @@
 装的是链接，不是复制：在 Codex 里改了，另一边自动跟着变。对方已有同名的，一律不动。"""
 import os, re, threading
 from pathlib import Path
+import system
 HOME = Path(os.environ.get('ZIMU_SKILL_HOME') or Path.home())
 FROM = ('.codex/skills', '.agents/skills')                                  # Codex 从这两处读
 TO = {'agy': '.gemini/config/skills', 'claude': '.claude/skills'}           # 装到哪
@@ -31,6 +32,6 @@ def put(k):
         spot = folder / d.name
         try:
             if spot.exists() or spot.is_symlink(): raise FileExistsError                 # 同名但内容不一样：不覆盖
-            folder.mkdir(parents=True, exist_ok=True); spot.symlink_to(d.resolve(), target_is_directory=True); added.append(name)
+            folder.mkdir(parents=True, exist_ok=True); system.link(d.resolve(), spot); added.append(name)
         except OSError: bad.append(name)
     return dict(all=list(mine), added=added, bad=bad)

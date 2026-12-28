@@ -11,6 +11,7 @@ import tarfile
 import threading
 import time
 import urllib.request
+import zipfile
 
 import online
 from libtv_backend import open_page
@@ -23,6 +24,11 @@ TOOLS = {
                        url='https://github.com/Pippit-dev/cli/releases/download/v1.0.58/pippit-tool-cli-1.0.58-darwin-arm64.tar.gz',
                        sha='5ab2cad0f2d6505bcf43e8bc45de6864e691c612c07f73a119a93587a9dd0870'),
 }
+if os.name == 'nt':
+    TOOLS['jimeng'].update(file='dreamina-canvas.exe', size=38, url='https://jimeng.jianying.com/canvas-cli/install/1_6_1_636510180/dreamina-canvas_windows_amd64.exe',
+                           sha='01ab780c7f63081fc004d3466d56266f0195c6e1c0dc0699464588dea69487fc')
+    TOOLS['xiaoyunque'].update(file='pippit-tool-cli.exe', size=13, url='https://github.com/Pippit-dev/cli/releases/download/v1.0.58/pippit-tool-cli-1.0.58-windows-amd64.zip',
+                               sha='e6339e76ca3ec209545f8061b8d5f0bb419344a69c83746829958a754cf41362')
 if os.environ.get('ZIMU_TOOLS_FAKE'):   # 测试：换成本机的假工具，不联网
     for _k, _v in json.loads(os.environ['ZIMU_TOOLS_FAKE']).items(): TOOLS[_k].update(_v)
 PAGE = 'https://jimeng.jianying.com/ai-tool/cli-auth'       # 登录页只认这个官方地址
@@ -55,6 +61,11 @@ def install(key, say):
             one = next((m for m in pack if m.isfile() and Path(m.name).name == t['file']), None)
             if not one: raise ValueError(t['name']+'的安装包变了，需要更新工作台。')
             data = pack.extractfile(one).read()
+    if t['url'].endswith('.zip'):
+        with zipfile.ZipFile(got) as pack:
+            one = next((n for n in pack.namelist() if n.rsplit('/', 1)[-1] == t['file']), None)
+            if not one: raise ValueError(t['name']+'的安装包变了，需要更新工作台。')
+            data = pack.read(one)
     part = to.with_name(to.name+'.part')
     to.parent.mkdir(parents=True, exist_ok=True, mode=0o700); part.write_bytes(data); part.chmod(0o700); os.replace(part, to)
 

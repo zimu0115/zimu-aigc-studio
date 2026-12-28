@@ -6,7 +6,7 @@ import uuid
 import wave
 from pathlib import Path
 sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
-import picks
+import picks, system
 
 
 def seconds(path):
@@ -35,7 +35,7 @@ class StudioLink:
     def __init__(self, app):
         self.app = app
         self.store = app.STORE
-        home = Path(os.environ.get('ZIMU_DATA') or Path.home() / 'Library/Application Support/子牧AIGC工作台')
+        home = Path(os.environ.get('ZIMU_DATA') or system.store('子牧AIGC工作台'))
         self.projects, self.index, self.assets, self.media = home / '项目.json', home / '调色.json', home / '资产.json', home / '素材'
 
     def owner(self, pid):

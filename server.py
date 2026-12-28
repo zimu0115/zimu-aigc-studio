@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """子牧AIGC工作台的统一后台：四个工作台的页面、存档、任务中心、项目登记和接力都从这里走。只监听本机。"""
-import argparse, fcntl, json, mimetypes, os, re, shutil, signal, subprocess, sys, threading, time, traceback, urllib.parse, urllib.request
+import system, argparse, json, mimetypes, os, re, shutil, signal, subprocess, sys, threading, time, traceback, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -210,7 +210,7 @@ def picture(b):
         place(f, dest); return '已存到「下载」'
     if FAKE: return str(results.visible(f, step=home) if act == 'reveal' else f)
     if act == 'reveal': return reveal(results.visible(f, step=home))
-    if act == 'open': subprocess.Popen(['/usr/bin/open', '-a', 'Preview', str(f)]); return None
+    if act == 'open': system.view(f); return None
     raise Trouble('操作不存在。')
 
 def progress(pid):
@@ -266,7 +266,7 @@ def clip_picture(jid):
     if not out.is_file():
         f = next((f for f in sorted(Path(j['out']).iterdir()) if f.suffix.lower() in ('.mp4', '.mov', '.m4v', '.webm')), None); tmp = out.with_name(uid() + '.jpg'); out.parent.mkdir(exist_ok=True)
         if not f: raise Trouble('这条视频已经移动或不存在。')
-        subprocess.run([str(PROGRAM / 'video/bin/media-info'), str(f), '--thumbnail', str(tmp)], capture_output=True, timeout=20, check=True); os.replace(tmp, out)
+        subprocess.run([*system.media('video/bin'), str(f), '--thumbnail', str(tmp)], capture_output=True, timeout=20, check=True); os.replace(tmp, out)
     return out
 def job_rows():
     rows = sorted((j for j in ENGINE.find() if j.get('step') != 'talk'), key=lambda j: -j['time'])[:80]
@@ -300,7 +300,7 @@ def shell(op, b):
         return video_key(b, b['origin'])
     if op == 'login':                              # 只负责打开登录命令，账号密码由用户自己在官方页面填
         cmd = {'agy': lambda: [channels.agy(), 'login'], 'codex': lambda: [channels.codex(), 'login'], 'claude': lambda: [channels.claude(), 'auth', 'login']}[b['who']](); f = DATA / '登录.command'
-        f.write_text('#!/bin/zsh\n' + ' '.join("'%s'" % c for c in cmd) + '\necho\necho 登录完成后可以关掉这个窗口。\n'); f.chmod(0o700); subprocess.Popen(['/usr/bin/open', str(f)]); ACCOUNT['time'] = 0; return None
+        system.console(cmd, f); ACCOUNT['time'] = 0; return None
     if op == 'openData': return show(DATA)
     if op == 'openOut':
         d = results.root(); d.mkdir(parents=True, exist_ok=True) if d == results.HOME / results.NAME else None      # 设置里的「打开」：装着全部项目的那一层
@@ -322,7 +322,7 @@ class Kit:
         if op == 'mac': return kit.mac()
         if op == 'canvas': VIDEO.start(VIDEO.origin); return VIDEO.ask('online/' + {'rows': 'rows', 'pick': 'pick', 'connect': 'connect', 'forget': 'forget', 'info': 'info', 'site': 'site'}[b.get('do', 'rows')], 90, id=b.get('id'), on=b.get('on'))      # 在线画布：选用、连接、断开
         if op == 'stop': return kit.stop(b['id'])
-        if op == 'site': return FAKE or subprocess.Popen(['/usr/bin/open', kit.KITS[b['id']]['site']]) and None
+        if op == 'site': return FAKE or system.launch(kit.KITS[b['id']]['site'])
         if op == 'login': return kit.login(b['id'], lambda k: shell('login', dict(who=k)))
         if op == 'logout': return kit.logout(b['id'])
         if op == 'news':                                                      # 只看记着的结果，不联网，网页可以常问
@@ -338,7 +338,7 @@ class Kit:
         if op == 'apply': return update.apply(busy)
         if op == 'busy': return busy()
         if op == 'ark': return (Path.home() / '.config/seedance-chat/api_key').is_file()
-        if op == 'home': s = update.state(); return s['home'] and not FAKE and subprocess.Popen(['/usr/bin/open', s['home']]) and None
+        if op == 'home': s = update.state(); return s['home'] and not FAKE and system.launch(s['home'])
         raise Trouble('操作不存在：' + op)
 
 def solo(f, path):
@@ -350,7 +350,7 @@ def solo(f, path):
         if k == 'shell': s = s.replace('子牧AIGC工作台', BRAND).replace('/shell/zimu-logo.png', '/asset/AssetDesk.png')
     elif at.startswith(('asset/', 'shell/', 'color/')):
         for old, new in cached(PROGRAM / 'web/solo/说法.json').get(at, []): s = s.replace(old, new)
-    return s.encode()
+    return system.speak(s).encode()
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
@@ -364,7 +364,8 @@ class Handler(BaseHTTPRequestHandler):
     def mine(self): return self.headers.get('Host') == '127.0.0.1:%d' % self.server.server_port
     def file(self, path, cache='no-store'):
         kind = mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
-        self.send(path.read_bytes(), kind + ('; charset=utf-8' if kind.startswith('text/') or 'javascript' in kind else ''), cache=cache)
+        web = system.SPEAK and path.suffix in ('.html', '.js', '.css') and 'markdown' not in path.parts and PROGRAM in path.parents
+        self.send(system.page(path) if web else path.read_bytes(), kind + ('; charset=utf-8' if kind.startswith('text/') or 'javascript' in kind else ''), cache=cache)
     def stream(self, path):
         """视频要能拖进度条：对方要哪一截就给哪一截。"""
         size = path.stat().st_size; m = re.fullmatch(r'bytes=(\d*)-(\d*)', self.headers.get('Range') or ''); a, z = 0, size - 1
@@ -404,7 +405,7 @@ class Handler(BaseHTTPRequestHandler):
             if m: return self.stream(DESKS['film'].take(m[1], m[2]))
             m = re.fullmatch(r'/clip/([0-9a-f]{16})', path)
             if m: return self.file(clip_picture(m[1]))
-            if path == '/health': return self.json(dict(app='zimu', pid=os.getpid(), version=update.VERSION))
+            if path == '/health': return self.json(dict(app='zimu', pid=os.getpid(), version=update.VERSION, **(dict(busy=busy()) if q.get('busy') else {})))
             root = (PROGRAM / 'web').resolve(); f = (root / ('shell/index.html' if path == '/' else path.lstrip('/'))).resolve()
             if f.is_dir(): f = f / 'index.html'
             if root not in f.parents or not f.is_file(): return self.json(dict(error='页面不存在。'), 404)
@@ -448,12 +449,12 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e: traceback.print_exc(); self.json(dict(error='本机处理出错：' + (str(e) or type(e).__name__)[:200]))
 
 KIT = Kit()
-class Server(ThreadingHTTPServer): daemon_threads = True; request_queue_size = 64
+class Server(ThreadingHTTPServer): daemon_threads = True; request_queue_size = 64; allow_reuse_address = not system.WIN      # Windows 上开着它，两个程序会悄悄共用一个端口
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('--port', type=int, default=8850 if SOLO else 8830); a.add_argument('--parent', type=int); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('--port', type=int, default=8850 if SOLO else 8830); a.add_argument('--parent', type=int); a.add_argument('--hold', action='store_true'); a = a.parse_args()
     DATA.mkdir(parents=True, exist_ok=True); lock = open(DATA / 'server.lock', 'a')
-    try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)                     # 同一份数据只允许一个后台
+    try: system.lock(lock)                     # 同一份数据只允许一个后台
     except BlockingIOError: print(json.dumps(dict(url=(read(DATA / 'runtime.json') or {}).get('url'), reused=True)), flush=True); return
     for port in range(a.port, a.port + 20):
         try: http = Server(('127.0.0.1', port), Handler); break
@@ -465,12 +466,9 @@ def main():
     print(json.dumps(dict(url=VIDEO.origin)), flush=True)
     def end(*_): VIDEO.stop(); DESKS['film'].stop(); os._exit(0)
     signal.signal(signal.SIGTERM, end); signal.signal(signal.SIGINT, end)
+    if a.hold: threading.Thread(target=lambda: (sys.stdin.buffer.read(), end()), daemon=True).start()      # Windows 外壳关掉输入，就是叫它收尾退出
     if a.parent:                                                              # 外壳没了，后台跟着退；正在出图的独立进程不受影响
-        def watch():
-            while True:
-                time.sleep(2)
-                if os.getppid() != a.parent: end()
-        threading.Thread(target=watch, daemon=True).start()
+        threading.Thread(target=system.watch, args=(a.parent, end), daemon=True).start()
     threading.Thread(target=share, daemon=True).start()                       # 上次关掉后新做的 skill，开机时补上
     threading.Thread(target=results.watch, args=(PROJECTS,), daemon=True).start()
     FAKE or threading.Thread(target=update.watch, daemon=True).start()

@@ -2,6 +2,7 @@
 import base64, json, os, re, shutil, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import system
 from core import DATA, ENV, IMAGES, PROGRAM, Trouble, good, read, tool, which, write
 
 CODEX = ['exec', '--ignore-user-config', '--skip-git-repo-check', '--sandbox', 'read-only', '-c', 'approval_policy="never"',
@@ -97,7 +98,7 @@ def label(channel): return next((n for n, text, image in AIS.values() if channel
 
 def codex():
     path = which('codex')
-    for p in ([path] if path else []) + ['/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex']:
+    for p in ([path] if path else []) + sorted(map(str, (Path.home() / '.codex/packages/standalone/releases').glob('*/bin/codex.exe')), reverse=True) * system.WIN + ['/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex']:
         if p and Path(p).exists(): return p
     raise Trouble('这台 Mac 没有找到 Codex，请先安装并登录。')
 def claude():
@@ -148,6 +149,10 @@ def answer(value):
     except ValueError: return None
     return data if isinstance(data, dict) else None
 
+def hand(args, text):
+    """把要写的话交给 agy。Windows 的一条命令最多 3 万字，长剧本放不下，改从输入里递进去。"""
+    if not system.WIN: return [agy(), '-p', text, *args], ''
+    return [agy(), *args, '--input-format', 'stream-json', '-p', ''], json.dumps(dict(event='user', message=dict(role='user', content=text)), ensure_ascii=False) + '\n'
 class AgyText:
     """反重力（谷歌命令行）写文字。和出图一样，只用会员自带额度。"""
     lane, limit = 'text', 2
@@ -155,8 +160,8 @@ class AgyText:
         r = j['request']; (d / 'schema.json').write_text(json.dumps(r['schema'], ensure_ascii=False), 'utf-8'); (d / 'agy.json').write_text('{"useG1Credits":false}')
         look = '先逐张查看这些图片，再动笔：\n%s\n' % '\n'.join('图%d：%s' % (i, f) for i, f in enumerate(r['refs'], 1)) if r['refs'] else ''
         text = '这是一次纯写作任务。除了查看下面列出的图片，不使用任何工具：不执行命令、不联网、不读写其他文件、不生成图片、不叫子代理。只交出指定格式的结构化数据。\n' + look + '\n' + r['prompt']
-        return [agy(), '-p', text, '--model', model('agy') or AGY_WRITER, '--output-format', 'stream-json', '--json-schema', str(d / 'schema.json'), '--print-timeout', '9m',
-                '--settings', str(d / 'agy.json'), '--disable-slash-commands', *(['--add-dir', str(Path(r['refs'][0]).parent)] if r['refs'] else [])], ''
+        return hand(['--model', model('agy') or AGY_WRITER, '--output-format', 'stream-json', '--json-schema', str(d / 'schema.json'), '--print-timeout', '9m',
+                '--settings', str(d / 'agy.json'), '--disable-slash-commands', *(['--add-dir', str(Path(r['refs'][0]).parent)] if r['refs'] else [])], text)
     def results(self, log): return [e['result'] for e in events(log) if e.get('event') == 'result' and isinstance(e.get('result'), dict)]
     def collect(self, j, d, log):
         for r in self.results(log):
@@ -217,7 +222,7 @@ class Agy:
                          + (['ImagePaths（按顺序，全部带上）：'] + refs if refs else ['不带参考图。'])
                          + ['Prompt（逐字使用，不改写、不翻译、不增删）：', lead + (r['rules'] + '\n' if r.get('rules') else '') + r['prompt']])
         (d / 'agy.json').write_text('{"useG1Credits":false}')
-        return [agy(), '-p', text, '--model', AGY_MODEL, '--output-format', 'stream-json', '--print-timeout', '8m', '--settings', str(d / 'agy.json')], ''
+        return hand(['--model', AGY_MODEL, '--output-format', 'stream-json', '--print-timeout', '8m', '--settings', str(d / 'agy.json')], text)
     def collect(self, j, d, log): return keep(list(self.home.glob('*/' + self.name(d) + '*')), d)
     def early(self, d): return any(f.suffix.lower() in IMAGES and time.time() - f.stat().st_mtime > 4 for f in self.home.glob('*/' + self.name(d) + '*'))      # 四秒没再变，就是写完了
     def said(self, j, d, log):
@@ -225,7 +230,7 @@ class Agy:
         return '\n'.join(str(r.get('error') or '') + str(r.get('response') or '') for r in rows)
 
 def libtv():
-    f = Path(ENV.get('ZIMU_LIBTV') or Path.home() / '.libtv/libtv')
+    f = Path(ENV.get('ZIMU_LIBTV') or system.libtv())
     if not f.is_file(): raise Trouble('还没有安装 LibTV 命令行。')
     return str(f)
 class LibTV:

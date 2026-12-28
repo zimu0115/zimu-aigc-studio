@@ -1,9 +1,10 @@
 """剧本台后台：保存剧本、分镜图、导出。"""
 import base64, hashlib, json, re, shutil, subprocess, zipfile
 from pathlib import Path
+import system
 from core import DATA, DOWNLOADS, PROGRAM, Book, Trouble, copy_text, free, reveal, safe, tool, uid, write_bytes
 
-BOOK = Book('剧本'); BOARDS = DATA / '分镜图'; MOVES = DATA / '运镜参考'; INFO = PROGRAM / 'bin/media-info'
+BOOK = Book('剧本'); BOARDS = DATA / '分镜图'; MOVES = DATA / '运镜参考'; INFO = system.media()
 def board(key):
     if not re.fullmatch('[0-9a-f]{64}', str(key)): raise Trouble('无效的分镜图编号。')
     return BOARDS / (key + '.jpg')
@@ -29,14 +30,14 @@ def move_file(ref):
     if not re.fullmatch('[0-9a-f]{64}', key): return None
     f = MOVES / (key + '.mp4') if ref.get('kind') == 'video' else board(key); return f if f.is_file() else None
 def film_info(path):
-    r = subprocess.run([str(INFO), str(path)], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+    r = subprocess.run([*INFO, str(path)], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
     try: got = json.loads(r.stdout) if not r.returncode else {}
     except ValueError: got = {}
     if not got.get('width'): raise Trouble('这段视频打不开。请换成能正常播放的 MP4 或 MOV。')
     return got
 def frames(path, out, count=1, cols=1, wide=1280):
     """按时间均匀取几张画面拼成一张；只取 1 张就是首帧。"""
-    r = subprocess.run([str(INFO), str(path), '--strip', str(out), str(count), str(cols), str(wide)], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+    r = subprocess.run([*INFO, str(path), '--strip', str(out), str(count), str(cols), str(wide)], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
     if r.returncode or not Path(out).is_file(): raise Trouble('这段视频读不出画面，请换一段。')
 def move_ref(path):
     src = Path(path); name = src.stem[:60]
@@ -53,7 +54,7 @@ def move_ref(path):
         use = dest if dest.is_file() else src
         if use == src and (whole > LONGEST + .04 or src.suffix.lower() != '.mp4' or max(info['width'], info['height']) > 1920 or src.stat().st_size > 60 << 20):
             use = d / '参考.mp4'
-            r = subprocess.run(['/usr/bin/avconvert', '-s', str(src), '-o', str(use), '-p', 'Preset1280x720', '--duration', str(LONGEST)], capture_output=True, stdin=subprocess.DEVNULL, timeout=300)
+            r = subprocess.run([*INFO, str(src), '--cut', str(use), str(LONGEST)] if system.WIN else ['/usr/bin/avconvert', '-s', str(src), '-o', str(use), '-p', 'Preset1280x720', '--duration', str(LONGEST)], capture_output=True, stdin=subprocess.DEVNULL, timeout=300)
             if not use.is_file(): raise Trouble('这段视频没能转成可用的格式。请换成能正常播放的 MP4 或 MOV。')
         info = film_info(use); frames(use, d / '首帧.jpg')
         if use != dest: write_bytes(dest, use.read_bytes())
@@ -64,6 +65,10 @@ def words(path):
     """Word、RTF 剧本转成纯文字，用系统自带的 textutil；只认刚传进来的文件。"""
     p = Path(path).resolve()
     if (DATA / '拖入').resolve() not in p.parents: raise Trouble('请重新选择文件。')
+    if system.WIN:
+        text = tool('text', p).decode().strip()
+        if text: return text
+        raise Trouble('这份文件里没有文字。请打开它，全选复制，再粘贴到这里。')
     r = subprocess.run(['/usr/bin/textutil', '-convert', 'txt', '-encoding', 'UTF-8', '-stdout', str(p)], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
     text = r.stdout.decode('utf-8', 'replace').strip()
     if r.returncode or not text: raise Trouble('这份文件打不开，或里面没有文字。请打开它，全选复制，再粘贴到这里。')

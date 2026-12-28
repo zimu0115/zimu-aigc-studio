@@ -3,7 +3,8 @@
 import json, re, subprocess, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from core import DATA, ENV, TOOL, Trouble, read, write
+import system
+from core import DATA, ENV, Trouble, read, tool, write
 
 NOTE, SEEN = DATA / 'Eagle.json', DATA / 'Eagle看图.json'                      # 选过哪个资料库；每张图看过的结果，看一次就记住
 KINDS = {'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'tif', 'tiff', 'bmp', 'avif'}
@@ -41,8 +42,10 @@ def usable(p):
     except (OSError, TypeError, ValueError): return None
 def around():
     """这台 Mac 上有哪些 Eagle 资料库。"""
-    try: rows = subprocess.run(['/usr/bin/mdfind', 'kMDItemFSName == "*.library"'], capture_output=True, timeout=8, env=ENV).stdout.decode(errors='replace').splitlines()
-    except (OSError, subprocess.SubprocessError): rows = []
+    if system.WIN: rows = system.libraries()
+    else:
+     try: rows = subprocess.run(['/usr/bin/mdfind', 'kMDItemFSName == "*.library"'], capture_output=True, timeout=8, env=ENV).stdout.decode(errors='replace').splitlines()
+     except (OSError, subprocess.SubprocessError): rows = []
     return [p for p in map(usable, rows) if p]
 def root():
     p = usable((read(NOTE) or {}).get('path')) or running()                     # 用户在工作台里选过哪个就用哪个
@@ -52,7 +55,7 @@ def libraries():
     """左下角「素材库」列表：现在这个、以前选过的、Eagle 最近用的、这台 Mac 上找到的。"""
     now = root(); seen = {}
     for p in [now, *map(usable, (read(NOTE) or {}).get('all') or []), running(), *recent(), *around()]:
-        if p and '/.Trash/' not in str(p): seen.setdefault(str(p), p)
+        if p and '/.Trash/' not in p.as_posix() and '$RECYCLE' not in str(p).upper(): seen.setdefault(str(p), p)
     return [dict(path=k, name=p.stem, where=p.parent.name, now=p == now) for k, p in seen.items()]
 def choose(path):
     """用户自己指了一个。指到外面一层也认。"""
@@ -132,8 +135,8 @@ def study(p, rows):
             while True:
                 with LOCK: some = LOOK['want'][:24]
                 if not some: return
-                try: got = json.loads(subprocess.run([str(TOOL), 'look', *[f for _, f in some]], capture_output=True, timeout=120, stdin=subprocess.DEVNULL, env=ENV).stdout)
-                except (OSError, ValueError, subprocess.SubprocessError): got = [dict(n=-1)] * len(some)
+                try: got = json.loads(tool('look', *[f for _, f in some], timeout=120))
+                except (Trouble, OSError, ValueError, subprocess.SubprocessError): got = [dict(n=-1)] * len(some)
                 with LOCK:
                     looked().update({k: g for (k, _), g in zip(some, got)}); done = {k for k, _ in some}; LOOK['want'] = [r for r in LOOK['want'] if r[0] not in done]; write(SEEN, looked())
         finally: LOOK['on'] = False

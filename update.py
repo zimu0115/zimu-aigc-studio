@@ -1,11 +1,12 @@
 """工作台自己的新版本：去 GitHub 的发布页看有没有，下载、核对、备份，等用户点了才换，换完打不开就自动退回旧版。
 仓库地址写在「更新地址.json」里，空着就不检查。发布办法见「发布说明.md」。"""
-import json, os, plistlib, re, shlex, shutil, subprocess, threading, time, urllib.parse
+import hashlib, json, os, plistlib, re, shlex, shutil, subprocess, threading, time, urllib.parse
 from pathlib import Path
-import kit
+import kit, system
+from system import WIN
 from core import BRAND, DATA, PROGRAM, SOLO, Trouble, read
 
-HOME = DATA / '更新'; ID = 'local.zimu.assetstudio' if SOLO else 'local.zimu.aigcstudio'; NAME = BRAND + '.app'; API = os.environ.get('ZIMU_UPDATE_API') or 'https://api.github.com'
+HOME = DATA / '更新'; ID = 'local.zimu.assetstudio' if SOLO else 'local.zimu.aigcstudio'; NAME = BRAND + ('.exe' if WIN else '.app'); API = os.environ.get('ZIMU_UPDATE_API') or 'https://api.github.com'
 VERSION = ((PROGRAM / '版本.txt').read_text('utf-8') if (PROGRAM / '版本.txt').is_file() else '0').strip()
 LOCK = threading.Lock(); NOW = dict(checked=0, latest='', notes='', error='', note='', page='')
 def repo():
@@ -13,10 +14,12 @@ def repo():
     r = os.environ.get('ZIMU_UPDATE_REPO', r); return r if re.fullmatch(r'[\w.-]+/[\w.-]+', r) else ''
 def bundle():
     """正在运行的这一份软件在哪。直接跑源码时没有。"""
+    if WIN: return PROGRAM.parent if (PROGRAM.parent / NAME).is_file() else None
     p = Path(os.environ.get('ZIMU_UPDATE_APP') or PROGRAM.parents[2]); return p if p.suffix == '.app' and p.is_dir() else None
 def info(app): return plistlib.loads((app / 'Contents/Info.plist').read_bytes())
 def ready():
     """已经下载好、核对过、比现在新的那一份。"""
+    if WIN: v = str((read(HOME / '新版/版本.json') or {}).get('version') or ''); return v if v and kit.newer(v, VERSION) and (HOME / '新版/安装.exe').is_file() else ''
     app = HOME / '新版' / NAME
     try: v = info(app)['CFBundleShortVersionString']
     except (OSError, ValueError, KeyError): return ''
@@ -30,7 +33,7 @@ def check():
     try: d = json.loads(kit.get('%s/repos/%s/releases/latest' % (API, r)))
     except Exception as e:
         NOW['error'] = '还没有发布过版本。' if getattr(e, 'code', 0) == 404 else 'GitHub 暂时限制了查询次数，过一会儿会再查。' if getattr(e, 'code', 0) in (403, 429) else '没连上 GitHub，过一会儿会再查。'; return state()
-    file = next((a for a in d.get('assets', []) if re.fullmatch(('zimu-asset' if SOLO else 'zimu-aigc') + r'-[\d.]+-mac-arm64\.zip', a['name'])), None)
+    file = next((a for a in d.get('assets', []) if re.fullmatch(('zimu-asset' if SOLO else 'zimu-aigc') + (r'-[\d.]+-windows-x64\.exe' if WIN else r'-[\d.]+-mac-arm64\.zip'), a['name'])), None)
     NOW.update(latest=kit.number(d.get('tag_name')) if file else '', notes=str(d.get('body') or '')[:4000], page=str(d.get('html_url') or ''), file=file and dict(url=file['browser_download_url'], digest=str(file.get('digest') or ''), size=file.get('size') or 0))
     return state()
 def download(note):
@@ -43,13 +46,16 @@ def download(note):
     while not LOCK.acquire(timeout=.4): note(NOW['note'] or '正在下载')      # 后台已经在下了：接着显示进度，等它下完
     try:
         if ready() == NOW['latest']: return state()
-        work = HOME / '下载'; shutil.rmtree(work, ignore_errors=True); work.mkdir(parents=True); pack = work / 'new.zip'; cmd = ['/usr/bin/curl', '-fL', '-sS', '--connect-timeout', '20', '--retry', '3', '-o', str(pack), f['url']]
+        work = HOME / '下载'; shutil.rmtree(work, ignore_errors=True); work.mkdir(parents=True); pack = work / 'new.zip'; cmd = [system.CURL, '-fL', '-sS', '--connect-timeout', '20', '--retry', '3', '-o', str(pack), f['url']]
         p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(kit.ENV, **kit.proxy()))
         while p.poll() is None:
             time.sleep(.4); got = pack.stat().st_size if pack.exists() else 0; NOW['note'] = '正在下载 %d%%' % min(99, got * 100 // f['size']) if f['size'] else '正在下载'; note(NOW['note'])
         if p.returncode: raise Trouble('新版没有下载完，过一会儿会再试。')
         NOW['note'] = '正在核对'; note('正在核对')
-        if subprocess.run(['/usr/bin/shasum', '-a', '256', str(pack)], capture_output=True, text=True).stdout[:64] != f['digest'][7:]: raise Trouble('下载的文件和发布的不一致，已经丢掉。')
+        with open(pack, 'rb') as got: mark = hashlib.file_digest(got, 'sha256').hexdigest() if WIN else subprocess.run(['/usr/bin/shasum', '-a', '256', str(pack)], capture_output=True, text=True).stdout[:64]
+        if mark != f['digest'][7:]: raise Trouble('下载的文件和发布的不一致，已经丢掉。')
+        if WIN:
+            shutil.rmtree(HOME / '新版', ignore_errors=True); (HOME / '新版').mkdir(); os.replace(pack, HOME / '新版/安装.exe'); (HOME / '新版/版本.json').write_text(json.dumps(dict(version=NOW['latest'])), 'utf-8'); return state()
         if subprocess.run(['/usr/bin/ditto', '-xk', str(pack), str(work / 'x')], capture_output=True).returncode: raise Trouble('新版打不开，已经丢掉。')
         new = work / 'x' / NAME
         try: good = info(new)['CFBundleIdentifier'] == ID and info(new)['CFBundleShortVersionString'] == NOW['latest']
@@ -77,6 +83,26 @@ for i in $(seq 120); do
 done
 /usr/bin/pkill -f "$APP/Contents/MacOS/App"; sleep 3; rm -rf "$APP"; /usr/bin/ditto "$OLD" "$APP"; rm -rf "$H/新版"; say false "新版没有打开成功，已自动退回旧版"; $OPEN "$APP"
 '''
+# Windows 的同一套：等退干净 → 备份 → 静默安装 → 打开；没起来就把旧的整个放回去
+SWAPWIN = r'''$App=%(app)s; $H=%(home)s; $D=%(data)s; $Want=%(want)s; $Exe=Join-Path $App %(name)s; $Old=Join-Path $H '旧版'; $Keep=Join-Path $D '备份\更新前-%(old)s'
+function Say($ok,$why){ $t=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); [IO.File]::WriteAllText((Join-Path $H '结果.json'), ('{"ok": '+$ok+', "version": "'+$Want+'", "why": "'+$why+'", "time": '+$t+'}')) }
+function Alive{ foreach($p in @(%(pids)s)){ if(Get-Process -Id $p -ErrorAction SilentlyContinue){ return $true } }; return $false }
+function Mine{ Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($App+'\',[StringComparison]::OrdinalIgnoreCase) } }
+function Mirror($a,$b){ & robocopy.exe $a $b /MIR /R:5 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null; return ($LASTEXITCODE -lt 8) }
+for($i=0; $i -lt 240 -and (Alive); $i++){ Start-Sleep -Milliseconds 500 }
+if(Alive){ Say 'false' '软件没有退出，没有更新'; exit 1 }
+Start-Sleep 1; New-Item -ItemType Directory -Force $Keep | Out-Null
+Copy-Item (Join-Path $D '*.json') $Keep -ErrorAction SilentlyContinue; Copy-Item (Join-Path $D '视频\state.json') (Join-Path $Keep '视频-state.json') -ErrorAction SilentlyContinue
+if(-not (Mirror $App $Old)){ Say 'false' '旧版没有备份成功，所以没有更新'; Start-Process $Exe; exit 1 }
+$p=Start-Process (Join-Path $H '新版\安装.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="'+$App+'"') -PassThru -Wait
+if($p.ExitCode -ne 0){ Mirror $Old $App | Out-Null; Say 'false' '没有换成功，已退回旧版'; Start-Process $Exe; exit 1 }
+Remove-Item (Join-Path $D 'runtime.json') -Force -ErrorAction SilentlyContinue; Start-Process $Exe
+for($i=0; $i -lt 180; $i++){
+  try{ $u=([IO.File]::ReadAllText((Join-Path $D 'runtime.json')) | ConvertFrom-Json).url; if($u){ $r=(& %(curl)s -s --noproxy '*' -m 3 "$u/health") -join ''; if($r.Contains('"version": "'+$Want+'"')){ Say 'true' ''; Remove-Item (Join-Path $H '新版') -Recurse -Force; exit 0 } } }catch{}
+  Start-Sleep -Milliseconds 500 }
+Mine | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 3; Mirror $Old $App | Out-Null
+Remove-Item (Join-Path $H '新版') -Recurse -Force -ErrorAction SilentlyContinue; Say 'false' '新版没有打开成功，已自动退回旧版'; Start-Process $Exe
+'''
 def apply(busy):
     app = bundle(); v = ready()
     if not v: raise Trouble('新版还没有下载好。')
@@ -87,7 +113,12 @@ def apply(busy):
     swap(app, v, VERSION, (os.getpid(), os.getppid())); return v
 def swap(app, want, old, pids):
     """留一个小脚本在外面等：这几个进程都退了，就把「更新/新版」里的换上去。"""
-    f = HOME / '换新.sh'; q = shlex.quote; (HOME / '结果.json').unlink(missing_ok=True)
+    (HOME / '结果.json').unlink(missing_ok=True)
+    if WIN:
+        f = HOME / '换新.ps1'; q = lambda s: "'%s'" % str(s).replace("'", "''")
+        f.write_text(SWAPWIN % dict(app=q(app), home=q(HOME), data=q(DATA), want=q(want), name=q(NAME), old=old, pids=','.join(map(str, pids)), curl=q(system.CURL)), 'utf-8-sig')
+        subprocess.Popen(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(f)], **system.apart(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(HOME)); return
+    f = HOME / '换新.sh'; q = shlex.quote
     f.write_text(SWAP % dict(app=q(str(app)), home=q(str(HOME)), data=q(str(DATA)), want=q(want), name=NAME, old=old, pids=' '.join(map(str, pids)), open=q(os.environ.get('ZIMU_UPDATE_OPEN') or '/usr/bin/open')), 'utf-8')
     subprocess.Popen(['/bin/bash', str(f)], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd='/')
 def watch():

@@ -2,6 +2,7 @@
 import base64, hashlib, ipaddress, json, math, re, shutil, socket, subprocess, sys, threading, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import system
 import channels, eagle, pins
 from core import AUDIO, DATA, DOCS, DOWNLOADS, IMAGES, PROGRAM, Book, SOLO, Trouble, copy, copy_text, free, place, reveal, safe, size, thumb, tool, uid, write, write_bytes
 
@@ -487,7 +488,7 @@ class Asset:
             d = DATA / '临时' / ('参考图-' + uid()); d.mkdir(parents=True)
             files = [media(f) for f in b.get('files', [])]
             for i, f in enumerate(files[:1] + ([template(v)] if b.get('layout') else []) + files[1:] if b.get('layout') else files, 1): shutil.copyfile(f, d / ('图%d%s' % (i, f.suffix)))
-            return subprocess.Popen(['/usr/bin/open', str(d)]) and None
+            return system.launch(d)
         if op == 'relinkImage':
             paths = b.get('paths') or []
             if not paths: return False

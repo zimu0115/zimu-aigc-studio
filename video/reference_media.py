@@ -10,9 +10,11 @@ import threading
 import uuid
 
 ROOT = Path(__file__).resolve().parent
+sys.path.append(str(ROOT.parent))
+import system
 CONFIG = Path.home() / '.config/seedance-chat/tos.json'
 sys.path.insert(0, str(ROOT / 'vendor'))
-UPLOAD_CACHE = Path(os.environ.get('ZIMU_VIDEO_DATA') or Path.home() / 'Library/Application Support/子牧AIGC工作台/视频') / 'reference-uploads.json'
+UPLOAD_CACHE = Path(os.environ.get('ZIMU_VIDEO_DATA') or system.store('子牧AIGC工作台') / '视频') / 'reference-uploads.json'
 UPLOAD_LOCK = threading.RLock()
 
 
@@ -82,9 +84,8 @@ def fingerprint(path):
 
 
 def metadata(path):
-    helper = ROOT / 'bin/media-info'
     try:
-        result = subprocess.run([str(helper), str(path)], capture_output=True, timeout=30, check=True)
+        result = subprocess.run([*system.media('video/bin'), str(path)], capture_output=True, timeout=30, check=True)
         return json.loads(result.stdout)
     except (OSError, subprocess.SubprocessError, ValueError):
         raise ValueError('无法读取这段素材的时长，请使用可正常播放的MP4、MOV、MP3或WAV文件。') from None

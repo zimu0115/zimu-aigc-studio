@@ -1,9 +1,10 @@
 """高清超分：用自带的 Upscayl 引擎和「高保真」模型在本机放大。不联网，不花额度，不用另装软件。"""
 import re, subprocess, threading
 from pathlib import Path
+import system
 from core import PROGRAM, Trouble
 
-HOME = PROGRAM / 'upscayl'; ENGINE = HOME / 'upscayl-bin'; MODEL = 'high-fidelity-4x'
+HOME = PROGRAM / 'upscayl'; ENGINE = HOME / ('upscayl-bin.exe' if system.WIN else 'upscayl-bin'); MODEL = 'high-fidelity-4x'
 LIMIT = 28 << 20                                 # 视频平台单张图要小于 30MB，留一点余量
 ONE = threading.Lock()                           # 很吃显卡，一次只放大一张
 
@@ -30,6 +31,5 @@ def enlarge(src, out, scale, note=lambda t: None):
     if p.returncode or not out.is_file() or not out.stat().st_size: raise Trouble('这张图没有放大成功，原图没有变。可以再试一次。')
     if out.stat().st_size <= LIMIT: return out
     small = out.with_suffix('.jpg')
-    r = subprocess.run(['/usr/bin/sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '92', str(out), '--out', str(small)], capture_output=True, stdin=subprocess.DEVNULL, timeout=120)
-    if r.returncode or not small.is_file(): return out
+    if not system.jpeg(out, small): return out
     out.unlink(); return small

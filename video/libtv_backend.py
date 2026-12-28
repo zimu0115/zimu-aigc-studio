@@ -4,17 +4,20 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 import urllib.parse
 
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+import system
 import reference_media
 import libtv_models
 
 
 def cli():
-    for path in (Path(os.environ.get('ZIMU_LIBTV') or '/nonexistent'), Path.home()/'.libtv/libtv', Path('/opt/homebrew/bin/libtv'), Path('/usr/local/bin/libtv')):
+    for path in (Path(os.environ.get('ZIMU_LIBTV') or '/nonexistent'), system.libtv(), Path('/opt/homebrew/bin/libtv'), Path('/usr/local/bin/libtv')):
         if path.is_file() and os.access(path, os.X_OK):
             return str(path)
     raise ValueError('这台电脑还没装LibTV命令行工具，装好后点「刷新」。')
@@ -74,9 +77,8 @@ def light(path, most=19 << 20):
     path = Path(path)
     if path.stat().st_size <= most: return path
     small = Path(tempfile.mkdtemp(prefix='zimu-up-'))/(path.stem[:40]+'.jpg')
-    for extra in (['95'], ['88'], ['88','-Z','4096'], ['80','-Z','3072']):
-        subprocess.run(['/usr/bin/sips','-s','format','jpeg','-s','formatOptions',*extra,str(path),'--out',str(small)],
-                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    for extra in ((95,), (88,), (88,4096), (80,3072)):
+        system.jpeg(path, small, *extra)
         if small.is_file() and small.stat().st_size <= most: return small
     raise ValueError('这张图太大（超过20MB），也没能自动压小：'+path.name)
 
@@ -131,7 +133,7 @@ def node_state(node, pid):
 
 def open_page(url):
     """官方页面用你平时用的浏览器打开。"""
-    subprocess.run(['/usr/bin/open', url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    system.launch(url)
 
 
 class LibTV:

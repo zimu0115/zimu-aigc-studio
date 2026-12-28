@@ -1,9 +1,10 @@
 """去 Pinterest 找图，用自带的小工具 zimu-pins（源码在 native/Pins.swift），不用另装浏览器。
 找图时在后台静默进行，没有窗口、不碰鼠标；只有登录和自己逛的时候才开一个窗口。登录只存在这台电脑上。"""
 import json, os, subprocess, threading, time
+import system
 from core import ENV, PROGRAM, Trouble
 
-TOOL = PROGRAM / 'bin/zimu-pins'
+TOOL = PROGRAM / ('bin/zimu-pins.exe' if system.WIN else 'bin/zimu-pins')
 FAKE = os.environ.get('ZIMU_FAKE') == '1' or os.environ.get('ZIMU_KIT_FAKE') == '1'
 GATE = threading.Lock(); DOOR = threading.Lock()                            # 同时只找一次；登录窗口只开一个
 OPEN = dict(login=None)
@@ -11,7 +12,7 @@ OPEN = dict(login=None)
 def start(op, **more):
     if FAKE: raise Trouble('测试时不连 Pinterest。')
     p = subprocess.Popen([str(TOOL)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=ENV)
-    p.stdin.write(json.dumps(dict(more, op=op)).encode()); p.stdin.close(); p.stdin = None; return p
+    p.stdin.write(json.dumps(dict(more, op=op, **(dict(parent=os.getpid()) if system.WIN else {}))).encode()); p.stdin.close(); p.stdin = None; return p
 def call(op, timeout, **more):
     p = start(op, **more)
     try: return json.loads(p.communicate(timeout=timeout)[0])

@@ -5,7 +5,6 @@ import argparse
 import base64
 import copy
 import datetime as dt
-import fcntl
 import hashlib
 import io
 import json
@@ -24,14 +23,16 @@ import uuid
 import webbrowser
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+import system
 from seedance_backend import SeedanceWorkflow
 from libtv_models import CATALOG as LIBTV_MODELS
 from online_make import READY as ONLINE
 from reference_library import ReferenceLibrary
 
 PROGRAM = Path(__file__).resolve().parent
-HERE = Path(os.environ.get('ZIMU_VIDEO_OUT') or Path.home() / 'Movies/子牧AIGC工作台/视频')
-DATA = Path(os.environ.get('ZIMU_VIDEO_DATA') or Path.home() / 'Library/Application Support/子牧AIGC工作台/视频')
+HERE = Path(os.environ.get('ZIMU_VIDEO_OUT') or system.movies() / '子牧AIGC工作台/视频')
+DATA = Path(os.environ.get('ZIMU_VIDEO_DATA') or system.store('子牧AIGC工作台') / '视频')
 SHELL = os.environ.get('ZIMU_SHELL', '')
 PROJECT = HERE / '项目' / '我的视频'
 PROJECT.mkdir(parents=True, exist_ok=True)
@@ -86,7 +87,7 @@ if __name__=='__main__':
     DATA.mkdir(parents=True,exist_ok=True)
     INSTANCE_LOCK=(DATA/'server.lock').open('a')
     try:
-        fcntl.flock(INSTANCE_LOCK,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        system.lock(INSTANCE_LOCK)
     except BlockingIOError:
         running=read_json(DATA/'runtime.json',{})
         url=running.get('url','')
@@ -212,7 +213,7 @@ def video_thumbnail(path):
     if not output.exists():
         with VIDEO_THUMB_SLOTS:
             if not output.exists():
-                subprocess.run([str(PROGRAM / 'bin/media-info'), str(path), '--thumbnail', str(output)],
+                subprocess.run([*system.media('video/bin'), str(path), '--thumbnail', str(output)],
                                capture_output=True, timeout=20, check=True)
     return output
 
@@ -341,7 +342,7 @@ def shown(path):
 
 def reveal_media(body):
     target=shown(resolve_media_url(body.get('url')))
-    subprocess.Popen(['open','-R',str(target)])
+    system.reveal(target)
     return {'ok':True}
 
 
@@ -452,7 +453,7 @@ def export_project(pid):
 
 
 PAGES=('style.css','store.js','writer-plan.js','core.js','channel.js','parts.js','desk.js','media-context.js','bridge.js')
-class Server(ThreadingHTTPServer): request_queue_size=64   # 「全部自动生成」会同时来很多个，默认只排 5 个，多了会被直接断开
+class Server(ThreadingHTTPServer): allow_reuse_address=not system.WIN; request_queue_size=64   # 「全部自动生成」会同时来很多个，默认只排 5 个，多了会被直接断开
 class Handler(BaseHTTPRequestHandler):
     server_version='SeedanceStudio/1.0'
     def log_message(self,*args): pass
@@ -488,6 +489,7 @@ class Handler(BaseHTTPRequestHandler):
                         b=io.BytesIO(); im.save(b,'WEBP',quality=80); cp.write_bytes(b.getvalue())
                 return self.send_bytes(cp.read_bytes(),'image/webp')
             except Exception: pass
+        if system.SPEAK and p.suffix in ('.html','.js','.css') and p.parent==PROGRAM/'web': return self.send_bytes(system.page(p),mimetypes.guess_type(p.name)[0])
         self.send_bytes(p.read_bytes(),mimetypes.guess_type(p.name)[0] or 'application/octet-stream',filename=p.name if download else None)
     def video_file(self, p, download=False):
         # Stream files and support seeking in WebKit without loading a whole MP4 into memory.
@@ -637,8 +639,8 @@ class Handler(BaseHTTPRequestHandler):
                         parsed=urllib.parse.urlparse(value)
                         if parsed.netloc not in ('','localhost') or parsed.query or parsed.fragment:
                             raise ValueError('请选择本机素材文件。')
-                        value=urllib.parse.unquote(parsed.path)
-                    if not value.startswith(('/', '~/')) or '\x00' in value:
+                        value=system.fromurl(urllib.parse.unquote(parsed.path))
+                    if not system.full(value) or '\x00' in value:
                         raise ValueError('请粘贴完整的本机素材路径。')
                     source=Path(value).expanduser()
                     ext=source.suffix.lower()
@@ -676,14 +678,14 @@ class Handler(BaseHTTPRequestHandler):
             if route=='/api/open':
                 project=STORE.project(body['project']); target=Path(project['path'])
                 if body.get('asset'):
-                    target=shown(asset_for(project['id'],body['asset'])['path']); subprocess.Popen(['open','-R',str(target)])
-                else: subprocess.Popen(['open',str(target)])
+                    target=shown(asset_for(project['id'],body['asset'])['path']); system.reveal(target)
+                else: system.launch(target)
                 return self.json({'ok':True})
             if route=='/api/export':
-                made=export_project(body['project']); subprocess.Popen(['open','-R',made['path']])     # 直接在访达里指给用户看，不用「下载」权限
+                made=export_project(body['project']); system.reveal(made['path'])     # 直接在访达里指给用户看，不用「下载」权限
                 return self.json(made)
             raise ValueError('操作不存在。')
-        except Exception as exc: self.json({'error':plain(exc)},400)
+        except Exception as exc: self.json({'error':system.speak(plain(exc))},400)
 
 def main():
     parser=argparse.ArgumentParser(); parser.add_argument('--port',type=int,default=8788); parser.add_argument('--open',action='store_true')
