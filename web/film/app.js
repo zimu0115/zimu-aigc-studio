@@ -5,7 +5,7 @@
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const JOINS=[['cut','直接切'],['dissolve','叠化'],['fade','黑场']],BLEND=.5,SEAM=.1,LEAST=.3,FRAMES=10
 const wide=new Set() // 左栏里展开了旧版本的段
-let st=null,cuts=[],fin={look:'keep',bars:false},want={},word='',sel='',at=0,view='edit',take=0,past=[],next=[],pps=0,zoom=1,doing='',note='',toastTimer
+let st=null,cuts=[],fin={look:'keep',bars:false},want={},word='',sel='',at=0,view='edit',take=0,past=[],next=[],pps=0,zoom=1,doing='',note='',oops='',toastTimer
 const put=(el,html)=>{if(el._html!==html){el._html=html;el.innerHTML=html}}
 const uid=()=>crypto.randomUUID().replaceAll('-','').slice(0,16),round=n=>Math.round(n*100)/100,clone=v=>JSON.parse(JSON.stringify(v))
 const ask=(op,body={},say)=>window.desk.call('film',op,{project:st?.project,...body},say)
@@ -31,6 +31,7 @@ let saving
 const snap=()=>clone({cuts,fin}),same_=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 function change(fn,keep=true){
  if(doing)return say('正在处理，做完再改')
+ oops=''
  const was=snap();fn();if(cuts[0]){cuts[0].join='cut';delete cuts[0].early}
  if(same_(was,snap()))return draw()
  if(keep){past.push(was);past=past.slice(-60);next=[]}
@@ -165,7 +166,7 @@ function library(){
 }
 function heading(){
  const has=cuts.length,t=lastTake(),same=sameAs(t),busy=!!doing,raw=st.raw
- put($('#heading'),`<div class="titleBlock"><h1 class="truncate">剪辑</h1><div class="sub said" title="${esc(st.say)}">${esc(raw||doing==='plan'?'':st.say||(has?'拖片段两头改长短，按住中间拖着换顺序':''))}</div></div>
+ put($('#heading'),`<div class="titleBlock"><h1 class="truncate">剪辑</h1><div class="sub said ${oops&&!raw?'oops':''}" title="${esc(oops&&!raw?oops:st.say)}">${esc(raw||doing==='plan'?'':oops?oops:st.say||(has?'拖片段两头改长短，按住中间拖着换顺序':''))}</div></div>
  ${st.takes.length&&doing!=='plan'?`<div class="pills" role="group" aria-label="看哪个">${[['edit','预览'],['take','成片']].map(([k,n])=>`<button type="button" data-act="view:${k}" aria-pressed="${view===k}">${n}</button>`).join('')}</div>`:''}
  ${busy?doing==='render'?`<div class="work" role="status"><i class="spin"></i><span>${esc(note.replace(/^\d\|/,'')||'正在合成')}</span>${btn('halt','停止')}</div>`:'':raw?'':has||st.clips.length?btn('ai',ico('spark')+(st.say?'重新剪':'AI 剪辑'),'soft','重新选感觉，让 AI 再剪一遍')+(same?view==='take'?'':btn('make',ico('film')+'看成片','solid','片段没有改过，成片就是最新的'):btn('make',ico('film')+'生成成片','solid','把现在的样子在本机合成，不花额度',!has)):''}`)
 }
@@ -175,7 +176,7 @@ function stage(){
  if(doing==='plan'){const [,n,text]=note.match(/^(\d)\|(.*)$/)||[0,1,note],k=+n;return card(`<div class="empty cutting" role="status"><b>${esc($('[data-brain]').textContent||'AI')} 正在剪</b><p>可以先去别的页面，剪好了会放在这里，不会弹窗。</p><ol>${STEPS.map((s,i)=>`<li class="${i+1<k?'past':i+1===k?'now':''}">${i+1<k?ico('check'):i+1===k?'<i class="spin"></i>':'<i class="dot"></i>'}<span>${s}</span>${i+1===k?`<small class="truncate">${esc(text)}</small>`:''}</li>`).join('')}</ol>${k===5?btn('halt','停止合成'):''}</div>`)}
  const t=view==='take'&&(st.takes.find(t=>t.n===take)||lastTake())
  if(t){take=t.n;stop();b.hidden=false;const url=t.url;if(b.dataset.url!==url){b.dataset.url=url;b._html='';b.innerHTML=`<video class="done" controls playsinline src="${url}"></video>`}$('#screen').hidden=true;return}
- if(st.raw&&cuts.length){const m=st.missing;return card(`<div class="empty invite"><div class="fan">${cuts.slice(0,5).map(c=>`<img alt="" src="/clip/${c.clip}">`).join('')}</div><b>${cuts.length} 段视频准备好了，还没有剪</b><p>先选想剪成什么感觉。AI 会照着剧本和分镜，看完每段的画面再剪，剪好送回这里给你微调。${m.length?'<br>第 '+listed(m)+' 段还没定稿，这次先不剪进去。':''}</p><div class="acts">${btn('ai',ico('spark')+'开始剪辑','solid')}${btn('hand','自己动手剪','soft','按顺序铺好，自己改长短、换顺序')}</div></div>`)}
+ if(st.raw&&cuts.length){const m=st.missing;return card(`<div class="empty invite"><div class="fan">${cuts.slice(0,5).map(c=>`<img alt="" src="/clip/${c.clip}">`).join('')}</div><b>${cuts.length} 段视频准备好了，还没有剪</b>${oops?`<p class="oops" role="alert">${esc(oops)}</p>`:''}<p>先选想剪成什么感觉。AI 会照着剧本和分镜，看完每段的画面再剪，剪好送回这里给你微调。${m.length?'<br>第 '+listed(m)+' 段还没定稿，这次先不剪进去。':''}</p><div class="acts">${btn('ai',ico('spark')+'开始剪辑','solid')}${btn('hand','自己动手剪','soft','按顺序铺好，自己改长短、换顺序')}</div></div>`)}
  b.dataset.url='';$('#screen').hidden=!cuts.length;b.hidden=!!cuts.length;const film=st.clips.length
  if(!cuts.length)card(film?vacant('cut','片段轨是空的','点左边的片段放进来，或让 AI 直接剪一条。',btn('ai',ico('spark')+'开始剪辑','solid')):vacant('video','还没有能剪的视频','在「视频」页给每一段定稿，这里就可以开始剪。',btn('video','去视频页','solid')))
 }
@@ -293,10 +294,10 @@ async function ai(){
  want=clone(st.brief||{});extra=st.wish||'';open('想剪成什么感觉？',`<p class="sub big">点一下选中，再点一下取消。不选的由 AI 按剧本决定。</p>${ai_()}`,`<span class="cost">${esc($('[data-brain]').textContent||'AI')} · 用 2 次文字额度 · 约 2 到 4 分钟${st.takes.length||past.length?'<br>现在的排法会被换掉，点撤销能回来':''}</span>`+btn('shut','取消')+btn('aiGo',ico('spark')+'开始剪辑','solid'),true);box.classList.add('briefBox')
 }
 async function work(kind,op,body){
- stop();doing=kind;note='正在准备';draw()
+ stop();doing=kind;note='正在准备';oops='';draw()
  const mine=st.project,was=snap()
  try{const r=await ask(op,body,t=>{note=t;if(st.project===mine&&doing){heading();stage()}});if(st.project===mine){if(op==='plan'){past.push(was);next=[]}take_(r)}return true}
- catch(e){fail(e);if(op==='plan'){const r=await ask('open',{project:mine}).catch(()=>null);if(r&&st.project===mine)take_(r)}return false}finally{if(st.project===mine){doing='';draw();if(view==='edit')show()}}
+ catch(e){fail(e);if(st.project===mine&&!/已停止/.test(e?.message))oops=e?.message||String(e);if(op==='plan'){const r=await ask('open',{project:mine}).catch(()=>null);if(r&&st.project===mine)take_(r)}return false}finally{if(st.project===mine){doing='';draw();if(view==='edit')show()}}
 }
 function take_(r){st=r;cuts=r.cuts;fin=r.finish;word='';if(!cut())sel='';warm()}
 async function aiGo(){
@@ -368,7 +369,7 @@ $('#folder').onclick=()=>parent.zimuShell?.folder().catch(fail);$('#placeSet').o
 async function load(id){
  const same=st?.project===id;if(!same)await flush()
  const r=await window.desk.call('film','open',{project:id})
- if(!same){stop();past=[];next=[];sel='';at=0;view='edit';zoom=1;doing='';mix([],0)}else if(doing||saving)return Object.assign(st,{clips:r.clips,ready:r.ready,missing:r.missing}),draw() // 正在改、正在做的，不被存档盖掉
+ if(!same){stop();past=[];next=[];sel='';at=0;view='edit';zoom=1;doing='';oops='';mix([],0)}else if(doing||saving)return Object.assign(st,{clips:r.clips,ready:r.ready,missing:r.missing}),draw() // 正在改、正在做的，不被存档盖掉
  take_(r);if(r.doing){doing=r.doing;note=r.note;watch(id)}
  draw();if(view==='edit')show()
 }

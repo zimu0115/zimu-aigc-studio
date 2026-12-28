@@ -46,7 +46,7 @@
 #toast button{min-height:0;margin-left:10px;padding:0 6px;color:inherit;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:1180px){:root{--L:190px}#colors{width:264px}}
 #look.side{grid-template-rows:minmax(0,1fr);place-items:stretch}
-#toast{top:18px;bottom:auto}
+#toast{top:18px;bottom:auto;left:calc(50% + (var(--L) + 300px)/2);max-width:min(80%,calc(100% - var(--L) - 660px))}@media(max-width:1180px){#toast{left:calc(50% + (var(--L) + 264px)/2)}}
 #drop{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 /* 选两张小图来对比 */
 .mark{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}figcaption{min-height:20px;flex:none}

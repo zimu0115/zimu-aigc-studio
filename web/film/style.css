@@ -52,3 +52,5 @@ dialog.modal{border:0;color:var(--fg);margin:auto;outline:none}dialog.modal:not(
 .brief textarea{width:100%;padding:9px 12px;border-radius:10px;background:var(--fill);resize:none;font-size:13px;line-height:1.6}.cost{flex:1;font-size:12px;line-height:1.5;color:var(--muted)}
 #heading .said{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:760px;line-height:1.5}
 .brief.own{overflow:visible;flex:none;padding-top:12px;border-top:1px solid var(--line)}
+/* 没剪成的原因一直留着，去别的页面回来也看得到 */
+#heading .oops,.empty .oops{color:#c4382a}.dark #heading .oops,.dark .empty .oops{color:#ff8f80}
