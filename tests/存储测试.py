@@ -1,8 +1,9 @@
 """成果文件夹：自动分类、只存一份、换总位置、删除项目。只用临时文件夹，不碰真实数据，也不碰废纸篓。"""
 import hashlib, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parent)); import plat
 ROOT = Path(__file__).resolve().parents[1]; T = Path(tempfile.mkdtemp(prefix='zimu-store-')).resolve(); os.environ.update(ZIMU_HOME=str(T / 'home'), ZIMU_OUT=str(T / 'out')); sys.path.insert(0, str(ROOT))
-def paint(name, graph): f = T / name; subprocess.run(['/opt/homebrew/bin/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', graph, '-frames:v', '1', str(f)], check=True); return f
+def paint(name, graph): f = T / name; subprocess.run([plat.FF, '-v', 'error', '-y', '-f', 'lavfi', '-i', graph, '-frames:v', '1', str(f)], check=True); return f
 def sharpened():
     """高清超分：没确认前不进成果；确认后顶替原位置、名字带倍数，旧图用原名进「超分前原图」；换回去也跟着还原。"""
     import results; from core import DATA, write

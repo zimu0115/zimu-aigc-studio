@@ -1,6 +1,7 @@
 """软件检查与安装：版本比较、出错的说法、停止、只演一遍的安装和引导。不联网，不碰真的软件。"""
 import os, sys, tempfile, threading, time
 from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parent)); import plat
 T = tempfile.mkdtemp(prefix='zimu-kit-'); os.environ.update(ZIMU_HOME=T, ZIMU_KIT_FAKE='1', ZIMU_KIT_FAIL='codex', ZIMU_FAKE='1'); sys.path.insert(0, str(Path(__file__).resolve().parent.parent)); sys.dont_write_bytecode = True
 import channels, kit, update
 from core import Trouble
@@ -18,7 +19,7 @@ r = kit.one('pins'); ok('找图是自带的，不用装，只要登录', r['here
 kit.login('pins', None); a = kit.one('pins')['login']; kit.logout('pins'); ok('Pinterest 能登录也能退出', a is True and kit.one('pins')['login'] is False)
 ok('别的软件不能从这里退出', '它自己' in err(kit.logout, 'agy'))
 kit.login('agy', None); ok('登录后变绿', kit.one('agy')['login'] is True)
-kit.begin('codex'); threading.Timer(1, kit.stop, ['codex']).start(); t = time.time(); why = err(kit.shell, 'codex', ['/bin/sleep', '30'], lambda t: 0); kit.RUNNING.clear(); ok('安装能中途停下', why == '已停止。' and time.time() - t < 5)
+kit.begin('codex'); threading.Timer(1, kit.stop, ['codex']).start(); t = time.time(); why = err(kit.shell, 'codex', plat.SLEEP, lambda t: 0); kit.RUNNING.clear(); ok('安装能中途停下', why == '已停止。' and time.time() - t < 5)
 kit.begin('codex'); ok('同一个不会装两遍', '不用重复' in err(kit.begin, 'codex')); kit.RUNNING.clear()
 ok('有任务时不更新', '等它做完' in err(kit.update, dict(id='agy'), print, lambda: True) and '还没有下载好' in err(update.apply, lambda: True))
 real = channels.have; channels.have = lambda k: k == 'agy'; ok('没装 Codex，它的活自动给 Gemini', channels.who() == 'agy'); channels.have = lambda k: True; ok('装了 Codex 就还是它', channels.who() == 'codex'); channels.have = real

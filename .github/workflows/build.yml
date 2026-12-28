@@ -3,7 +3,7 @@ on: workflow_dispatch
 jobs:
   build:
     runs-on: windows-2025
-    timeout-minutes: 40
+    timeout-minutes: 45
     defaults: { run: { shell: pwsh } }
     env: { PYTHONUTF8: '1' }
     steps:
@@ -41,3 +41,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: shots }
+      - name: 原有的检查
+        if: always()
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $py="$pwd\dist\子牧AIGC工作台\app\runtime\python.exe"
+          python -m pip install -q imageio-ffmpeg; $env:ZIMU_FF=(python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())"); $env:ZIMU_STUB=(python -c "import pip._vendor.distlib as d,os;print(os.path.join(os.path.dirname(d.__file__),'t64.exe'))"); $env:PYTHONDONTWRITEBYTECODE='1'
+          Copy-Item "$pwd\dist\子牧AIGC工作台\app\win\models" win\models -Recurse -Force; mkdir logs -Force | Out-Null
+          foreach($set in @(@('选用','叫法','安装','故障'),@('存储','独立版','LibTV'),@('在线画布','剪辑'),@(,'细节'))){
+            $ps=foreach($t in $set){ $p=Start-Process $py -ArgumentList '-B',"tests\${t}测试.py" -RedirectStandardOutput "logs\$t.txt" -RedirectStandardError "logs\$t.err.txt" -PassThru -NoNewWindow; $null=$p.Handle; [pscustomobject]@{t=$t;p=$p} }
+            foreach($x in $ps){ if(-not $x.p.WaitForExit(240000)){ $x.p.Kill($true); "== $($x.t) 超时" } else { "== $($x.t) 退出码 $($x.p.ExitCode)" }; Get-Content "logs\$($x.t).txt","logs\$($x.t).err.txt" -Encoding utf8 -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^通过 ' -or $_ -match '^通过 \d' } | Select -First 40 }
+          }

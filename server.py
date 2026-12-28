@@ -10,7 +10,7 @@ from core import BRAND, DATA, DOWNLOADS, ENV, OUT, PROGRAM, SOLO, Trouble, place
 import asset, channels, color, eagle, film, kit, picks, results, script, skills, studio, talk, tasks, update
 
 FAKE = os.environ.get('ZIMU_FAKE') == '1'
-if FAKE: ENV.setdefault('ZIMU_LIBTV', str(PROGRAM / 'tests/bin/libtv')); ENV.setdefault('ZIMU_LIBTV_STATE', str(DATA / '视频/假LibTV.json'))   # 测试版绝不碰真的 LibTV，否则会花掉积分
+if FAKE: ENV.setdefault('ZIMU_LIBTV', str(PROGRAM / ('tests/bin/libtv.exe' if system.WIN else 'tests/bin/libtv'))); ENV.setdefault('ZIMU_LIBTV_STATE', str(DATA / '视频/假LibTV.json'))   # 测试版绝不碰真的 LibTV，否则会花掉积分
 REAL = {'codex-text': channels.CodexText(), 'agy-text': channels.AgyText(), 'claude-text': channels.ClaudeText(), 'codex-image': channels.CodexImage(), 'agy': channels.Agy(), 'libtv': channels.LibTV()}
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))       # 本机通信不走代理
 

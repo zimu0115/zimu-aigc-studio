@@ -1,5 +1,6 @@
 """用软件自带的 Python 运行：python compare.py 程序文件夹 输出文件夹。同样的输入，和 Mac 版的结果逐项比。"""
 import json, os, subprocess, sys, time
+os.environ.pop('PSModulePath', None)
 from pathlib import Path
 P, OUT = Path(sys.argv[1]), Path(sys.argv[2]); sys.path[:0] = [str(P), str(P / 'win')]
 import system, tool; import numpy as np; from PIL import Image

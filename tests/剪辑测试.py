@@ -1,7 +1,8 @@
 """剪辑、网上找图、智能切分的后台规则。不联网、不花额度：AI 用替身，电影网站用本机起的假网站，合成默认只走流程（装了剪辑工具的 Mac 会再真合成一条）。"""
 import http.server, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[1]; T = Path(tempfile.mkdtemp(prefix='zimu-film-')); FF = '/opt/homebrew/bin/ffmpeg'
+sys.path.append(str(Path(__file__).resolve().parent)); import plat
+ROOT = Path(__file__).resolve().parents[1]; T = Path(tempfile.mkdtemp(prefix='zimu-film-')); FF = plat.FF
 STILL = T / 'still.jpg'; subprocess.run([FF, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=s=960x540', '-frames:v', '1', str(STILL)], check=True)
 HITS = []
 class Site(http.server.BaseHTTPRequestHandler):

@@ -2,11 +2,11 @@
 import json, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parent)); import plat
 ROOT = Path(__file__).resolve().parents[1]; T = Path(tempfile.mkdtemp(prefix='zimu-small-')); os.environ.update(ZIMU_HOME=str(T / 'home'), ZIMU_OUT=str(T / 'out')); sys.path.insert(0, str(ROOT))
-TOOL, FF = str(ROOT / 'bin/zimu-tool'), '/opt/homebrew/bin/ffmpeg'
-def tool(*a): r = subprocess.run([TOOL, *map(str, a)], capture_output=True, text=True); assert not r.returncode, r.stderr; return r.stdout
+TOOL, FF = str(ROOT / 'bin/zimu-tool'), plat.FF
+tool, shape = plat.tool, plat.shape
 def paint(name, graph): f = T / name; subprocess.run([FF, '-v', 'error', '-y', '-f', 'lavfi', '-i', graph, '-frames:v', '1', str(f)], check=True); return f
-def shape(f): return [int(x) for x in subprocess.run(['sips', '-g', 'pixelWidth', '-g', 'pixelHeight', str(f)], capture_output=True, text=True).stdout.split() if x.isdigit()][-2:]
 def node(files, code):
     r = subprocess.run(['node', '-e', 'const fs=require("fs");global.window={};' + code], capture_output=True, text=True, cwd=ROOT); assert not r.returncode, r.stderr[-600:]; return json.loads(r.stdout)
 def part(f, a, b): return '(s=>s.slice(s.indexOf(%s),s.indexOf(%s)))(fs.readFileSync(%s,"utf8"))' % tuple(json.dumps(x, ensure_ascii=False) for x in (a, b, f))
@@ -237,7 +237,7 @@ def choices():
     moods = node([], 'const s=fs.readFileSync("web/asset/looks.js","utf8"),a=s.indexOf("const MOODS="),b=s.indexOf("const MARKS=");console.log(JSON.stringify(eval(s.slice(a,b)+";MOODS")))')
     assert len(moods) == 25 == len({m[0] for m in moods}) and all(len(m) == 2 and len(m[1]) > 12 for m in moods) and moods[12][0] == '淡然自若', moods
     faces = sorted((ROOT / 'web/asset/moods').glob('*.jpg')); assert [f.stem for f in faces] == ['%02d' % n for n in range(25)]      # 每格一张单独的大图，不再从一张拼图里切
-    size = subprocess.run(['sips', '-g', 'pixelWidth', '-g', 'pixelHeight', *map(str, faces)], capture_output=True, text=True).stdout; assert {int(x) for x in re.findall(r'pixel\w+: (\d+)', size)} == {1254}, size
+    size = {n for f in faces for n in shape(f)}; assert size == {1254}, size
     import asset
     face = dict(id='f', file='x.png', name='定稿', roles=['唯一人物依据'], generated=True); mood = dict(template=True, layoutKey='mood-09', name='表情白膜', roles=['只参考表情']); assert asset.ref_path(mood) == ROOT / 'web/asset/moods/09.jpg' and asset.ref_tag(mood) == '表情白膜'
     t = dict(key='正面肖像', name='林夏', type=0, category='人物', refs=[face, mood], text='', requirements='', look=dict(id='M', name='隐忍愠怒', kind='state', state=moods[9][1], outfit='')); say = asset.brief('prompt', '材料', t, dict(type=0), t['refs'], '', [])[0]
@@ -434,7 +434,7 @@ def hunt():
         out.clear(); assert '检查网络' in d.found(['a'], ['a'], dict(type=0), notes.append)['why']                          # 小工具没有回话
     finally: pins.call, pins.door, asset.tool, d.pull, pins.time.sleep, pins.signed = keep
     text = (ROOT / 'pins.py').read_text('utf-8') + (ROOT / 'asset.py').read_text('utf-8')
-    assert '/usr/bin/open' not in (ROOT / 'pins.py').read_text('utf-8') and "'/usr/bin/open', 'http" not in text and (ROOT / 'bin/zimu-pins').stat().st_mtime >= (ROOT / 'native/Pins.swift').stat().st_mtime, '不能用别的浏览器打开；小工具要跟着源码重编'
+    assert '/usr/bin/open' not in (ROOT / 'pins.py').read_text('utf-8') and "'/usr/bin/open', 'http" not in text and (plat.WIN or (ROOT / 'bin/zimu-pins').stat().st_mtime >= (ROOT / 'native/Pins.swift').stat().st_mtime), '不能用别的浏览器打开；小工具要跟着源码重编'
     (T / 'junk.jpg').write_bytes(b'x'); assert [r['n'] for r in json.loads(tool('faces', paint('flat.png', 'color=red:s=400x400'), T / 'junk.jpg'))] == [0, -1]
 def flowrules():
     """资产流程：清单好了自动写设定；空白页没有捏脸；一张不叫融合；定稿后到「已定稿」。"""
@@ -597,7 +597,7 @@ def word_script():
     """剧本是 Word 也能直接导入；坏文件说人话；别处的文件不碰。"""
     import script as sc
     d = sc.DATA / '拖入/试'; d.mkdir(parents=True, exist_ok=True); (d / 'a.txt').write_text('第一场 面馆\n陈姨：“进来坐。”', 'utf-8')
-    subprocess.run(['/usr/bin/textutil', '-convert', 'docx', '-inputencoding', 'UTF-8', str(d / 'a.txt')], check=True); got = sc.words(d / 'a.docx'); assert '陈姨：“进来坐。”' in got and '第一场 面馆' in got, got
+    plat.docx(d / 'a.txt'); got = sc.words(d / 'a.docx'); assert '陈姨：“进来坐。”' in got and '第一场 面馆' in got, got
     (d / 'b.docx').write_bytes(b'PK\x03\x04 bad')
     for p in (d / 'b.docx', '/etc/hosts'):
         try: x = sc.words(p)

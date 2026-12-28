@@ -1,9 +1,11 @@
 """假的即梦官方小工具：口令、答复格式和退出码照真的来，不联网。记下每一次运行，用来查有没有重复扣积分。"""
-import fcntl, json, os, sys, time
+import json, os, sys, time
 from pathlib import Path
 HOME = Path(sys.argv[1]); a = [x for x in sys.argv[2:]]; F = HOME / '即梦.json'
 if a[-3:] != ['--format', 'json', '--non-interactive'] or not os.environ.get('DREAMINA_CANVAS_STATE_DIR'): sys.exit(9)
-a = a[:-3]; hold = open(HOME / '即梦.锁', 'w'); fcntl.flock(hold, fcntl.LOCK_EX)
+a = a[:-3]; hold = open(HOME / '即梦.锁', 'w'); 
+if os.name == 'nt': import msvcrt; msvcrt.locking(hold.fileno(), msvcrt.LK_LOCK, 1)
+else: import fcntl; fcntl.flock(hold, fcntl.LOCK_EX)
 S = json.loads(F.read_text()) if F.exists() else dict(login=False, vip=False, boards=[], files={}, nodes={}, runs=[], tokens={}, price=20, mode='', slow=2, creates=0)
 def keep(): F.write_text(json.dumps(S, ensure_ascii=False))
 def yes(**d): keep(); print(json.dumps(dict(schemaVersion='2', ok=True, data=d), ensure_ascii=False)); sys.exit(0)

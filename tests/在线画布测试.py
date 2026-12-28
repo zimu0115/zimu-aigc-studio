@@ -1,28 +1,43 @@
 """在线画布（可灵、即梦）的全流程：真的视频后台 + 假的平台。不联网，不花额度。重点查：会不会重复扣。"""
-import base64, hashlib, io, json, os, socket, subprocess, sys, tarfile, tempfile, time, urllib.error, urllib.parse, urllib.request
+import base64, hashlib, io, json, os, socket, subprocess, sys, tarfile, zipfile, tempfile, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parent)); import plat
 HERE = Path(__file__).resolve().parent; BASE = Path(tempfile.mkdtemp(prefix='zimu-online-')); PART = sys.argv[1] if sys.argv[1:] else ''; LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({})); n = 0
 def free():
     with socket.socket() as s: s.bind(('127.0.0.1', 0)); return s.getsockname()[1]
 PORT, KP = free(), free()
 TP = free(); (BASE / '网').mkdir(); TS = {}
 def pack(key, file, body, tgz):      # 假的官方小工具：真下载、真校验、真运行，只是不联网
-    raw = body.encode()
+    raw = body if plat.WIN else body.encode()
+    if plat.WIN and tgz:
+        file = 'a.zip'
+        with zipfile.ZipFile(BASE / '网' / file, 'w') as z: z.writestr('pippit-tool-cli.exe', raw)
+        tgz = None
     if tgz:
         with tarfile.open(BASE / '网' / file, 'w:gz') as z: i = tarfile.TarInfo('pippit-tool-cli'); i.size = len(raw); i.mode = 0o755; z.addfile(i, io.BytesIO(raw))
-    else: (BASE / '网' / file).write_bytes(raw)
+    elif tgz is False: (BASE / '网' / file).write_bytes(raw)
     TS[key] = dict(url='http://127.0.0.1:%d/%s' % (TP, file), sha=hashlib.sha256((BASE / '网' / file).read_bytes()).hexdigest())
-pack('xiaoyunque', 'a.tar.gz', '''#!/bin/sh
+if plat.WIN:      # 同样的假工具，换成 Windows 能启动的样子
+    (BASE / 'x.py').write_text("""import json, sys
+from pathlib import Path
+B = Path(sys.argv[1]); op = sys.argv[2] if sys.argv[2:] else ''; f = B / '已登录'
+if op == 'login':
+    open(B / '登录次数', 'a').write('x\\n'); (B / '拒绝').exists() or f.touch()
+if op == 'logout': f.unlink(missing_ok=True); print('{"logged_out":true}')
+if op == 'status': print(json.dumps(dict(logged_in=f.exists()), separators=(',', ':')))
+""", 'utf-8')
+    pack('xiaoyunque', 'a.zip', plat.exe(BASE / 'x.py', BASE), True); pack('jimeng', 'jm.exe', plat.exe(HERE / 'fake_jimeng.py', BASE), False)
+else: pack('xiaoyunque', 'a.tar.gz', '''#!/bin/sh
 case "$1" in
 login) echo x >> "%s/登录次数"; [ -f "%s/拒绝" ] || touch "%s/已登录";;
 logout) rm -f "%s/已登录"; echo '{"logged_out":true}';;
 status) [ -f "%s/已登录" ] && echo '{"logged_in":true}' || echo '{"logged_in":false}';;
 esac
 ''' % ((BASE,) * 5), True)
-pack('jimeng', 'jm', '#!/bin/sh\nexec "%s" -B "%s" "%s" "$@"\n' % (sys.executable, HERE / 'fake_jimeng.py', BASE), False)
+plat.WIN or pack('jimeng', 'jm', '#!/bin/sh\nexec "%s" -B "%s" "%s" "$@"\n' % (sys.executable, HERE / 'fake_jimeng.py', BASE), False)
 net = subprocess.Popen([sys.executable, '-m', 'http.server', str(TP), '--bind', '127.0.0.1', '-d', str(BASE / '网')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-PNG = BASE / 'a.png'; subprocess.run(['/opt/homebrew/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=640x960', '-frames:v', '1', str(PNG)], check=True)
+PNG = BASE / 'a.png'; subprocess.run([plat.FF, '-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=640x960', '-frames:v', '1', str(PNG)], check=True)
 fake = subprocess.Popen([sys.executable, '-B', str(HERE / 'fake_kling.py'), str(KP)]); K = 'http://127.0.0.1:%d' % KP; desk = None
 def seen(): return json.loads(LOCAL.open(K + '/').read())
 def tell(**k): LOCAL.open(K + '/set?' + urllib.parse.urlencode(k)).read()

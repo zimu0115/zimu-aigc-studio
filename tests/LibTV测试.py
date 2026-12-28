@@ -2,8 +2,9 @@
 import base64, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parent)); import plat
 HERE = Path(__file__).resolve().parent; BASE = Path(tempfile.mkdtemp(prefix='zimu-libtv-')); LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-PNG = BASE / 'a.png'; subprocess.run(['/opt/homebrew/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=640x360', '-frames:v', '1', str(PNG)], check=True)
+PNG = BASE / 'a.png'; subprocess.run([plat.FF, '-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=640x360', '-frames:v', '1', str(PNG)], check=True)
 class Desk:
     def __init__(self, name, port, bare=False, **state):
         self.bare = bare; self.home, self.port, self.state = BASE / name, port, BASE / (name + '.json'); self.home.mkdir()
@@ -95,7 +96,7 @@ def never_real(d):
     d.down(); d.bare = True; d.up(); a = d.lib('info')['account']; assert '测试' in json.dumps(a, ensure_ascii=False), a
 def heavy(d):
     """高清超分后的人物图常超过 LibTV 的 20MB 上限：自动压小再传，原图不动。"""
-    big = BASE / '大图.png'; subprocess.run(['/opt/homebrew/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'nullsrc=s=4400x5400,geq=random(1)*255:128:128', '-frames:v', '1', '-pix_fmt', 'rgb24', str(big)], check=True)
+    big = BASE / '大图.png'; subprocess.run([plat.FF, '-v', 'error', '-f', 'lavfi', '-i', 'nullsrc=s=4400x5400,geq=random(1)*255:128:128', '-frames:v', '1', '-pix_fmt', 'rgb24', str(big)], check=True)
     size = big.stat().st_size; assert size > 30 << 20, size
     d.bind(big); j = d.wait(d.submit(d.prepare())); assert j['videos'], (j['status'], j['error']); assert big.stat().st_size == size
 def plain(d):

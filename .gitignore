@@ -6,3 +6,6 @@ __pycache__/
 dist/
 .cache/
 shots/
+win/models/
+tests/bin/*.exe
+logs/

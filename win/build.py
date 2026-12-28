@@ -17,6 +17,7 @@ LIBS = ['av==19.1.0', 'numpy==2.5.5', 'onnxruntime==1.32.0', 'pillow==13.0.0', '
 SPARE = ('include', 'libs', 'share', 'tcl', 'Scripts', 'DLLs/tcl*', 'DLLs/tk*', 'DLLs/_tkinter*', 'DLLs/_test*', 'Lib/test', 'Lib/idlelib', 'Lib/tkinter', 'Lib/turtle*', 'Lib/ensurepip', 'Lib/lib2to3', 'Lib/pydoc_data',
          'Lib/site-packages/pip*', 'Lib/site-packages/sympy*', 'Lib/site-packages/mpmath*', 'Lib/site-packages/isympy*', 'Lib/site-packages/numpy/**/tests', 'Lib/site-packages/numpy/_core/include', 'Lib/site-packages/numpy/_core/lib', 'Lib/site-packages/numpy/f2py',
          'Lib/site-packages/onnxruntime/transformers', 'Lib/site-packages/onnxruntime/quantization', 'Lib/site-packages/onnxruntime/tools', 'Lib/site-packages/onnxruntime/datasets', 'Lib/site-packages/av/include', 'Lib/site-packages/**/*.pyi', '**/__pycache__')
+os.environ.pop('PSModulePath', None)      # 新版 PowerShell 留下的这一项会让系统自带的那个找不到命令
 def run(*a, **k): print('>', *[str(x)[:120] for x in a][:6], flush=True); return subprocess.run([str(x) for x in a], check=True, **k)
 def get(key):
     url, mark = GET[key]; f = CACHE / (key + '-' + hashlib.sha1(url.encode()).hexdigest()[:8])
