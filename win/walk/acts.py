@@ -25,7 +25,7 @@ def say(step, p, v, r):
         rows = [cut(n, k, .5, round(t - .5, 2), transition_in='dissolve' if n == 2 else 'cut', sound_early=.3 if n > 1 else 0, reason=['先让雨夜站住', '人物抬头，情绪开始', '递伞是全片的转折', '停在背影，留一口气'][(n - 1) % 4],
                     texts=[dict(kind='title', text='最后一把伞', at_seconds=.6, seconds=2)] if n == 1 else [dict(kind='line', text='拿着吧，明天路过再还我。', at_seconds=.8, seconds=2)] if n == len(c) else []) for n, (k, t) in enumerate(c, 1)]
         return dict(say='开头先给雨夜一口气，片名压在雨声里；中间剪紧，结尾停在背影。', cuts=rows)
-    if step == 'prompt': return dict(v, text='写实摄影，柔和侧光，正面平视。人物神情自然，皮肤有真实纹理，背景干净，浅景深。')
+    if step == 'prompt': who = re.search(r'"(?:资产|角色|名称)":\s*"([^"]+)"', p); return dict(v, text='【%s】' % (who[1] if who else '') + '写实摄影，柔和侧光，正面平视。人物神情自然，皮肤有真实纹理，背景干净，浅景深。')
     said = dict(body='中等身材，肩背放松', hair='黑色短发，自然垂顺', outfit='浅色衬衫，外面系深色围裙', temperament='温和，话不多', face='脸型偏圆，下颌线柔和', features='眉眼舒展，鼻梁直', skin='自然肤色，有真实纹理', expression='看人时先笑一下', collar='衬衫领口平整', voice='年轻女声，温和干净，语速偏慢，尾音轻轻落下。')
     def nice(x, key=''): return {k: nice(y, k) for k, y in x.items()} if isinstance(x, dict) else [nice(y, key) for y in x] if isinstance(x, list) else said.get(key, '写实自然，细节清楚。') if isinstance(x, str) and x.startswith('测试内容·') else x
     return nice(v)
@@ -44,6 +44,6 @@ def picture(r, to):
     p = r['prompt']
     if '电影分镜草稿' in p: return sheet(r, to)
     ratio = r.get('ratio') or '4:3'                                       # 按画幅认：竖长是四宫格，3:4 是肖像，4:3 是道具，横的是场景
-    src = ROOT / ('web/asset/layouts/adult-%s.jpg' % ('7.5' if '阿禾' in p else '6.5')) if ratio == '9:16' else FACE / ('图%d.jpg' % (1 if '阿禾' in p else 0)) if ratio == '3:4' else ART / ('03.jpg' if ratio == '4:3' else '07.jpg')
+    src = ROOT / ('web/asset/layouts/adult-%s.jpg' % ('6.5' if '【陈叔】' in p else '7.5')) if ratio == '9:16' else FACE / ('图%d.jpg' % (0 if '【陈叔】' in p else 1)) if ratio == '3:4' else ART / ('03.jpg' if ratio == '4:3' else '07.jpg')
     from PIL import Image
     w, h = map(int, (r.get('ratio') or '4:3').split(':')); im = Image.open(src).convert('RGB'); im = im.crop((100, 0, 280, 135)) if ratio == '4:3' else im; k = min(im.width / w, im.height / h); W, H = int(w * k), int(h * k); im = im.crop(((im.width - W) // 2, (im.height - H) // 2, (im.width + W) // 2, (im.height + H) // 2)); s = 1200 / max(im.size); im.resize((int(im.width * s), int(im.height * s))).save(to); return True
