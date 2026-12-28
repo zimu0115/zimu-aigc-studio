@@ -12,7 +12,7 @@
  // 打星：放在更新页右上角，星数写在按钮上。点了以后要说的话在下面一行
  const starBtn=a=>!a.repo?'':`<button class="starBtn${starred?.done?' on':''}" data-set="star"${starred?.done?' disabled':''} title="用你自己的 GitHub 账号，给这个项目加一颗星">${STAR}<span>${starred?.done?'已打星':'打星'}</span>${a.stars!=null?'<i>'+a.stars+'</i>':''}</button>`
  const starSay=()=>!starred?'':`<p class="starSay">${starred.done?'谢谢！用的是'+(starred.who?' '+esc(starred.who)+' 这个':'你的')+' GitHub 账号。':'网页打开了，点网页右上角的 Star 就好；没登录 GitHub 的要先登录。回到这里，星数会跟着变。'}</p>`
- const btn=(act,text,more='')=>`<button class="soft" data-set="${act}"${more}>${text}</button>`,tone=(text,k='')=>`<em class="${k}">${esc(text)}</em>`,h=(t,sub='')=>`<h3>${t}${sub?'<small>'+sub+'</small>':''}</h3>`
+ const btn=(act,text,more='')=>`<button${more||' class="soft"'} data-set="${act}">${text}</button>`,tone=(text,k='')=>`<em class="${k}">${esc(text)}</em>`,h=(t,sub='')=>`<h3>${t}${sub?'<small>'+sub+'</small>':''}</h3>`
 
  // ---- 六页 ----
  // 标志：公司和模型的在 web/logo，工作台认识的才有；没有的用名字第一个字
@@ -35,8 +35,9 @@
    const foot='<p class="setNote">每家的具体型号，在每一页左下角选。</p>'
    if(SOLO)return `<div class="jobs one">${job('写文字','写设定、长相方向、提示词',rest.show,tiles('rest',names(rest),rest.now,'写文字用哪个 AI'))}${image}</div>`+foot
    const rough=rest.roughs.find(x=>x.key===rest.rough)?.name.split(' · ').pop()
-   return `<div class="jobs">${job('剧本和分镜','讨论剧本、转换分镜',talk.talk,tiles('talk',names(talk),talk.now,'剧本和分镜用哪个 AI'))}${job('其他文字','处理文字、调色、写提示词',rest.show,tiles('rest',names(rest),rest.now,'其他文字用哪个 AI'))}${job('预演分镜','画黑白草稿',rough,tiles('rough',rest.roughs.map(x=>[x.key,x.key==='codex'?'Codex':'Gemini']),rest.rough,'预演分镜用哪个画'))}${image}</div>`
-    +job('视频提示词','按哪个模型的写法来写，确认前还能改','',video?tiles('write',video.all.map(([m,n,good])=>[m,n,false,good]),video.now,'提示词按哪个模型写','three'):'<p class="setNote">视频页还在打开，稍等再看</p>','wide')+foot
+   return `<div class="jobs">${job('剧本和分镜','讨论剧本、转换分镜',talk.talk,tiles('talk',names(talk),talk.now,'剧本和分镜用哪个 AI'))}${image}</div>`
+    +job('视频提示词','按哪个模型的写法来写，确认前还能改','',video?tiles('write',video.all.map(([m,n,good])=>[m,n,false,good]),video.now,'提示词按哪个模型写','three'):'<p class="setNote">视频页还在打开，稍等再看</p>','wide')
+    +`<div class="jobs last">${job('其他文字','处理文字、调色、写提示词',rest.show,tiles('rest',names(rest),rest.now,'其他文字用哪个 AI'))}${job('预演分镜','画黑白草稿',rough,tiles('rough',rest.roughs.map(x=>[x.key,x.key==='codex'?'Codex':'Gemini']),rest.rough,'预演分镜用哪个画'))}</div>`+foot
   },
   deck:()=>!decks?'<div class="setWait"><div class="ring"></div>正在读取</div>'
    :h('能直接生成','连好一个就够，勾上的会出现在视频页')+'<div class="decks">'+decks.filter(d=>!d.soon).map(deckCard).join('')+'</div>'
@@ -53,14 +54,14 @@
    if(a.repo&&a.stars==null&&!starAsked){starAsked=true;ask('kit/stars').then(n=>{if(n!=null&&news?.app){news.app.stars=n;if(mode==='set'&&at==='new')paintSet()}}).catch(()=>{})}
    const n=todo()-(a.has||a.ready?1:0),box=(...l)=>'<div class="setGroup">'+l.join('')+'</div>'
    return newsCard(a)+box(line('自动检查新版本','每天一次，也可以点右下角「全局检测」',flip('autoCheck',a.autoCheck,'自动检查新版本')),line('自动下载新版本','点「重启更新」才会换',flip('autoDownload',a.autoDownload,'自动下载新版本')))
-    +box(line('AI 软件和账号','在「部署与预登录」里更新',busyCheck?state('正在检测'):!rows?state('正在读取'):n>0?state('有 '+n+' 项要处理','no')+btn('page:kit','查看'):state('正常','ok')),
+    +box(line('AI 软件和账号','在「部署与预登录」里更新',busyCheck?state('正在检测'):!rows?state('正在读取'):n>0?state('有 '+n+' 项要处理',newKit()?'new':'no')+btn('page:kit','查看'):state('正常','ok')),
      line('项目主页',a.home?esc(a.home):'发布到 GitHub 后显示在这里',a.home?btn('home','打开'):tone('暂时空着')))
   }
  }
  function kitCard(r){
   const run=notes[r.id]||r.busy,fail=fails[r.id],info=[r.version?esc(r.version):r.here?'':'约 '+r.size+' MB'].filter(Boolean).join('')
   const [say,acts]=run?[state(run),btn('stop:'+r.id,'停止')]:!r.here?[state('未安装'),(fail?btn('site:'+r.id,'官网'):'')+btn('install:'+r.id,fail?'重试':'安装')]
-   :[r.login===false?state('未登录','no'):!r.account?state('可以用了','ok'):r.login?state('已登录','ok'):state('没查到登录状态'),(r.latest?btn('update:'+r.id,'更新到 '+esc(r.latest)):'')+(fail?btn('site:'+r.id,'官网'):'')+(r.login===false||r.account&&!r.login?btn('login:'+r.id,'去登录'):r.id==='pins'?btn('logout:pins','退出'):'')]
+   :[r.login===false?state('未登录','no'):!r.account?state('可以用了','ok'):r.login?state('已登录','ok'):state('没查到登录状态'),(r.latest?btn('update:'+r.id,'更新到 '+esc(r.latest),' class="soft fresh"'):'')+(fail?btn('site:'+r.id,'官网'):'')+(r.login===false||r.account&&!r.login?btn('login:'+r.id,'去登录'):r.id==='pins'?btn('logout:pins','退出'):'')]
   return `<section class="setBox2 kit"><header>${mark(r.id,r.name)}<div><b>${esc(r.name)}</b><small>${esc(r.use)}</small></div><em>${LEVEL[r.need]}</em></header>${run?'<div class="setTrack"><i></i></div>':''}${fail?'<p>'+esc(fail)+'</p>':''}<footer>${say}${info?'<small>'+info+'</small>':''}<div class="acts">${acts}</div></footer></section>`
  }
  const pickBox=(act,on,name,off='')=>`<button class="setBox" role="checkbox" aria-label="${esc(name)}" aria-checked="${!!on}" data-set="${act}"${off}>${ico('check')}</button>`
@@ -103,7 +104,7 @@
  // 照系统「软件更新」的样子：图标、版本、大小在上，说明在中间，通栏大按钮在底下，小字放卡片外面
  const newsCard=a=>{
   const fresh=a.has||a.ready,v=fresh?a.ready||a.latest:a.version,t=a.checked?new Date(a.checked*1000).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'',pct=notes.app?.match(/(\d+)%/)?.[1]
-  const head=(b,...l)=>`<header><img src="/shell/zimu-logo.png" alt=""><div><strong>子牧AIGC工作台 ${esc(v)}</strong>${l.filter(Boolean).map((x,i)=>`<small${i||!b?'':' class="big"'}>${x}</small>`).join('')}</div>${starBtn(a)}</header>${starSay()}`
+  const head=(b,...l)=>`<header><img src="/shell/zimu-logo.png" alt=""><div><strong${fresh?' class="fresh"':''}>子牧AIGC工作台 ${esc(v)}</strong>${l.filter(Boolean).map((x,i)=>`<small${i||!b?'':' class="big"'}>${x}</small>`).join('')}</div>${starBtn(a)}</header>${starSay()}`
   if(!fresh)return `<div class="newsCard">${head(false,busyCheck?'正在检测新版本':esc(a.error)||(!a.repo?'还没有发布地址':a.checked?'已是最新版':'还没有检查过新版本'),t&&!busyCheck?'上次检测：'+t:'')}${a.own?(ownOpen?newsList(a.own,a.win):'')+`<button class="newsMore" data-set="own">${ownOpen?'收起':'这一版更新了什么'}</button>`:''}</div>`
   const go=notes.app?`<button class="ink newsGo" disabled style="--p:${pct||0}%">${esc(notes.app)}</button>`:a.ready?'<button class="ink newsGo" data-set="apply">重启更新</button>':'<button class="ink newsGo" data-set="download">下载新版</button>'
   return `<div class="newsCard">${head(true,a.size?(a.size/1048576).toFixed(1)+' MB':'',['从 '+esc(a.version)+' 更新',day(a.date)].filter(Boolean).join(' · '))}${newsList(a.notes,a.win)}<div class="newsActs">${go}<button class="newsLater" data-set="close">稍后</button></div></div><p class="newsFoot">更新时软件会自动关掉再打开。更新前会先备份项目，有任务在做时不会重启；万一新版打不开，会自动退回 ${esc(a.version)}。</p>`}
@@ -111,7 +112,7 @@
   if(mode!=='set')return;const mine=++turn,el=$('#setBody')
   for(const b of layer.querySelectorAll('[data-page]'))b.setAttribute('aria-selected',b.dataset.page===at)
   const c=$('#setCheck');c.disabled=busyCheck;c.textContent=busyCheck?'正在检测':'全局检测'
-  $('#setTitle').textContent=PAGES.find(p=>p[0]===at)[1]
+  dot();$('#setTitle').textContent=PAGES.find(p=>p[0]===at)[1]
   let html;try{html=await DRAW[at]()}catch(e){html='<div class="setWait">'+esc(e.message)+'</div>'}
   if(mine!==turn||mode!=='set'||!el.isConnected||el._html===html)return
   el._html=html;if(el.dataset.at===at){const t=document.createElement('div');t.innerHTML=html;blend(el,t)}else{el.dataset.at=at;el.innerHTML=html;el.scrollTop=0}
@@ -129,7 +130,12 @@
  }
  async function readRows(force){const [r,ark]=await Promise.all([ask('kit/rows',{force}),ask('kit/ark')]);rows=r;rows.ark=ark;return r}
  async function readNews(){news=await ask('kit/news');dot();return news}
- const dot=()=>{$('#gear').classList.toggle('new',!!(news?.app?.ready||news?.app?.has||news?.kits))}
+ const newApp=()=>!!(news?.app?.ready||news?.app?.has),newKit=()=>rows?rows.some(r=>r.latest):!!news?.kits
+ // 小蓝点＝有新版可以更新：齿轮、左边栏、卡片和按钮上是同一个意思
+ const dot=()=>{
+  $('#gear').classList.toggle('new',newApp()||newKit())
+  for(const [k,on] of [['new',newApp()],['kit',newKit()]]){const b=layer.querySelector(`[data-page=${k}]`);if(b){b.classList.toggle('fresh',on);on?b.title='有新版可以更新':b.removeAttribute('title')}}
+ }
 
  // ---- 打开、关闭 ----
  function show(m){
