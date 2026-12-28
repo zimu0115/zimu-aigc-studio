@@ -45,6 +45,10 @@ def frozen(name):
     src.write_bytes(b'x'); assert Path(e.get(jid)['request']['refs'][0]).read_bytes() == fake_png.data
 def timeout(name):
     e = engine(name); j = e.wait(e.submit('agy', dict(prompt='[[hang]]', timeout=3), 't')); assert j['state'] == '待核对' and sent(e, j) == 1, j['state']
+def cut(name):
+    e = engine(name, False); real = e.kill                                                                   # Windows 上强停时，会先记下一个“出错”的退出码，再真正停住
+    def kill(j): (e.step(j) / 'exit').write_text('1'); real(j)
+    e.kill = kill; e.start(); j = e.wait(e.submit('agy', dict(prompt='[[hang]]', timeout=3), 't')); assert j['state'] == '待核对' and sent(e, j) == 1, j['state']
 def lane(name):
     e = engine(name); ids = [e.submit('agy', dict(prompt=str(n)), str(n)) for n in range(4)]; top = 0
     while any(e.get(i)['state'] in tasks.LIVE for i in ids): top = max(top, sum(e.get(i)['state'] == '生成中' for i in ids)); time.sleep(.05)
@@ -72,7 +76,7 @@ def stuck(name):
     assert j['state'] == '完成' and j['result'] and sent(e, j) == 1 and time.time() - t < 15, (j['state'], time.time() - t); time.sleep(.5); assert not e.alive(j)
 CASES = {
     '图画好了但对方程序卡着不退出：直接收图，不白等': stuck,'写稿途中刷新页面不会画两遍': refresh, '连点二十下只发一次': double, '发出后退出重开能接上': restart, '没发就退出重开会补发一次': crash_before, '排队时取消不会发出': stop_queue, '刚发出就停不会偷偷发': stop_race,
- '进程死了但图已做好能收回': late, '断网后晚到的图能找回且不重发': found, '提交后改原参考图不影响': frozen, '超时停下并标待核对': timeout, '出图一次只跑一张': lane, '失败后可以重新来': again,
+ '进程死了但图已做好能收回': late, '断网后晚到的图能找回且不重发': found, '提交后改原参考图不影响': frozen, '超时停下并标待核对': timeout, '强停时留下的出错记号不当真': cut, '出图一次只跑一张': lane, '失败后可以重新来': again,
  '没空位自动再试到成功': simple('busy', '完成', 3), '一直没空位最多五次': simple('busy', '失败', 5, 'busy', extra='always'), '没登录不重试': simple('login', '失败', 1, 'login'), '额度用完不重试': simple('quota', '失败', 1, 'quota'),
  '被安全规则拦下不重试': simple('policy', '失败', 1, 'policy'), '断网不重发': simple('net', '待核对', 1, 'network'), '没给图说清楚': simple('silent', '失败', 1, 'no_result'), '残缺图不收': simple('broken', '失败', 1, 'no_result'),
  '小图不冒充成图': simple('small', '失败', 1, 'no_result'), '进程中途被杀标待核对': simple('die', '待核对', 1), '写稿断线自动补一次': simple('flaky', '完成', 2, ch='text'), '写稿一直失败只试两次': simple('net', '失败', 2, ch='text')}

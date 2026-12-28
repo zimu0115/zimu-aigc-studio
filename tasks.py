@@ -114,8 +114,8 @@ class Engine:
                 early = hasattr(ch, 'early') and ch.early(d) and ch.collect(j, d, '')            # 图已经完整写好：直接收下，不等对方的程序慢慢退出
                 if early: self.kill(j); j['result'] = early; return self.finish(j, '完成')
                 if now - j['begin'] <= j['request'].get('timeout', 900): return
-                self.kill(j)
-            ended = (d / 'exit').exists()
+                self.kill(j)                                        # 是我们停的，不看它留下的退出码：Windows 上会先记一个“出错”，其实说不清做没做成
+            else: ended = (d / 'exit').exists()
         out, err = self.logs(j)
         result = ch.collect(j, d, out)                              # 不管进程怎么结束，先找成果，再判断对错
         if result: j['result'] = result; return self.finish(j, '完成')

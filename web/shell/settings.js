@@ -39,7 +39,7 @@
    const a=news?.app;if(!a)return '<div class="setWait"><div class="ring"></div>正在读取</div>'
    if(a.repo&&a.stars==null&&!starAsked){starAsked=true;ask('kit/stars').then(n=>{if(n!=null&&news?.app){news.app.stars=n;if(mode==='set'&&at==='new')paintSet()}}).catch(()=>{})}
    const n=todo()-(a.has||a.ready?1:0),box=(...l)=>'<div class="setGroup">'+l.join('')+'</div>'
-   return newsCard(a)+box(line('自动检查新版本','每天查一次；想马上知道就点右下角「全局检测」',flip('autoCheck',a.autoCheck,'自动检查新版本')),line('自动下载新版本','下载好了提醒你，点「现在更新」才会换',flip('autoDownload',a.autoDownload,'自动下载新版本')))
+   return newsCard(a)+box(line('自动检查新版本','每天查一次；想马上知道就点右下角「全局检测」',flip('autoCheck',a.autoCheck,'自动检查新版本')),line('自动下载新版本','下载好了提醒你，点「重启更新」才会换',flip('autoDownload',a.autoDownload,'自动下载新版本')))
     +h('其他')+box(line('AI 软件和账号','AI 软件有新版，也在「部署与预登录」里点一下更新',busyCheck?tone('正在检测'):!rows?tone('正在读取'):n>0?tone('有 '+n+' 项要处理')+btn('page:kit','查看'):tone('正常','ok')),
      line('项目主页',a.home?esc(a.home):'发布到 GitHub 后显示在这里',a.home?btn('home','打开'):tone('暂时空着')))
   }
@@ -88,7 +88,7 @@
   const fresh=a.has||a.ready,v=fresh?a.ready||a.latest:a.version,t=a.checked?new Date(a.checked*1000).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'',pct=notes.app?.match(/(\d+)%/)?.[1]
   const head=(b,...l)=>`<header><img src="/shell/zimu-logo.png" alt=""><div><strong>子牧AIGC工作台 ${esc(v)}</strong>${l.filter(Boolean).map((x,i)=>`<small${i||!b?'':' class="big"'}>${x}</small>`).join('')}</div>${starBtn(a)}</header>${starSay()}`
   if(!fresh)return `<div class="newsCard">${head(false,busyCheck?'正在检测新版本':esc(a.error)||(!a.repo?'还没有发布地址':a.checked?'已是最新版':'还没有检查过新版本'),t&&!busyCheck?'上次检测：'+t:'')}${a.own?(ownOpen?newsList(a.own,a.win):'')+`<button class="newsMore" data-set="own">${ownOpen?'收起':'这一版更新了什么'}</button>`:''}</div>`
-  const go=notes.app?`<button class="ink newsGo" disabled style="--p:${pct||0}%">${esc(notes.app)}</button>`:a.ready?'<button class="ink newsGo" data-set="apply">现在更新</button>':'<button class="ink newsGo" data-set="download">下载新版</button>'
+  const go=notes.app?`<button class="ink newsGo" disabled style="--p:${pct||0}%">${esc(notes.app)}</button>`:a.ready?'<button class="ink newsGo" data-set="apply">重启更新</button>':'<button class="ink newsGo" data-set="download">下载新版</button>'
   return `<div class="newsCard">${head(true,a.size?(a.size/1048576).toFixed(1)+' MB':'',['从 '+esc(a.version)+' 更新',day(a.date)].filter(Boolean).join(' · '))}${newsList(a.notes,a.win)}<div class="newsActs">${go}<button class="newsLater" data-set="close">稍后</button></div></div><p class="newsFoot">更新时软件会自动关掉再打开。更新前会先备份项目，有任务在做时不会重启；万一新版打不开，会自动退回 ${esc(a.version)}。</p>`}
  async function paintSet(){
   if(mode!=='set')return;const mine=++turn,el=$('#setBody')
