@@ -59,6 +59,7 @@ jobs:
           exit $bad
       - name: 像人一样用一遍
         if: always()
+        timeout-minutes: 6
         run: |
           [Console]::OutputEncoding=[Text.Encoding]::UTF8; $env:APP_EXE='D:\装 在这里\工作台\子牧AIGC工作台.exe'; $env:ZIMU_HOME='D:\数据 中文\工作台'; $env:ZIMU_DEBUG_PORT='9333'
           node win/see.mjs 9333 shots plan-use.mjs; $bad=$LASTEXITCODE; Get-Content 'D:\数据 中文\工作台\日志.txt' -Encoding utf8 -Tail 40 -ErrorAction SilentlyContinue; exit $bad

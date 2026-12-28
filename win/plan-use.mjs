@@ -9,7 +9,7 @@ const keys = k => ps(front + `[Windows.Forms.SendKeys]::SendWait('${k}')`), type
 const screen = name => ps(`$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('${process.cwd().replaceAll('\\', '/')}/${out}/${name}.png')`)
 const count = n => +ps(`@(Get-Process '${n}' -ErrorAction SilentlyContinue).Count`)
 export default async ({ js, ok, sleep, bad }) => {
-  const at = () => js(`document.querySelector('#stages [aria-pressed=true]')?.textContent.trim()`), step = async (name, fn) => { try { await fn() } catch (e) { ok(name, false, String(e.message).slice(0, 500)) } }
+  const at = () => js(`document.querySelector('#stages [aria-pressed=true]')?.textContent.trim()`), step = async (name, fn) => { let clock; const late = new Promise((_, no) => clock = setTimeout(() => { try { screen('卡住 ' + name) } catch {} ; no(Error('30 秒没有完成')) }, 30000)); try { await Promise.race([fn(), late]); clearTimeout(clock) } catch (e) { clearTimeout(clock); ok(name, false, String(e.stderr || e.message).slice(0, 600)); try { ps(`[Windows.Forms.SendKeys]::SendWait('{ESC}')`) } catch {} } }
   await sleep(5000)
   await step('按键换页', async () => { await js(`document.body.focus()`); keys('^3'); await sleep(2500); const a = await at(); keys('^2'); await sleep(2500); const b = await at(); ok('Ctrl+3、Ctrl+2 换页', a === '调色' && b === '资产', a + ' ' + b) })
   await step('放大', async () => { const a = await js('devicePixelRatio'); keys('^{+}'); await sleep(900); const b = await js('devicePixelRatio'); keys('^0'); await sleep(900); ok('Ctrl+加号放大，Ctrl+0 还原', b > a && await js('devicePixelRatio') === a, `${a} ${b}`) })
