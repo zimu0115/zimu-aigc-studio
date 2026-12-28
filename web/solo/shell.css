@@ -1,0 +1,8 @@
+/* 独立的「子牧资产工作台」：顶栏中间是四类资产和调色，没有「下一步」。 */
+#stages{grid-template-columns:repeat(5,76px)}#stages>i{width:76px}#next{display:none}
+/* 真正居中：不受左边红绿灯按钮留的空影响 */
+#bar{grid-template-columns:1fr 1fr}#stages{position:absolute;left:50%;transform:translateX(-50%)}.project{max-width:calc(100% - 200px)}
+#projectPanel .row small{display:none}
+#taskPanel .seg{display:none}
+@media(max-width:1080px){#stages{grid-template-columns:repeat(5,60px)}#stages>i{width:60px}}
+@media(max-width:720px){#stages{grid-template-columns:repeat(5,48px)}#stages>i{width:48px}.project{max-width:calc(100% - 120px)}}

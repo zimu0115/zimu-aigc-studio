@@ -1,0 +1,252 @@
+"""把一件事交给谁做。每个渠道只回答三件事：怎么发、成果在哪、对方有没有明说失败。"""
+import base64, json, os, re, shutil, subprocess, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from core import DATA, ENV, IMAGES, PROGRAM, Trouble, good, read, tool, which, write
+
+CODEX = ['exec', '--ignore-user-config', '--skip-git-repo-check', '--sandbox', 'read-only', '-c', 'approval_policy="never"',
+         '-c', 'features.shell_tool=false', '--color', 'never', '--json']
+AGY_MODEL = os.environ.get('ZIMU_AGY_MODEL', 'gemini-4-carbon-low')
+AGY_WRITER = os.environ.get('ZIMU_AGY_WRITER', 'gemini-4-neon-medium')     # 写文字用的谷歌模型
+# 写提示词的 AI。画图另算：人物、场景、道具在资产页选；参考图调色和氛围跟着这里走，Claude 不会画图，就交给 Nano Banana。
+AIS = {'codex': ('Codex', 'codex-text', 'codex-image'), 'agy': ('Gemini', 'agy-text', 'agy'), 'claude': ('Claude', 'claude-text', 'agy')}
+HIDDEN = ('claude',)          # 先藏起来的：选择、账号、安装、引导里都不出现，选过它的自动回到默认。想放回来，把这里清空就行
+def shown(): return {k: v for k, v in AIS.items() if k not in HIDDEN}
+SETTING = DATA / '设置.json'
+# 三份选择各管各的：剧本这一步的文字和创意默认 Gemini（走反重力），预演分镜默认 Codex 画（最快最稳），其余默认 Codex
+PICKS = dict(dict.fromkeys(('talk', 'boards', 'story'), ('talkAi', 'agy')), rough=('roughAi', 'codex'))
+def who(step=''):
+    name, usual = PICKS.get(step, ('ai', 'codex')); k = (read(SETTING) or {}).get(name)
+    if k in shown(): return k
+    return 'agy' if usual == 'codex' and not have('codex') and have('agy') else usual      # 没装 Codex 的 Mac，默认的活自动改由 Gemini 做
+def have(k):
+    try: return bool(globals()[k]())
+    except Trouble: return False
+def choose(k, step=''):
+    if k not in shown(): raise Trouble('没有这个 AI。')
+    write(SETTING, dict(read(SETTING) or {}, **{PICKS.get(step, ('ai',))[0]: k}))
+def model(k=None):
+    """这个 AI 用哪个模型。空的就是推荐：Codex、Claude 用它们自己的默认，Gemini 用 AGY_WRITER。"""
+    return ((read(SETTING) or {}).get('models') or {}).get(k or who()) or ''
+LEVEL = dict(low='快', medium='标准', high='细致', xhigh='最细致')
+def spell(slug):
+    """把对方给的型号编号写成看得懂的全名：gemini-4-neon-medium → Gemini 4 Neon · 标准，claude-opus-5-5 → Claude Opus 5.5。"""
+    m = re.fullmatch(r'((?:gemini|claude)-[a-z0-9.-]+?)(?:-(low|medium|high|xhigh))?(?:-\d{8})?(?:\[\w+\])?', slug or '')
+    if not m: return ''
+    name = re.sub(r'(?<=\d)-(?=\d)', '.', m[1]).replace('-', ' ')
+    return ' '.join(w[:1].upper() + w[1:] for w in name.split()) + (' · ' + LEVEL[m[2]] if m[2] else '')
+def codex_rows():
+    home = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
+    rows = [m for m in (read(home / 'models_cache.json') or {}).get('models', []) if m.get('visibility') == 'list' and m.get('slug')]
+    return [(m['slug'], m.get('display_name') or m['slug']) for m in sorted(rows, key=lambda m: m.get('priority') or 999)]   # 排第一的就是 Codex 自己的默认
+CLAUDE = ('', 'fable', 'opus', 'sonnet', 'haiku')
+def claude_ids(ask=True):
+    """Claude 只让选 Opus 这样的统称，实际是哪一代由它决定。启动时它会先报出型号，读到就停，不用额度；Claude 更新后重新问一次。"""
+    if os.environ.get('ZIMU_FAKE') == '1': return {k: 'claude-%s-9-9' % (k or 'opus') for k in CLAUDE}
+    f = DATA / 'Claude型号.json'; old = read(f) or {}
+    try: path = Path(claude()).resolve(); key = '%s|%d' % (path, path.stat().st_mtime)
+    except (Trouble, OSError): return old.get('ids') or {}
+    if old.get('key') == key or not ask: return old.get('ids') or {}
+    def one(k):
+        p = stop = None
+        try:
+            p = subprocess.Popen([str(path), '-p', *(['--model', k] if k else []), '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--tools', '', '--safe-mode', '--strict-mcp-config', '--no-session-persistence'],
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=ENV)
+            stop = threading.Timer(15, p.kill); stop.start()
+            p.stdin.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': '好'}}, ensure_ascii=False) + '\n'); p.stdin.flush()
+            for line in p.stdout:
+                try: e = json.loads(line)
+                except ValueError: continue
+                if e.get('subtype') == 'init': return k, e.get('model') or ''
+        except OSError: pass
+        finally:
+            if stop: stop.cancel()
+            if p: p.kill(); p.wait()
+        return k, ''
+    with ThreadPoolExecutor(5) as pool: ids = {k: v for k, v in pool.map(one, CLAUDE) if v}
+    if len(ids) == len(CLAUDE): write(f, dict(key=key, ids=ids))
+    return ids or old.get('ids') or {}
+def model_name(k):
+    """界面上显示的名字，写到具体型号。选「推荐」时写它实际用的那个；对方没告诉我们的就只写 AI 的名字，不猜。"""
+    m = model(k); known = (read(SETTING) or {}).get('labels') or {}
+    if k == 'agy': return spell(m or AGY_WRITER) or known.get(m) or m
+    if k == 'claude': return spell(claude_ids(False).get(m, '')) or spell(m) or known.get(m) or (m and 'Claude ' + m.capitalize()) or 'Claude'
+    rows = codex_rows(); return dict(rows).get(m) or known.get(m) or m or (rows[0][1] if rows else 'Codex')
+IMAGE = {'agy': 'Nano Banana 3', 'codex-image': 'Image 2.6'}          # Nano Banana 的代数以谷歌命令行日志里报的 gemini-nano-banana-3 为准
+def maker(channel, request=None):
+    """这一次实际用的模型，记在任务上。"""
+    if channel == 'libtv': return ((request or {}).get('settings') or {}).get('model') or 'LibTV'
+    return IMAGE.get(channel) or next((model_name(k) for k, row in AIS.items() if row[1] == channel), channel)
+def choose_model(k, name, show=''):
+    if k not in AIS or name and not re.fullmatch(r'[\w.\[\]-]{1,80}', name): raise Trouble('没有这个模型。')
+    now = read(SETTING) or {}; write(SETTING, dict(now, models=dict(now.get('models') or {}, **{k: name}), labels=dict(now.get('labels') or {}, **({name: show} if show else {}))))
+LIST = {}
+def models(k):
+    """能选哪些模型，直接问对方，不写死；对方出新模型会自己多出来。"""
+    if k == 'claude':
+        ids = claude_ids(); full = {i: spell(ids.get(i, '')) for i in CLAUDE}
+        return [('', '推荐（%s）' % (full[''] or '跟随 Claude 默认'))] + [(i, full[i] or 'Claude ' + i.capitalize()) for i in CLAUDE if i]
+    if k == 'codex': rows = codex_rows(); return [('', '推荐（%s）' % (rows[0][1] if rows else '跟随 Codex 默认'))] + rows
+    if not LIST.get('agy'):
+        try: out = subprocess.run([agy(), 'models'], capture_output=True, text=True, timeout=25, env=ENV, stdin=subprocess.DEVNULL).stdout
+        except (OSError, subprocess.SubprocessError): out = ''
+        rows = [m.groups() for m in re.finditer(r'^([\w.-]+)\t(.+?) \((\w+)\)$', out, re.M) if m[3].lower() in LEVEL]
+        LIST['agy'] = [(i, spell(i) or '%s · %s' % (n, LEVEL[v.lower()])) for i, n, v in sorted(rows, key=lambda r: ([x[1] for x in rows].index(r[1]), list(LEVEL).index(r[2].lower())))]
+    return [('', '推荐（%s）' % (spell(AGY_WRITER) or AGY_WRITER))] + LIST['agy']
+def label(channel): return next((n for n, text, image in AIS.values() if channel == text), IMAGE.get(channel) or 'LibTV')
+
+def codex():
+    path = which('codex')
+    for p in ([path] if path else []) + ['/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex']:
+        if p and Path(p).exists(): return p
+    raise Trouble('这台 Mac 没有找到 Codex，请先安装并登录。')
+def claude():
+    path = which('claude')
+    if path: return path
+    inside = sorted((Path.home() / 'Library/Application Support/Claude/claude-code').glob('*/*/claude.app/Contents/MacOS/claude'), key=lambda p: p.stat().st_mtime)
+    if inside: return str(inside[-1])                                 # Claude App 自带的那一份
+    raise Trouble('这台 Mac 没有找到 Claude，请先安装 Claude App。')
+def agy():
+    path = which('agy')
+    if not path: raise Trouble('这台 Mac 没有找到 agy（谷歌命令行），请先安装并登录。')
+    return path
+
+def events(log):
+    for line in log.splitlines():
+        try: e = json.loads(line)
+        except ValueError: continue
+        if isinstance(e, dict): yield e
+
+def keep(files, d):
+    """把真正完整的图复制进任务文件夹，后面不再依赖对方的目录。"""
+    out = []
+    for f in sorted(files, key=lambda f: f.stat().st_mtime):
+        if f.suffix.lower() not in IMAGES or not good(f): continue
+        head = f.read_bytes()[:12]        # 扩展名可能和内容不符，按内容定
+        ext = '.png' if head[:4] == b'\x89PNG' else '.jpg' if head[:2] == b'\xff\xd8' else '.webp' if head[:4] == b'RIFF' else f.suffix.lower()
+        dst = d / ('成图%d%s' % (len(out) + 1, ext)); shutil.copyfile(f, dst); out.append(str(dst))
+    return out or None
+
+class CodexText:
+    lane, limit = 'text', 3
+    def command(self, j, d):
+        r = j['request']; (d / 'schema.json').write_text(json.dumps(r['schema'], ensure_ascii=False), 'utf-8')
+        refs = [a for f in r['refs'] for a in ('-i', f)]
+        return [codex(), *CODEX, *(['-m', model('codex')] if model('codex') else []), '--ephemeral', '--output-schema', str(d / 'schema.json'), '-o', str(d / 'answer.json'), *refs, '-'], r['prompt']
+    def collect(self, j, d, log):
+        try: data = json.loads((d / 'answer.json').read_text('utf-8'))
+        except (OSError, ValueError): return None
+        return data if isinstance(data, dict) else None
+    def said(self, j, d, log):
+        return '\n'.join(str(e.get('message') or (e.get('error') or {}).get('message') or '') for e in events(log) if e.get('type') in ('error', 'turn.failed'))
+
+def answer(value):
+    """交稿应该是一个 JSON 对象；有的会包一层代码框。"""
+    if isinstance(value, dict): return value
+    m = re.search(r'\{.*\}', str(value or ''), re.S)
+    try: data = json.loads(m[0]) if m else None
+    except ValueError: return None
+    return data if isinstance(data, dict) else None
+
+class AgyText:
+    """反重力（谷歌命令行）写文字。和出图一样，只用会员自带额度。"""
+    lane, limit = 'text', 2
+    def command(self, j, d):
+        r = j['request']; (d / 'schema.json').write_text(json.dumps(r['schema'], ensure_ascii=False), 'utf-8'); (d / 'agy.json').write_text('{"useG1Credits":false}')
+        look = '先逐张查看这些图片，再动笔：\n%s\n' % '\n'.join('图%d：%s' % (i, f) for i, f in enumerate(r['refs'], 1)) if r['refs'] else ''
+        text = '这是一次纯写作任务。除了查看下面列出的图片，不使用任何工具：不执行命令、不联网、不读写其他文件、不生成图片、不叫子代理。只交出指定格式的结构化数据。\n' + look + '\n' + r['prompt']
+        return [agy(), '-p', text, '--model', model('agy') or AGY_WRITER, '--output-format', 'stream-json', '--json-schema', str(d / 'schema.json'), '--print-timeout', '9m',
+                '--settings', str(d / 'agy.json'), '--disable-slash-commands', *(['--add-dir', str(Path(r['refs'][0]).parent)] if r['refs'] else [])], ''
+    def results(self, log): return [e['result'] for e in events(log) if e.get('event') == 'result' and isinstance(e.get('result'), dict)]
+    def collect(self, j, d, log):
+        for r in self.results(log):
+            data = answer(r.get('structured_output')) or answer(r.get('response'))
+            if data and all(k in data for k in j['request']['schema'].get('required', [])): return data
+    def said(self, j, d, log): return '\n'.join(str(r.get('error') or '') + str(r.get('response') or '')[:400] for r in self.results(log))
+
+class ClaudeText:
+    """Claude 命令行写文字。用本机登录的账号；工具、插件、个人设置全部关掉，只写字。"""
+    lane, limit = 'text', 2
+    KIND = {b'\x89PNG': 'image/png', b'\xff\xd8\xff': 'image/jpeg', b'RIFF': 'image/webp', b'GIF8': 'image/gif'}
+    def command(self, j, d):
+        r = j['request']; parts = []
+        for i, f in enumerate(r['refs'], 1):
+            data = Path(f).read_bytes(); kind = next((k for h, k in self.KIND.items() if data.startswith(h)), '')
+            if not kind or len(data) > 3_500_000: tool('thumb', f, d / ('图%d.jpg' % i), 1600); data = (d / ('图%d.jpg' % i)).read_bytes(); kind = 'image/jpeg'
+            parts += [dict(type='text', text='图%d：' % i), dict(type='image', source=dict(type='base64', media_type=kind, data=base64.b64encode(data).decode()))]
+        line = json.dumps(dict(type='user', message=dict(role='user', content=parts + [dict(type='text', text=r['prompt'])])), ensure_ascii=False)
+        return [claude(), '-p', *(['--model', model('claude')] if model('claude') else []), '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--json-schema', json.dumps(r['schema'], ensure_ascii=False),
+                '--tools', '', '--safe-mode', '--strict-mcp-config', '--no-session-persistence'], line + '\n'
+    def results(self, log): return [e for e in events(log) if e.get('type') == 'result']
+    def collect(self, j, d, log):
+        for r in self.results(log):
+            data = None if r.get('is_error') else answer(r.get('structured_output')) or answer(r.get('result'))
+            if data and all(k in data for k in j['request']['schema'].get('required', [])): return data
+    def said(self, j, d, log): return '\n'.join(str(r.get('result') or '')[:400] + ' '.join(map(str, r.get('errors') or [])) for r in self.results(log))
+
+class CodexImage(CodexText):
+    """图固定存在 generated_images/<对话编号>/，编号在日志第一行，断线后也找得到。"""
+    lane, limit = 'image', 1
+    def command(self, j, d):
+        r = j['request']; refs = [a for f in r['refs'] for a in ('-i', f)]
+        text = ('只调用一次内置生图工具，生成一张图。不执行命令，不联网，失败也不重试。随附图片按顺序是图1、图2……\n' + r.get('rules', '')
+                + ('\n画幅：%s' % r['ratio'] if r.get('ratio') and not r.get('keep') else '') + '\n提示词逐字使用，不改写、不补充：\n' + r['prompt'])
+        return [codex(), *CODEX, *refs, '-'], text
+    def collect(self, j, d, log):
+        tid = next((e.get('thread_id') for e in events(log) if e.get('type') == 'thread.started'), None)
+        folder = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex') / 'generated_images' / str(tid)
+        return keep(list(folder.iterdir()), d) if tid and folder.is_dir() else None
+    def said(self, j, d, log):
+        return super().said(j, d, log) + '\n'.join(str((e.get('item') or {}).get('text') or '') for e in events(log))
+
+class Agy:
+    """谷歌命令行里的 Nano Banana。用会员自带额度，每次都明确关掉额外积分。
+    图名带任务编号，所以就算进程断了、日志没写完，也能按图名找回来，绝不会认错图。"""
+    lane, limit, most = 'image', 2, 3
+    home = Path(os.environ.get('ZIMU_AGY_HOME') or Path.home() / '.gemini/antigravity-cli') / 'brain'
+    def name(self, d): return 'zimu_%s_%s' % (d.parent.name[:12], d.name)
+    def command(self, j, d):
+        r = j['request']; files, lead = list(r['refs']), ''
+        if len(files) > self.most:                                   # 对方一次最多收 3 张：前两张原样给，其余拼成一张带编号的图
+            keepers, rest = files[:self.most - 1], files[self.most - 1:]; board = d / 'board.jpg'; tool('board', self.most, board, *rest)
+            nums = range(self.most, len(files) + 1); files = keepers + [str(board)]
+            lead = '附件说明：第 1、2 张附件就是图1、图2。第 3 张附件是一张对照表，每格左上角标着 %s，依次就是下文的 %s。对照表只用来看参考，成图是一张完整的单幅画面，不能出现格子、编号或拼图。\n' % ('、'.join('#%d' % n for n in nums), '、'.join('图%d' % n for n in nums))
+        refs = ['%d. %s' % (i, f) for i, f in enumerate(files, 1)]
+        text = '\n'.join(['请用 image-generator 子代理生成一张图，只生成一次，然后结束。不要读写其他文件，不要执行命令，不要联网，失败也不要重试。下面的参数和提示词原样交给子代理：',
+                          'AspectRatio: ' + (r.get('ratio') or '1:1'), 'ImageName: ' + self.name(d)]
+                         + (['ImagePaths（按顺序，全部带上）：'] + refs if refs else ['不带参考图。'])
+                         + ['Prompt（逐字使用，不改写、不翻译、不增删）：', lead + (r['rules'] + '\n' if r.get('rules') else '') + r['prompt']])
+        (d / 'agy.json').write_text('{"useG1Credits":false}')
+        return [agy(), '-p', text, '--model', AGY_MODEL, '--output-format', 'stream-json', '--print-timeout', '8m', '--settings', str(d / 'agy.json')], ''
+    def collect(self, j, d, log): return keep(list(self.home.glob('*/' + self.name(d) + '*')), d)
+    def early(self, d): return any(f.suffix.lower() in IMAGES and time.time() - f.stat().st_mtime > 4 for f in self.home.glob('*/' + self.name(d) + '*'))      # 四秒没再变，就是写完了
+    def said(self, j, d, log):
+        rows = [e['result'] for e in events(log) if e.get('event') == 'result' and isinstance(e.get('result'), dict)]
+        return '\n'.join(str(r.get('error') or '') + str(r.get('response') or '') for r in rows)
+
+def libtv():
+    f = Path(ENV.get('ZIMU_LIBTV') or Path.home() / '.libtv/libtv')
+    if not f.is_file(): raise Trouble('还没有安装 LibTV 命令行。')
+    return str(f)
+class LibTV:
+    """LibTV 画布上的图片和声音。用 LibTV 积分，成果同时留在画布和本机。"""
+    lane, limit = 'image', 2
+    def command(self, j, d): return [sys.executable, '-B', str(PROGRAM / 'libtv_make.py'), str(d)], ''
+    def collect(self, j, d, log):
+        files = list((d / 'raw').glob('*')) if (d / 'raw').is_dir() else []
+        return keep(files, d) if j['request']['kind'] == 'image' else [str(f) for f in files if f.stat().st_size > 4000] or None
+    def fetch(self, j, d):
+        """只找回成果，不会重新生成。"""
+        if (d / 'node.json').exists() and not (d / 'raw').is_dir(): subprocess.run([*self.command(j, d)[0], '--fetch'], env=ENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=330)
+    def failed(self, d): return read(d / 'failed.json')
+    def said(self, j, d, log): return log
+
+class Fake:
+    """测试用的假出图方，只在测试环境里启用。"""
+    lane, limit = 'image', 1
+    def command(self, j, d): return [sys.executable, str(PROGRAM / 'tests/fake.py'), str(d), json.dumps(j['request'], ensure_ascii=False)], ''
+    def collect(self, j, d, log): return keep(list((d / 'raw').glob('*')), d) if (d / 'raw').is_dir() else None
+    def said(self, j, d, log): return log
+class FakeText(Fake):
+    lane, limit = 'text', 3
+    collect = CodexText.collect

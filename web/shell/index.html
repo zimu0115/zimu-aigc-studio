@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self' http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<title>子牧AIGC工作台</title><link rel="stylesheet" href="/shell/shell.css"><link rel="stylesheet" href="/shell/settings.css"><link rel="stylesheet" href="/shell/same.css"></head>
+<body>
+<header id="bar">
+ <button id="project" class="project" aria-haspopup="dialog" aria-expanded="false"><img src="/shell/zimu-logo.png" alt=""><span><b id="projectName">还没有项目</b><small id="projectHint">有了剧本会自动建立</small></span><svg viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></svg></button>
+ <nav id="stages" aria-label="制作环节"><i></i>
+  <button data-stage="script" aria-pressed="true"><em></em>剧本</button><button data-stage="asset" aria-pressed="false"><em></em>资产</button><button data-stage="color" aria-pressed="false"><em></em>调色</button><button data-stage="prompt" aria-pressed="false"><em></em>提示词</button><button data-stage="video" aria-pressed="false"><em></em>视频</button><button data-stage="film" aria-pressed="false"><em></em>剪辑</button>
+ </nav>
+ <div class="right">
+  <button id="tasks" class="tool" title="全部任务" aria-label="全部任务" aria-expanded="false" data-ico="tasks"><b id="taskCount" hidden></b></button>
+  <button id="gear" class="tool" title="全局设置" aria-label="全局设置" data-ico="gear"></button>
+  <button id="next" class="ink"></button>
+ </div>
+</header>
+<main id="views"></main>
+<div id="stagePreview" hidden></div>
+<div id="veil" hidden></div>
+<section id="projectPanel" class="pop" role="dialog" aria-label="项目" hidden></section>
+<section id="aiPanel" class="pop ai dock" role="dialog" aria-label="选模型" hidden></section>
+<section id="placePanel" class="pop ai dock" role="dialog" aria-label="存储位置" hidden></section>
+<aside id="taskPanel" class="drawer" role="dialog" aria-label="任务" hidden></aside>
+<div id="settings" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="/asset/icons.js"></script><script src="/shell/shell.js"></script><script src="/shell/settings.js"></script><script src="/shell/menu.js"></script><script src="/shell/keys.js"></script><script src="/shell/moves.js"></script>
+</body></html>

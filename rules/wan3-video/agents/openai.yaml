@@ -1,0 +1,4 @@
+interface:
+  display_name: "万相 Wan 3.0 视频提示词"
+  short_description: "按 万相 Wan 3.0 的格式写分镜、台词和声音，叙事方法沿用视频提示词撰写"
+  default_prompt: "请用 $wan3-video，把我的剧本或分镜写成可以直接复制的 万相 Wan 3.0 视频提示词。"

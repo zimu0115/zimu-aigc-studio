@@ -1,0 +1,4 @@
+{
+ "说明": "发布到 GitHub 后，把 repo 填成 用户名/仓库名，例如 zimu/aigc-studio。空着就不检查工作台的新版本。",
+ "repo": "zimu0115/zimu-aigc-studio"
+}

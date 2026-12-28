@@ -1,0 +1,93 @@
+/* 全局统一的外观：五个页面、外壳和预演都在最后读这一份，要改底色、圆角、按钮形状，只改这里。
+   1 小弹窗（左下角面板、菜单、下拉）一种底色；2 居中弹窗和任务栏一种底色；
+   3 选设置用白色滑块，一长串名字用列表打勾，选图片用蓝框；4 胶囊形只留给最上面那一排，其余按钮都是圆角。
+   :is(#z,…) 里的 #z 不存在，只用来提高优先级。 */
+:root{--pop:#fff;--pop-in:#f0f0f3;--pop-hover:#0000000f;--pop-text:#1d1d1f;--pop-dim:#6e6e73;--pop-shadow:0 0 0 .5px #00000026,0 14px 44px #0000002e;
+ --sheet:#fff;--sheet-shadow:0 0 0 .5px #0000001f,0 24px 80px #00000038;--pick-bg:#111113;--pick-ink:#fff;--foot-ic:#65656c;--foot-dim:#82828a}
+:root:is(.dark,.night,[data-theme=dark]){--pop:#2c2d34;--pop-in:#ffffff14;--pop-hover:#ffffff17;--pop-text:#fff;--pop-dim:#a5a5ab;--pop-shadow:0 0 0 1px #ffffff38,0 18px 50px #000000a0;
+ --sheet:#1f2024;--sheet-shadow:0 0 0 1px #ffffff24,0 24px 80px #000000a8;--pick-bg:#f5f5f7;--pick-ink:#111113;--foot-ic:#b1b1ba;--foot-dim:#92929b}
+
+/* 小弹窗 */
+:is(#z,.pop,#pop:not(:empty),.zmenu,.zPick,#shotPicker,#workbench-choice-list,#blockPalette,#textFormatBar,#writingOutline){background:var(--pop);color:var(--pop-text);border:0;border-radius:14px;box-shadow:var(--pop-shadow);-webkit-backdrop-filter:none;backdrop-filter:none}
+:is(#z,.zmenu) button:is(:hover,:focus),:is(#z,#pop) button:not(.solid):hover{background-color:var(--pop-hover)}
+/* 左下角的几个面板：标题、滑块、列表、说明，一个样子 */
+.dock{width:320px;max-width:calc(100vw - 24px)}:is(#z,.pop).dock,.dock .dockIn{padding:14px}
+.zHead{margin:0 2px 10px;font-size:14px;font-weight:650;letter-spacing:-.1px;line-height:1.4}
+.zLabel{display:block;margin:12px 2px 7px;font-size:12px;font-weight:500;line-height:1.4;color:var(--pop-dim)}
+.zNote{margin:10px 2px 0;font-size:12px;line-height:1.6;color:var(--pop-dim)}
+.zSeg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:3px;border-radius:11px;background:var(--pop-in)}.zSeg.many{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}.zSeg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(#z,.zSeg)>button{width:auto;min-width:0;height:32px;min-height:0;padding:0 4px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:none;box-shadow:none;font-size:13px;font-weight:400;color:var(--pop-dim);white-space:nowrap}
+:is(#z,.zSeg)>button:hover{color:var(--pop-text);background:none}:is(#z,.zSeg)>button[aria-checked=true]{color:var(--pick-ink);font-weight:600}
+.zShapes{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:3px;padding:3px;border-radius:11px;background:var(--pop-in)}
+:is(#z,.zShapes)>button{width:auto;min-width:0;height:86px;min-height:0;padding:0;border-radius:8px;display:grid;grid-template-rows:18px auto auto;justify-items:center;align-content:center;gap:3px;background:none;box-shadow:none;color:var(--pop-dim);line-height:1.3}
+.zShapes i{display:grid;place-items:center;height:18px;margin-bottom:4px;font-style:normal;letter-spacing:1px}.zShapes u{box-sizing:border-box;border:1.4px solid currentColor;border-radius:2.5px;text-decoration:none}.zShapes u.auto{width:16px;height:12px;border-style:dashed}.zShapes b{font-size:12.5px;font-weight:500;color:var(--pop-text)}.zShapes small{font-size:11px;color:inherit}
+:is(#z,.zShapes)>button:hover{background:var(--pop-hover)}:is(#z,.zShapes)>button[aria-checked=true]{background:none;color:var(--pick-ink)}.zShapes [aria-checked=true] b{color:inherit;font-weight:650}
+:is(#z,.zShapes:not(.all))>.rare,:is(#z,.zShapes.all)>.moreShapes{display:none}
+.zList{display:grid;gap:1px;margin-top:8px}
+:is(#z,.zList)>button{width:100%;min-width:0;height:34px;min-height:0;padding:0 10px;border-radius:9px;display:flex;align-items:center;justify-content:flex-start;gap:8px;background:none;box-shadow:none;text-align:left;font-size:13px;font-weight:400;color:var(--pop-text)}
+:is(#z,.zList)>button:hover{background:var(--pop-hover)}:is(#z,.zList)>button>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#z,.zList)>button>svg{width:16px;height:16px;flex:none;opacity:0;scale:.5;transition:opacity .16s,scale .26s cubic-bezier(.3,1.6,.5,1)}:is(#z,.zList)>button[aria-checked=true]{font-weight:600}:is(#z,.zList)>button[aria-checked=true]>svg{opacity:1;scale:1}
+.zList>.deckLogo,.zList .deckLogo{width:20px;height:20px;margin:0}.zList>.zLabel{margin:8px 10px 3px}.zList>.zLabel:first-child{margin-top:0}:is(#z,.zList)>.zMore{color:var(--pop-dim)}
+/* 下拉框点开的列表，剧本页的那一份也跟着这里 */
+.zPick{position:fixed;inset:auto;margin:0;padding:14px;width:max-content;max-width:min(340px,calc(100vw - 16px));overflow:auto;overscroll-behavior:contain;font:13px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;user-select:none;-webkit-user-select:none}.zPick .zList{margin-top:0}
+:is(#z,#workbench-choice-list).choice-list{padding:8px;border-radius:14px;background:var(--pop);color:var(--pop-text);box-shadow:var(--pop-shadow)}
+:is(#z,#workbench-choice-list) [role=option]{min-height:34px;padding:6px 34px 6px 10px;border-radius:9px;margin-bottom:1px}:is(#z,#workbench-choice-list) .is-current{background:var(--pop-hover)}
+
+/* 居中弹窗和右侧任务栏 */
+:is(#z,.modal,dialog,.drawer){background:var(--sheet);border:0;border-radius:20px;box-shadow:var(--sheet-shadow);-webkit-backdrop-filter:none;backdrop-filter:none}
+:is(#z,dialog)::backdrop,:is(#z,#overlay):not([hidden]):has(>.modal){background:#00000080;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+:is(#z,.modal,dialog)>:is(.row,.bar):first-child h2,:is(#z,dialog,.drawer)>h2{font-size:17px;font-weight:650;letter-spacing:-.2px;line-height:1.4}
+:is(#z,.modal,dialog)>:is(.row,.bar):first-child button:is(.icon,[data-close]){width:32px;height:32px;min-width:0;min-height:0;padding:0;border-radius:50%;background:var(--pop-in);box-shadow:none}
+:is(#z,.modal .bottomrow,dialog .bottomrow,dialog>footer,dialog .actions,.askFoot)>button:not(.icon,.autoSwitch){height:auto;min-height:36px;padding:6px 16px;border-radius:10px;font-size:13px}
+.dock .foot button{height:34px;border-radius:10px}.dock .foot{margin-top:14px}
+
+/* 图上的「已定稿」：白底黑字，各页一样 */
+:is(#z,.approvedTile .photo,.frame:not(.x)) .tag{background:#fff;color:#111113;font-weight:600;box-shadow:0 1px 4px #0003;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* 左下角的几个选项：每行一样高，最下面两行永远是「AI 模型」「项目文件夹」，切换页面时停在同一处。
+   剧本页没有左边栏，横着排在底栏里，高低和左边距也跟这里对齐。 */
+:is(#z,#library,#rail) .foot{flex:none;margin:0 12px;padding:8px 0 14px;border-top:1px solid var(--line)}
+:is(#z,#library .foot,#rail .foot) button:not(.icon){width:100%;height:32px;min-height:0;margin:0;padding:0 9px;gap:10px;justify-content:flex-start;font-size:12.5px;font-weight:400;line-height:1.4}
+:is(#z,#library .foot,#rail .foot) .placeRow{height:32px}:is(#z,#rail #where) .setRow{height:32px;min-height:0;padding:0 0 0 9px;font-size:12.5px}:is(#z,#library .foot,#rail .foot) .placeRow>button:first-child{flex:1;width:auto}:is(#z,#library .foot,#rail .foot) button.icon{width:30px;height:30px;min-height:0;padding:0;justify-content:center}
+:is(#z,#library .foot,#rail .foot) .ic{width:17px;height:17px}:is(#z,#library .foot,#rail .foot) button :is(b,.sub){font-size:12px;letter-spacing:0;font-weight:400;color:var(--muted)}
+@media(max-height:680px){:is(#z,#library .foot,#rail .foot) :is(button:not(.icon),.placeRow){height:28px}:is(#z,#library,#rail) .foot{padding:4px 0 16px}}
+:is(#z,#studioCenter) .caption{height:43px;padding-block:0;align-items:center;font-size:12.5px}
+:is(#z,#studioCenter .caption) .placeRow{margin-left:-11px}:is(#z,#studioCenter .caption) button:is(#brain,#folder,#placeSet){height:28px;min-height:0;gap:10px;font-size:12.5px}:is(#z,#studioCenter .caption) button b{font-size:12px}
+/* 会变长短的字给一个固定的位置，读出来或变数字时旁边的不会被推走 */
+:is(#z,#studioCenter .caption){gap:18px}:is(#z,#studioCenter .caption) #folder b{width:112px;max-width:none}
+:is(#z,.pickShelf .shelfbar) button[data-a^="filter:"]{min-width:66px;font-variant-numeric:tabular-nums}
+/* 资产清单的分类滑块和左边栏一个样 */
+:is(#z,.ovCategories,.ovTiers) i{border-radius:9px;box-shadow:none}:is(#z,.ovCategories) i{background:var(--pick-bg)}
+:is(#z,.ovCategories) .selected,:is(#z,.ovCategories) .selected :is(small,.ic){color:var(--pick-ink)}
+#studioCenter .caption #viewHint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#z,.modal) [data-adjust-mode]{border-radius:8px}:is(#z,.modal) [data-adjust-mode][aria-pressed=true]{background:var(--pick-bg);color:var(--pick-ink);font-weight:600;box-shadow:none}
+/* 左下角的图标都来自 web/asset/icons.js，大小、粗细、颜色也只在这里定 */
+:is(#z,#library .foot,#rail .foot,#studioCenter .caption) .ic{width:17px;height:17px;stroke-width:1.7;color:var(--foot-ic);opacity:1}
+:is(#z,#library .foot,#rail .foot,#studioCenter .caption) button{color:var(--pop-text)}:is(#z,#library .foot,#rail .foot,#studioCenter .caption) button:hover .ic{color:var(--pop-text)}
+:is(#z,#library .foot,#rail .foot) button :is(b,.sub),:is(#z,#studioCenter .caption) button b{color:var(--foot-dim);opacity:1;font-weight:400}:is(#z,#rail #where) .setRow>span{color:var(--pop-text)}
+
+/* 空状态：全工作台一种样子。图标来自 web/asset/icons.js 的 artIcon，写法是同一个 vacant()；大小、字号、颜色只在这里定。
+   不写是整页，small 是弹窗和面板里，tiny 是侧栏，wide 是占满网格一整行 */
+.mate{position:relative;flex:none;display:block;width:100%;aspect-ratio:4/3;pointer-events:none}
+.mate :is(img,.lean){position:absolute;inset:0;display:block;width:100%;height:100%}.mate .lean{transform-origin:50% 86%}.mate .dusk,:root:is(.dark,.night,[data-theme=dark]) .mate .day{display:none}:root:is(.dark,.night,[data-theme=dark]) .mate .dusk{display:block}
+.vArt{flex:none;display:block}
+:is(#z,.vacant):not([hidden]){box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:7px;padding:24px;text-align:center}
+:is(#z,.vacant)>.vArt{width:172px;margin:0 0 2px}
+:is(#z,.vacant)>:is(b,p){text-wrap:balance}
+:is(#z,.vacant)>b{max-width:100%;font-size:16px;font-weight:650;line-height:1.45;letter-spacing:-.2px;color:var(--pop-text);overflow-wrap:anywhere}
+:is(#z,.vacant)>p{max-width:400px;margin:0;font-size:13px;font-weight:400;line-height:1.7;color:var(--pop-dim);overflow-wrap:anywhere}
+:is(#z,.vacant)>.line{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:auto;margin:10px 0 0;padding:0;border:0}
+:is(#z,.vacant:not(.bigActs))>.line button{width:auto;height:36px;min-height:0;padding:0 18px;border-radius:10px;font-size:13px}
+.vacant.wide{grid-column:1/-1;padding-block:min(64px,8vh)}
+:is(#z,.vacant.small){height:auto;padding:26px 16px;gap:5px}:is(#z,.vacant.small)>.vArt{width:134px}:is(#z,.vacant.small)>b{font-size:14.5px}:is(#z,.vacant.small)>p{font-size:12.5px}
+:is(#z,.vacant.tiny){height:auto;padding:24px 10px;gap:4px}:is(#z,.vacant.tiny)>.vArt{width:98px;margin-bottom:1px}:is(#z,.vacant.tiny)>b{font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--pop-dim)}
+@media(max-height:690px){:is(#z,.vacant)>.vArt{width:124px}}
+
+/* 弹窗动效：怎么动写在 shell/moves.js，这里是底块、背景和影子的样子。系统开了「减弱动态效果」就都不动 */
+.zSeg>button,.zShapes>button,.drawer .seg>button,.setCard nav>button{position:relative;isolation:isolate;transition:color .2s}
+.zSeg>[aria-checked=true]::before,.zShapes>[aria-checked=true]::before,.drawer .seg>[aria-pressed=true]::before,.setCard nav>[aria-selected=true]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--pill,var(--pick-bg));pointer-events:none}
+.drawer .seg>[aria-pressed=true]{background:none;--pill:var(--ink)}.setCard nav>[aria-selected=true]{background:none;--pill:var(--pop-in)}
+:is(#z,.modal,.setCard,.pop,dialog[open],#pop:not(:empty)){animation:none}
+@keyframes zFade{from{opacity:0}}dialog::backdrop{animation:zFade .22s ease-out}[data-zkeep],[data-zkeep]::backdrop{animation:none!important}
+:is(.modal .bottomrow,dialog .bottomrow,dialog>footer,dialog .foot,dialog .actions,.setCard footer,.dock .foot)>button:not(:disabled):active{scale:.97}
+.zBye,.zBye *{animation:none!important;pointer-events:none!important}.zBye{z-index:9999}dialog.zBye{position:fixed;inset-block:0}.zShade{position:fixed;inset:0;z-index:9998;background:#00000080}

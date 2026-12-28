@@ -1,0 +1,5 @@
+来源：https://github.com/upscayl/upscayl（main 分支，2026-12-23 下载，文件与官方校验一致）
+模型：resources/models/high-fidelity-4x（高保真）
+程序：resources/mac/bin/upscayl-bin
+许可：AGPL-3.0，见 LICENSE。自己用没有限制；要把工作台发给别人，需要一起附上许可和来源。
+改动：打包时只留 M 芯片那一半（lipo -thin arm64），程序内容没改。

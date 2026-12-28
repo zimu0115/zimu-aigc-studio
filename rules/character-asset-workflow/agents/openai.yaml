@@ -1,0 +1,4 @@
+interface:
+  display_name: "人物资产工作流 · Nano Banana"
+  short_description: "制作人物定妆照、跨画风人物版本和换装四宫格"
+  default_prompt: "使用$character-asset-workflow，按已有剧本和参考继续做人物资产。列清单时按出场次数和剧情关键程度区分主次，主次人物一次完成02小传、03-A五官样貌和03-B独立文字穿搭，对照同剧造型避免撞衫。次要人物进入04时，先等我选择直接文生图或用EGO Lite在Pinterest宽搜并按小传、脸型和五官复筛最多5张参考图，再结合已设计的穿搭制作正面头肩照，次要人物默认止于头肩照定稿。用Gemini网页版Nano Banana出图，每次做四宫格前向我确认身高和头身比，由我验收。"

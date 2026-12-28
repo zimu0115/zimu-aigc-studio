@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN" class="night"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>预演</title><link rel="stylesheet" href="../script/res/示意图.css"><link rel="stylesheet" href="preview.css"><link rel="stylesheet" href="../shell/same.css"></head><body>
+<header><div><h1 id="title"></h1><p id="sub"></p></div><div id="busy" role="status" hidden><span></span><button id="hold" hidden></button></div><div class="acts">
+ <div class="seg" id="frame" role="group" aria-label="画面比例"></div>
+ <div class="seg" id="show" role="group" aria-label="画面上显示什么"><button data-show="subs" data-ico="subs" aria-pressed="true" aria-label="字幕" title="字幕"></button><button data-show="info" data-ico="tag" aria-pressed="true" aria-label="镜头信息" title="镜头信息"></button><button data-show="voice" data-ico="speak" aria-pressed="false" aria-label="朗读台词" title="朗读台词"></button></div>
+ <button class="soft" id="renew" hidden></button><button class="soft" id="draw"></button><button class="ink" id="film"></button><button class="tool" id="done" data-ico="close" aria-label="关闭" title="关闭（Esc）"></button></div></header>
+<main><section id="screen"><canvas id="view" width="1280" height="720"></canvas><button id="big" aria-label="播放"><svg viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z"/></svg></button>
+ <div id="empty" class="vacant" hidden><span class="vArt" data-art="board"></span><b>先把每一镜画成草稿</b><p id="emptyText"></p><div class="line"><button class="ink" id="drawFirst" data-ico="sketch">生成预演分镜</button></div></div></section>
+<aside id="side"><div class="kicker" id="no"></div><h2 id="name"></h2><p id="text"></p>
+ <div id="versions"></div><p class="warn" id="old" hidden>剧本改过了，画面还是旧的。</p>
+ <div class="tiles acts4"><button id="again" title="只重画这一镜"></button><button id="whole" data-ico="board" title="看 AI 画的整张分镜"><span>看整图</span></button><button id="cut" data-ico="scissors" title="从红线这里拆成两段"><span>拆开</span></button><button id="off"></button></div>
+ <div class="line"><h3>时长</h3><div class="step"><button class="tool" data-sec="-0.5" data-ico="minus" aria-label="少半秒" title="少半秒"></button><b id="sec"></b><button class="tool" data-sec="0.5" data-ico="plus" aria-label="多半秒" title="多半秒"></button></div></div>
+ <div class="line"><h3>放大</h3><div class="zoom"><input type="range" id="near" min="1" max="3" step="0.05" aria-label="放大"><b id="nearText"></b></div></div>
+ <h3>和上一段怎么接</h3><div class="tiles three" id="join"></div>
+ <h3>运镜</h3><div class="tiles" id="motion"></div><button class="ownMove" id="ownMove"><b>自定义运镜…</b><small></small></button><div id="moveMaker" hidden></div>
+ <h3>景别</h3><div class="tiles" id="size"></div>
+ <p class="hint">时长、运镜、景别会写回剧本，分镜轨道一起变。拆开、顺序、放大和衔接只影响这里的粗剪。</p></aside></main>
+<footer><button id="play" aria-label="播放或暂停" title="播放或暂停（空格）"><svg viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z"/></svg></button><div id="clock"></div><button class="tool" id="undo" data-ico="undo" aria-label="撤销" title="撤销（⌘Z）" disabled></button><div id="track"><div id="strip"></div></div></footer>
+<div id="toast" role="status" hidden></div>
+<dialog id="sheet"><button class="tool" id="sheetClose" data-ico="close" aria-label="关闭" title="关闭（Esc）"></button><div id="sheetPics"></div></dialog>
+<dialog id="ask" tabindex="-1"><h2>确认生成预演分镜</h2><button class="tool" data-end="" data-ico="close" aria-label="关闭" title="关闭（Esc）"></button><p id="askText"></p><h3>画面比例</h3><div id="askShape"></div><h3>用哪个画</h3><div id="askWay" class="zSeg" role="radiogroup" aria-label="用哪个画"></div><div class="askFoot"><button class="soft" data-end="">取消</button><button class="ink" data-end="ok" data-ico="sketch">开始画</button></div></dialog>
+<script src="../shell/bridge.js" data-desk="preview"></script><script src="../shell/keys.js"></script><script src="../shell/moves.js"></script><script src="../asset/icons.js"></script><script src="../script/res/自定义运镜.js"></script><script src="../script/res/示意图.js"></script><script src="preview.js"></script></body></html>

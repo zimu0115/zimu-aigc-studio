@@ -1,0 +1,4 @@
+interface:
+  display_name: "子牧 · 氛围与调色"
+  short_description: "根据底图、参考图与氛围选项，统一单张资产的光色、空气层次和材质"
+  default_prompt: "使用 $zimu-color-atmosphere 按本次选择对底图调色或加氛围，保持构图与资产身份。"

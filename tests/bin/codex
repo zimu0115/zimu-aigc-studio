@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+"""假 Codex：读视频写稿请求，按段交回合规的测试稿。"""
+import json, re, sys, time
+a = sys.argv; out = a[a.index('-o') + 1]; text = sys.stdin.read(); time.sleep(1)
+i = json.loads(re.search(r'<input>(.*)</input>', text, re.S)[1]); rows = []
+if 'units' in i:                                                       # 智能切分：故意漏一段、给一个越界的，看程序兜不兜得住
+    json.dump(dict(segments=[dict(first=1, last=2, reason='同一个动作'), dict(first=4, last=len(i['units']), reason='换场了'), dict(first=999, last=999, reason='越界')]), open(out, 'w'), ensure_ascii=False); sys.exit(0)
+images = {x['code'] for x in i['assets'] if x.get('kind', x.get('type')) == 'image'} or {x['code'] for x in i['assets']}
+for p in i['parts']:
+    codes = [r['code'] for r in p['refs'] if r['code'] in images][:2]
+    rows.append(dict(part=p['part'], title='第%s段' % p['number'], storyboard='近景缓推，声画同步。', shots='镜01', mode='reference' if codes else 'text', duration=5, prompt=''.join('{{%s}}中的人物' % c for c in codes) + '在雨夜推门走进老旧咖啡馆，发梢滴水，镜头缓慢推近。', slots=[dict(code=c, purpose='人物身份') for c in codes], missing=[]))
+json.dump(dict(segments=rows), open(out, 'w'), ensure_ascii=False)
