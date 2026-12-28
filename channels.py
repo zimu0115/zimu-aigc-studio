@@ -262,15 +262,17 @@ class ClaudeText:
     """Claude 命令行写文字。用本机登录的账号；工具、插件、个人设置全部关掉，只写字。"""
     lane, limit = 'text', 2
     KIND = {b'\x89PNG': 'image/png', b'\xff\xd8\xff': 'image/jpeg', b'RIFF': 'image/webp', b'GIF8': 'image/gif'}
-    def command(self, j, d):
-        r = j['request']; parts = []
+    def orders(self, r, d):
+        """口令和要写进去的那一行。CodeBuddy 也用这一份，所以这里不碰 Claude 的程序。"""
+        parts = []
         for i, f in enumerate(r['refs'], 1):
             data = Path(f).read_bytes(); kind = next((k for h, k in self.KIND.items() if data.startswith(h)), '')
             if not kind or len(data) > 3_500_000: tool('thumb', f, d / ('图%d.jpg' % i), 1600); data = (d / ('图%d.jpg' % i)).read_bytes(); kind = 'image/jpeg'
             parts += [dict(type='text', text='图%d：' % i), dict(type='image', source=dict(type='base64', media_type=kind, data=base64.b64encode(data).decode()))]
         line = json.dumps(dict(type='user', message=dict(role='user', content=parts + [dict(type='text', text=r['prompt'])])), ensure_ascii=False)
-        return [claude(), '-p', *(['--model', model('claude')] if model('claude') else []), '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--json-schema', json.dumps(r['schema'], ensure_ascii=False),
-                '--tools', '', '--safe-mode', '--strict-mcp-config', '--no-session-persistence'], line + '\n'
+        return ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--json-schema', json.dumps(r['schema'], ensure_ascii=False), '--tools', '', '--strict-mcp-config', '--no-session-persistence'], line + '\n'
+    def command(self, j, d):
+        args, line = self.orders(j['request'], d); return [claude(), '-p', *(['--model', model('claude')] if model('claude') else []), *args, '--safe-mode'], line
     def results(self, log): return [e for e in events(log) if e.get('type') == 'result']
     def collect(self, j, d, log):
         for r in self.results(log):
@@ -282,8 +284,7 @@ class BuddyText(ClaudeText):
     """腾讯 CodeBuddy 命令行，微信登录。里面有 DeepSeek，也能换混元、GLM、Kimi。口令和 Claude 命令行一样。"""
     def command(self, j, d):
         if signed(buddy()) is False: raise Trouble('CodeBuddy（DeepSeek）还没有登录，这次没有写。请在「部署与预登录」里登录，或在左下角换一个 AI 写。')      # 没登录时它会一直挂着不退出，所以先问
-        r = j['request']; args, line = ClaudeText.command(self, dict(request=dict(r, prompt=r['prompt'] + shape(r))), d)
-        return [buddy(), '-p', '--model', pick('buddy'), *args[args.index('--input-format'):args.index('--tools')], '--tools', '', '--strict-mcp-config', '--no-session-persistence'], line
+        r = j['request']; args, line = self.orders(dict(r, prompt=r['prompt'] + shape(r)), d); return [buddy(), '-p', '--model', pick('buddy'), *args], line
     def collect(self, j, d, log):
         for r in reversed(self.results(log)):
             data = None if r.get('is_error') else fit(r.get('structured_output'), j['request']['schema']) or fit(r.get('result'), j['request']['schema'])

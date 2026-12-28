@@ -15,6 +15,8 @@ JM = B / '即梦'; JM.mkdir(); JF = JM / '即梦.json'; put(B / 'online/工具/j
 os.environ.update(ZIMU_HOME=str(B / 'home'), ZIMU_ONLINE_HOME=str(B / 'online'), ZIMU_AI_STATE=str(STATE), ZIMU_TOOLS_FAKE='{}', PYTHONDONTWRITEBYTECODE='1', NO_PROXY='*')
 import channels, core, kit, system, tasks
 for k, p in PROG.items(): setattr(channels, k, lambda p=p: p)
+def gone(*a): raise core.Trouble('这台电脑没有装')
+channels.codex = channels.agy = channels.claude = gone      # 只装了国内的，别家一个都没有，也要能用
 def ok(name, good, more=''):
     global n; n += 1; print('通过' if good else '没过', name, '' if good else more, flush=True)
     if not good: os._exit(1)
