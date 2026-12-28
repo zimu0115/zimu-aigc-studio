@@ -157,12 +157,10 @@
 
 到 [Releases](https://github.com/zimu0115/zimu-aigc-studio/releases/latest) 下载，按自己的电脑选：
 
-| 你的电脑 | 完整的工作台（一般下载这个） | 只有资产和调色的独立版 |
-|---|---|---|
-| Windows 10 / 11 | `zimu-aigc-…-windows-x64.exe` | `zimu-asset-…-windows-x64.exe` |
-| M 系列芯片的 Mac | `zimu-aigc-…-mac-arm64.zip` | `zimu-asset-…-mac-arm64.zip` |
-
-两种可以同时装，互不影响。
+| 你的电脑 | 下载这个 |
+|---|---|
+| Windows 10 / 11 | `zimu-aigc-…-windows-x64.exe` |
+| M 系列芯片的 Mac | `zimu-aigc-…-mac-arm64.zip` |
 
 **Windows**
 
@@ -179,12 +177,6 @@
 软件每天检查一次新版本。有新版时会先列出改了什么、更新包多大，点「重启更新」才会换，换之前会先备份。
 
 Windows 版是新出的：在云端的 Windows 上从安装到剪辑完整走过，还没有在很多种家用电脑上试过。遇到问题请到 [Issues](https://github.com/zimu0115/zimu-aigc-studio/issues) 告诉我们。
-
-## 只想做人物和场景
-
-![子牧资产工作台](教程/图/独立资产.webp)
-
-「子牧资产工作台」是单独的一个软件，不需要剧本，专门做人物、场景、道具、音色和调色。粘贴一段人物小传，或点几个选项，AI 会先给几个长相方向让你挑。登录和完整版共用，项目分开存。
 
 ## 常见问题
 
@@ -253,7 +245,7 @@ Windows 版是新出的：在云端的 Windows 上从安装到剪辑完整走过
 python3 native/build.py 输出文件夹
 ```
 
-第一次会自动下载 Python 运行环境。末尾加上 `资产`，打出来的是独立的资产工作台。Windows 版在 Windows 上运行 `python win/build.py 输出文件夹`，或者用 `.github/workflows/build.yml` 在云端打包。发布新版本的步骤见 [发布说明.md](发布说明.md)。
+第一次会自动下载 Python 运行环境。Windows 版在 Windows 上运行 `python win/build.py 输出文件夹`，或者用 `.github/workflows/build.yml` 在云端打包。发布新版本的步骤见 [发布说明.md](发布说明.md)。
 
 ## 许可
 
