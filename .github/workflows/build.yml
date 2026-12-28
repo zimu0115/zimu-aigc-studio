@@ -150,3 +150,28 @@ jobs:
         run: |
           [Console]::OutputEncoding=[Text.Encoding]::UTF8; $env:PYTHONDONTWRITEBYTECODE='1'; Copy-Item 'D:\装 在这里\工作台\app\runtime' D:\py -Recurse
           & D:\py\python.exe win/renew.py 'D:\装 在这里\工作台'; exit $LASTEXITCODE
+  solo:
+    if: contains(inputs.what, 'solo')
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: .cache, key: "cache-1" }
+      - name: 打包资产独立版
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8
+          python -m pip install -q pillow
+          python win/build.py dist 资产
+      - uses: actions/upload-artifact@v4
+        with: { name: installer-asset, path: dist/*.exe, compression-level: 0 }
+      - name: 按默认位置安装再打开
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $e=(Get-ChildItem dist\zimu-asset-*.exe)[0].FullName; $p=Start-Process $e -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait; "exit $($p.ExitCode)"
+          $env:ZIMU_DEBUG_PORT='9334'; Start-Process "$env:LOCALAPPDATA\Programs\ZimuAssetStudio\子牧资产工作台.exe"
+          node win/see.mjs 9334 shots plan-solo.mjs; $bad=$LASTEXITCODE; Get-ChildItem "$env:LOCALAPPDATA" -Filter '子牧*' | Select Name; Get-Content "$env:LOCALAPPDATA\子牧资产工作台\日志.txt" -Encoding utf8 -Tail 30 -ErrorAction SilentlyContinue; exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-asset, path: shots }
