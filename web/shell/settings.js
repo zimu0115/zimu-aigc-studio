@@ -216,8 +216,8 @@
  let told=''
  async function look2(){
   const was=told,a=(await readNews()).app;if(a.done.time&&a.done.time*1000>Date.now()-180000&&!look2.done){look2.done=true;toast(a.done.ok?'已更新到 '+a.done.version:'没有更新：'+a.done.why)
-   if(a.done.ok&&a.own&&a.told!==a.version&&!mode){ownOpen=true;ask('kit/told',{version:a.version});openSet('new')}} // 刚更新完，还没看过这一版说明的，打开给他看一次
-  if(a.ready&&was!==a.ready){told=a.ready;if(!was&&!look2.open&&a.told!==a.ready&&!mode){ask('kit/told',{version:a.ready});openSet('new')}else toast('新版 '+a.ready+' 下载好了，点右上角的齿轮，在「更新」里看改了什么')}look2.open=true;if(mode==='set'&&at==='new')paintSet()
+   if(a.done.ok&&a.own&&news.guided&&a.told!==a.version&&!mode){ownOpen=true;ask('kit/told',{version:a.version});openSet('new')}} // 刚更新完，还没看过这一版说明的，打开给他看一次
+  if(a.ready&&was!==a.ready){told=a.ready;if(!was&&!look2.open&&news.guided&&a.told!==a.ready&&!mode){ask('kit/told',{version:a.ready});openSet('new')}else toast('新版 '+a.ready+' 下载好了，点右上角的齿轮，在「更新」里看改了什么')}look2.open=true;if(mode==='set'&&at==='new')paintSet()
  }
  window.zimuStart=async fresh=>{await look2().catch(()=>{});if(!news?.guided&&SOLO&&fresh){forced=true;openGuide().catch(fail);await new Promise(r=>passed=r);forced=false}else if(!news?.guided&&SOLO){const r=await readRows().catch(()=>null);if(r?.some(x=>x.need==='must'&&(!x.here||!x.login)))openGuide()}setInterval(()=>look2().catch(()=>{}),60000)}
 }
