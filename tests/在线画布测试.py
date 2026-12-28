@@ -98,7 +98,7 @@ try:
     post('online/connect', id='xiaoyunque'); time.sleep(.5); ok('已经连上的再点，不重复登录', (BASE / '登录次数').read_text().count('x') == 2)
     post('online/forget', id='xiaoyunque')
     ok('断开后，登录和小工具都清掉', not kit('xiaoyunque', lambda r: 1)['connected'] and not (BASE / '已登录').exists() and not list((BASE / 'login/工具').glob('*')))
-    (BASE / '网/a.tar.gz').write_bytes(b'bad'); post('online/connect', id='xiaoyunque'); r = kit('xiaoyunque', lambda r: r['error']); ok('下载的文件对不上校验码就丢掉，不运行', '不完整' in r['error'] and not list((BASE / 'login/工具').rglob('pippit*')), r)
+    (BASE / '网' / ('a.zip' if plat.WIN else 'a.tar.gz')).write_bytes(b'bad'); post('online/connect', id='xiaoyunque'); r = kit('xiaoyunque', lambda r: r['error']); ok('下载的文件对不上校验码就丢掉，不运行', '不完整' in r['error'] and not list((BASE / 'login/工具').rglob('pippit*')), r)
     if PART != '即梦':
         tell(mode='deny'); r = link(); ok('点了拒绝，有说明，没连上', not r['connected'] and '没有得到同意' in r['error'])
         tell(mode=''); r = link(); ok('网页点同意就连上，不用装软件', r['connected'])

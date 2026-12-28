@@ -229,6 +229,7 @@ def rtf(data):
         elif word in ('lquote', 'rquote'): out.append('‘' if word[0] == 'l' else '’')
         elif sym in ('\\', '{', '}'): out.append(sym)
         elif sym == '~': out.append(' ')
+        elif sym in ('\n', '\r'): out.append('\n')      # 反斜杠后面直接换行，也是换段
     flush(); rtf.eat = 0; return ''.join(out).encode('utf-16', 'surrogatepass').decode('utf-16', 'replace')
 def docx(path):
     import xml.etree.ElementTree as ET

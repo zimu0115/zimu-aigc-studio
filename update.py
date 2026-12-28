@@ -46,8 +46,8 @@ def download(note):
     while not LOCK.acquire(timeout=.4): note(NOW['note'] or '正在下载')      # 后台已经在下了：接着显示进度，等它下完
     try:
         if ready() == NOW['latest']: return state()
-        work = HOME / '下载'; shutil.rmtree(work, ignore_errors=True); work.mkdir(parents=True); pack = work / 'new.zip'; cmd = [system.CURL, '-fL', '-sS', '--connect-timeout', '20', '--retry', '3', '-o', str(pack), f['url']]
-        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(kit.ENV, **kit.proxy()))
+        work = HOME / '下载'; shutil.rmtree(work, ignore_errors=True); work.mkdir(parents=True); pack = work / 'new.zip'; cmd = [system.CURL, '-fL', '-sS', '--connect-timeout', '20', '--retry', '3', '-o', pack.name, f['url']]
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(kit.ENV, **kit.proxy()), cwd=str(work))
         while p.poll() is None:
             time.sleep(.4); got = pack.stat().st_size if pack.exists() else 0; NOW['note'] = '正在下载 %d%%' % min(99, got * 100 // f['size']) if f['size'] else '正在下载'; note(NOW['note'])
         if p.returncode: raise Trouble('新版没有下载完，过一会儿会再试。')

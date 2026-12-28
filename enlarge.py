@@ -21,13 +21,16 @@ def enlarge(src, out, scale, note=lambda t: None):
             p = subprocess.Popen([str(ENGINE), '-i', str(src), '-o', str(out), '-z', '4', '-s', str(scale), '-m', str(HOME / 'models'), '-n', MODEL, '-f', 'png'],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True, errors='replace')
             stop = threading.Timer(900, p.kill); stop.start()
+            said = []
             try:
                 for line in p.stderr:
+                    said = [*said[-30:], line]
                     m = re.match(r'\s*(\d+)[.,]\d+%', line)
                     if m: note('本机正在做高清超分 · %s%%' % m[1])
                 p.wait()
             finally: stop.cancel()
         except OSError: raise Trouble('放大程序没能启动，请重新安装工作台。')
+    if system.WIN and not out.is_file() and re.search(r'vulkan|vkCreate|invalid gpu|no gpu', ''.join(said), re.I): raise Trouble('这台电脑的显卡用不了高清放大（需要支持 Vulkan 的显卡，更新显卡驱动有时能解决）。原图没有变，可以照常用。')
     if p.returncode or not out.is_file() or not out.stat().st_size: raise Trouble('这张图没有放大成功，原图没有变。可以再试一次。')
     if out.stat().st_size <= LIMIT: return out
     small = out.with_suffix('.jpg')

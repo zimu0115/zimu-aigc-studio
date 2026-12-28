@@ -8,6 +8,8 @@ def start(solo, port):
     d = WORK / ('独立' if solo else '完整'); env = dict(os.environ, ZIMU_FAKE='1', ZIMU_HOME=str(d / 'data'), ZIMU_OUT=str(d / 'out'), ZIMU_RESULTS=str(d / '成果'), ZIMU_VIDEO_PORT=str(port + 50), PYTHONDONTWRITEBYTECODE='1', ZIMU_FAKE_DELAY='.6'); env.pop('ZIMU_SOLO', None)
     if solo: env['ZIMU_SOLO'] = '1'
     p = subprocess.Popen([sys.executable, '-B', str(ROOT / 'server.py'), '--port', str(port)], env=env, stdout=subprocess.PIPE, text=True); return p, json.loads(p.stdout.readline())['url'], d
+def raw(p):      # Windows 上发出去之前会换说法和字体，其余一字不差
+    sys.path.append(str(ROOT)); import system; return system.page((ROOT / 'web' / p).read_text('utf-8')).decode()
 def get(u): return urllib.request.urlopen(u, timeout=10).read().decode()
 def ask(base, path, body):
     r = urllib.request.Request(base + '/api/' + path, json.dumps(body).encode(), {'Content-Type': 'application/json', 'X-Zimu': '1'}); d = json.loads(urllib.request.urlopen(r, timeout=30).read())
@@ -28,16 +30,16 @@ code = "import json,core,results,update; print(json.dumps([str(core.DATA),str(co
 clean = {k: v for k, v in os.environ.items() if not k.startswith('ZIMU_')}
 two = [json.loads(subprocess.run([sys.executable, '-B', '-c', code], cwd=ROOT, env=dict(clean, PYTHONDONTWRITEBYTECODE='1', **more), capture_output=True, text=True, check=True).stdout) for more in ({}, dict(ZIMU_SOLO='1'))]
 ok('数据、原件、成果文件夹、编号都分开', all(a != b for a, b in zip(*two)))
-ok('完整版还在原来的位置', two[0][0].endswith('/子牧AIGC工作台') and two[0][2:5] == ['子牧AIGC成果', 'local.zimu.aigcstudio', '子牧AIGC工作台.app'])
+ok('完整版还在原来的位置', Path(two[0][0]).name == '子牧AIGC工作台' and two[0][2:5] == ['子牧AIGC成果', 'local.zimu.aigcstudio', '子牧AIGC工作台' + ('.exe' if os.name == 'nt' else '.app')])
 a, one, da = start(True, 18950); b, full, db = start(False, 18952)
 try:
     s, f = get(one + '/shell/index.html'), get(full + '/shell/index.html')
     ok('独立版换了名字和标志，带上自己的脚本', '子牧资产工作台' in s and 'AssetDesk.png' in s and '/solo/shell.js' in s and 'class="solo"' in s)
-    ok('完整版的页面和源码一字不差', all(get(full + '/' + p) == (ROOT / 'web' / p).read_text('utf-8') for p in ('shell/index.html', 'asset/index.html', 'shell/shell.js', 'asset/easy.js', 'asset/tiles.js')))
+    ok('完整版的页面和源码一字不差', all(get(full + '/' + p) == raw(p) for p in ('shell/index.html', 'asset/index.html', 'shell/shell.js', 'asset/easy.js', 'asset/tiles.js')))
     page = ''.join(get(one + '/asset/' + n + '.js') for n in ('list', 'tiles', 'looks', 'easy'))
     ok('独立版的按钮说明里不再提镜头和视频', not any(w in page for w in ("'关联镜头'", '视频环节', '视频会用', '用在哪几个镜头', '下一步去调色')))
     ok('独立版的脚本能正常取到', 'compose' in get(one + '/solo/asset.js') and 'zimuShell' in get(one + '/solo/shell.js'))
-    tone = get(one + '/color/app.js'); ok('独立版带上了调色页，说法里不提视频', 'class="solo"' in get(one + '/color/index.html') and '归到哪一类' in tone and not any(w in tone for w in ('视频会用', '视频才会用', '视频暂时不会')) and get(full + '/color/app.js') == (ROOT / 'web/color/app.js').read_text('utf-8'))
+    tone = get(one + '/color/app.js'); ok('独立版带上了调色页，说法里不提视频', 'class="solo"' in get(one + '/color/index.html') and '归到哪一类' in tone and not any(w in tone for w in ('视频会用', '视频才会用', '视频暂时不会')) and get(full + '/color/app.js') == raw('color/app.js'))
     pic = ROOT / 'web/color/films/00.jpg'; ask(one, 'color/save', dict(db=dict(projects=[], assets=[], images=[dict(id='拖进来的', name='a.jpg', path=str(pic), size=1, mtime=1, w=480, h=270)])))
     name = ask(one, 'shell/adoptImage', dict(id='拖进来的')); ok('调色页归过来的图，资产页自己留一份原样的', (Path(da) / 'data/素材' / name).read_bytes() == pic.read_bytes())
     ok('软件清单里没有剪辑工具', {r['id'] for r in ask(one, 'kit/rows', {})} == {'agy', 'codex', 'libtv', 'pins'} and any(r['id'] == 'remotion' for r in ask(full, 'kit/rows', {})))

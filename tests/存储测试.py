@@ -8,13 +8,13 @@ def sharpened():
     """高清超分：没确认前不进成果；确认后顶替原位置、名字带倍数，旧图用原名进「超分前原图」；换回去也跟着还原。"""
     import results; from core import DATA, write
     f = {k: paint('hd_%s.png' % k, 'testsrc2=s=%s' % z) for k, z in (('small', '64x36'), ('big', '128x72'))}; v = dict(id='v', image='small', label='暖调胶片', star=True); t = dict(id='t', image='big', label='高清 2 倍', trial='v')
-    p = dict(id='HD', name='超分', color='C'); at = lambda: {str(x.relative_to(d)): x.stat().st_size for x in sorted(d.rglob('*.png'))}
+    p = dict(id='HD', name='超分', color='C'); at = lambda: {x.relative_to(d).as_posix(): x.stat().st_size for x in sorted(d.rglob('*.png'))}
     def go(): write(DATA / '调色.json', dict(projects=[dict(id='C')], images=[dict(id=k, path=str(x)) for k, x in f.items()], assets=[dict(id='a', project='C', name='灯塔', versions=[v, t])])); return results.sync(p)
     small, big = (f[k].stat().st_size for k in ('small', 'big')); d = go() / '3 调色'; name = '定稿/灯塔_暖调胶片.png'
     assert at() == {name: small}, at()
     hd = '定稿/灯塔_暖调胶片 ×2.png'; v.update(image='big', before='small', hd=2); t['removed'] = True; go(); assert at() == {hd: big, '超分前原图/灯塔_暖调胶片.png': small}, at(); assert results.twin(p, f['big']) == d / hd and results.twin(p, f['small']) == d / '超分前原图/灯塔_暖调胶片.png'
     v.update(image='small'); v.pop('before'); v.pop('hd'); go(); assert at() == {name: small}, at(); (DATA / '调色.json').unlink()
-def rows(d): return sorted(str(f.relative_to(d)) for f in d.rglob('*') if f.is_file() and f.name != '.DS_Store')
+def rows(d): return sorted(f.relative_to(d).as_posix() for f in d.rglob('*') if f.is_file() and f.name != '.DS_Store')
 def cast(final, pid='A', files='ab', name='小夏'):
     from core import DATA, write
     db = json.loads((DATA / '资产.json').read_text()) if (DATA / '资产.json').is_file() else dict(projects=[]); db['projects'] = [x for x in db['projects'] if x['id'] != pid]
@@ -117,7 +117,7 @@ def nesting():
     def no(fn, word):
         try: fn(); raise AssertionError('应该拦住：' + word)
         except results.Trouble as e: assert word in str(e), (word, str(e))
-    at = results.nest(s, 'P', str(group)); assert rows(group / '甲') == a and not (home / '甲').exists() and get('P')['spot'] == '客户A/2026' and at['moved'] and not at['outside'] and not at['behind'], (at, get('P'))
+    at = results.nest(s, 'P', str(group)); assert rows(group / '甲') == a and not (home / '甲').exists() and get('P')['spot'].replace('\\', '/') == '客户A/2026' and at['moved'] and not at['outside'] and not at['behind'], (at, get('P'))
     mark = {f: f.stat().st_ino for f in group.rglob('*') if f.is_file()}; results.sync(get('P')); assert mark == {f: f.stat().st_ino for f in group.rglob('*') if f.is_file()}, '挪完又重新整理了一遍'
     for bad in (home / '乙', home / '乙/2 资产', group / '甲', DATA, T / '没有的'): no(lambda: results.nest(s, 'P', str(bad), True), '换一个' if bad.parent != home and bad.name != '2 资产' and bad.name != '甲' else '')
     assert results.clash(dict(id='N', name='客户A'), s.load()['items']) == '甲', '新项目不能占用装着别的项目的那一层'

@@ -489,7 +489,7 @@ class Handler(BaseHTTPRequestHandler):
                         b=io.BytesIO(); im.save(b,'WEBP',quality=80); cp.write_bytes(b.getvalue())
                 return self.send_bytes(cp.read_bytes(),'image/webp')
             except Exception: pass
-        if system.SPEAK and p.suffix in ('.html','.js','.css') and p.parent==PROGRAM/'web': return self.send_bytes(system.page(p),mimetypes.guess_type(p.name)[0])
+        if system.SPEAK and p.suffix in ('.html','.js','.css') and p.parent==PROGRAM/'web': return self.send_bytes(system.page(p.read_text('utf-8')),mimetypes.guess_type(p.name)[0])
         self.send_bytes(p.read_bytes(),mimetypes.guess_type(p.name)[0] or 'application/octet-stream',filename=p.name if download else None)
     def video_file(self, p, download=False):
         # Stream files and support seeking in WebKit without loading a whole MP4 into memory.

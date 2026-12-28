@@ -15,7 +15,7 @@ class Desk:
     def now(self): return json.loads(self.state.read_text()) if self.state.exists() else {}
     def up(self):
         env = dict(os.environ, ZIMU_VIDEO_DATA=str(self.home / 'data'), ZIMU_VIDEO_OUT=str(self.home / 'out'), ZIMU_DATA=str(self.home), ZIMU_FAKE_NOKEY='1', ZIMU_HOME=str(self.home), ZIMU_RESULTS=str(self.home / '成果'), ZIMU_OUT=str(self.home / '导出'),
-                   ZIMU_LIBTV=str(HERE / 'bin/libtv'), ZIMU_LIBTV_STATE=str(self.state), PYTHONDONTWRITEBYTECODE='1')
+                   ZIMU_LIBTV=plat.fake('libtv'), ZIMU_LIBTV_STATE=str(self.state), PYTHONDONTWRITEBYTECODE='1')
         if self.bare: env.pop('ZIMU_LIBTV'); env.pop('ZIMU_LIBTV_STATE')
         self.log = open(self.home / 'log', 'ab'); self.p = subprocess.Popen([sys.executable, str(HERE / 'fake_video.py'), '--port', str(self.port)], env=env, stdout=self.log, stderr=self.log, stdin=subprocess.DEVNULL)
         for _ in range(100):
@@ -121,7 +121,7 @@ def bound(d):
     fails(lambda: d.lib('ensure'), '另一个LibTV账号'); assert len(d.now()['canvas']) == 1
 def assets(d):
     """在画布里做声音和图片：只点一次生成；做坏、断网、被关掉都不会再扣一次。"""
-    os.environ.update(ZIMU_HOME=str(BASE / '任务'), ZIMU_LIBTV=str(HERE / 'bin/libtv'), ZIMU_LIBTV_STATE=str(d.state)); sys.path.insert(0, str(HERE.parent)); import asset, channels, tasks
+    os.environ.update(ZIMU_HOME=str(BASE / '任务'), ZIMU_LIBTV=plat.fake('libtv'), ZIMU_LIBTV_STATE=str(d.state)); sys.path.insert(0, str(HERE.parent)); import asset, channels, tasks
     e = tasks.Engine({'libtv': channels.LibTV()}, BASE / '任务中心'); e.start(); spot = d.lib('ensure', rows=9)['canvas']; count = lambda: len(d.now()['runs'])
     def send(t, kind='audio', refs=(), **k):
         cfg = {'model': 'Seed Audio 1.5', 'scene': 'Text-to-Speech'} if kind == 'audio' else asset.libtv_set({}, '3:4')

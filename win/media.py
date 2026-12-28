@@ -60,7 +60,7 @@ def heard(box, audio, whole):
 def cut(src, out, most):
     """压成 720p 的 MP4，只留开头几秒。"""
     with av.open(src) as box, av.open(out, 'w', format='mp4', options=dict(movflags='+faststart')) as new:
-        v = box.streams.video[0]; s = box.streams.audio[0] if box.streams.audio else None; zero = float((v.start_time or 0) * v.time_base); rate = v.average_rate or Fraction(30); rate = Fraction(60) if rate > 60 else rate
+        v = box.streams.video[0]; s = box.streams.audio[0] if box.streams.audio else None; zero = float((v.start_time or 0) * v.time_base); rate = v.guessed_rate or v.average_rate or Fraction(30); rate = Fraction(60) if rate > 60 else rate
         x = y = turn = None; count = 0
         for f in box.decode(*(t for t in (v, s) if t)):
             t = (f.time or 0) - zero
@@ -95,7 +95,7 @@ def main(src, mode='', out='', *more):
         if v:
             im = at(box, v, 0)
             if im is None: sys.exit(3)
-            w, h = im.size; got.update(fps=float(v.average_rate or 0), width=w, height=h)
+            w, h = im.size; got.update(fps=float(v.guessed_rate or v.average_rate or 0), width=w, height=h)
             if mode == '--thumbnail':
                 im = at(box, v, whole * .6) or im; im.thumbnail((680, 680), Image.LANCZOS); tool.save(im, out, 82)
             elif mode in ('--strip', '--sheet'):

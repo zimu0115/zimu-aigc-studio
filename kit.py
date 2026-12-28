@@ -125,7 +125,7 @@ def reason(text):
     if re.search(r'Access.{0,20} denied|Permission denied|not permitted|Read-only', text, re.I): return '没有写入权限，没有装好。可以点「官网」手动安装。'
     if re.search(r'checksum|sha256|sha512|digest', text, re.I) and re.search('mismatch|match|不一致|abort', text, re.I): return '下载的文件不完整，已经丢掉。请点「重试」。'
     return '没有装好。可以点「重试」，或点「官网」手动安装。'
-def fetch(k, url, to, note, minutes=60): shell(k, [system.CURL, '-fL', '--proto', '=https', '--proto-redir', '=https', '--connect-timeout', '20', '--retry', '2', '-sS', '-o', to, url], note, minutes); return Path(to)
+def fetch(k, url, to, note, minutes=60): shell(k, [system.CURL, '-fL', '--proto', '=https', '--proto-redir', '=https', '--connect-timeout', '20', '--retry', '2', '-sS', '-o', Path(to).name, url], note, minutes, cwd=Path(to).parent); return Path(to)
 def official(k, note):
     d = DATA / '临时' / uid(); d.mkdir(parents=True)
     try:

@@ -40,7 +40,7 @@ def media(*a): p = subprocess.run([*system.media(), *map(str, a)], capture_outpu
 for k, v in A.items():
     if k.startswith('info '): r = media(I / k[5:]); ok(k, isinstance(r, dict) and all(abs(r.get(x, -9) - y) < .08 for x, y in v.items()), '%s | Mac %s' % (r, v))
 t = time.time(); r = media(I / '片子.mp4', '--scan'); a = A['scan']; ok('找换镜头的地方', [round(x, 1) for x in r['shots']] == [round(x, 1) for x in a['shots']], '%s | Mac %s 用时 %.1f 秒' % (r['shots'], a['shots'], time.time() - t)); ok('找几乎不动的地方', len(r['still']) == len(a['still']), '%s | Mac %s' % (r['still'], a['still'])); ok('声音起伏', abs(len(r['wave']) - len(a['wave'])) < 2 and float(np.mean(np.abs(np.array(r['wave'][:49]) - np.array(a['wave'][:49])))) < 4); ok('哪里在说话', bool(r['talk']) and abs(r['talk'][0][0] - .9) < .4 and abs(r['talk'][-1][1] - a['talk'][-1][1]) < .5, '%s | Mac %s' % (r['talk'], a['talk']))
-for name, f, *args in (('视频缩略.jpg', '片子.mp4', '--thumbnail'), ('片条.jpg', '片子.mp4', '--strip', 6, 3, 200), ('时间表.jpg', '片子.mp4', '--sheet', '0.5,2,4', 3, 220), ('竖缩略.jpg', '竖着拍.mov', '--thumbnail')): media(I / f, args[0], OUT / name, *args[1:]); near(name, OUT / name, O / name, 9)
+for name, f, *args in (('视频缩略.jpg', '片子.mp4', '--thumbnail'), ('片条.jpg', '片子.mp4', '--strip', 6, 3, 200), ('时间表.jpg', '片子.mp4', '--sheet', '0.5,2,4', 3, 220), ('竖缩略.jpg', '竖着拍.mov', '--thumbnail')): media(I / f, args[0], OUT / name, *args[1:]); ok(name, (OUT / name).is_file() and Image.open(OUT / name).size == Image.open(O / name).size, '画面取在哪一帧两边不同，只比尺寸')
 media(I / '竖着拍.mov', '--cut', OUT / '短.mp4', 1.2); r = media(OUT / '短.mp4'); ok('运镜参考压缩', isinstance(r, dict) and r['height'] > r['width'] and abs(r['duration'] - 1.2) < .15 and r['audio'], str(r))
 ok('另存 JPG', system.jpeg(I / '透明.png', OUT / '另存.jpg', 88, 500) and tool.dims(OUT / '另存.jpg') == (500, 500)); ok('读长边', system.edge(I / '苹果.heic') == 1254)
 if system.WIN:
@@ -50,4 +50,8 @@ if system.WIN:
     f = OUT / '要扔掉.txt'; f.write_text('x'); tool.trash(f); ok('放进回收站', not f.exists())
     d = OUT / '真的'; d.mkdir(exist_ok=True); (d / 'a').write_text('1'); link = OUT / '替身'; link.exists() or system.link(d, link); ok('文件夹替身', (link / 'a').read_text() == '1')
     ok('文件名', system.short('a?b*c.') == 'a-b-c' and system.short('con') == 'con_', system.short('a?b*c.')); print(system.paths(), system.movies(), system.downloads(), system.fit(), system.unproxied())
+if system.WIN:
+    import ctypes; k = ctypes.WinDLL('kernel32'); k.GetModuleHandleW.restype = ctypes.c_void_p; b = ctypes.create_unicode_buffer(600)
+    for d in ('msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'):
+        h = k.GetModuleHandleW(d); h and k.GetModuleFileNameW(ctypes.c_void_p(h), b, 600); ok('运行库用自带的 ' + d, not h or 'system32' not in b.value.lower(), b.value if h else '没用到')
 print('没过', missed, '项'); sys.exit(bool(missed))

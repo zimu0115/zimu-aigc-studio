@@ -98,7 +98,7 @@ def label(channel): return next((n for n, text, image in AIS.values() if channel
 
 def codex():
     path = which('codex')
-    for p in ([path] if path else []) + sorted(map(str, (Path.home() / '.codex/packages/standalone/releases').glob('*/bin/codex.exe')), reverse=True) * system.WIN + ['/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex']:
+    for p in ([path] if path else []) + [str(p) for p in sorted((Path.home() / '.codex/packages/standalone/releases').glob('*/bin/codex.exe'), key=lambda p: -p.stat().st_mtime)] * system.WIN + ['/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex']:
         if p and Path(p).exists(): return p
     raise Trouble('这台 Mac 没有找到 Codex，请先安装并登录。')
 def claude():

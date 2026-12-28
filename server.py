@@ -350,7 +350,7 @@ def solo(f, path):
         if k == 'shell': s = s.replace('子牧AIGC工作台', BRAND).replace('/shell/zimu-logo.png', '/asset/AssetDesk.png')
     elif at.startswith(('asset/', 'shell/', 'color/')):
         for old, new in cached(PROGRAM / 'web/solo/说法.json').get(at, []): s = s.replace(old, new)
-    return system.speak(s).encode()
+    return system.page(s)
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
@@ -365,7 +365,7 @@ class Handler(BaseHTTPRequestHandler):
     def file(self, path, cache='no-store'):
         kind = mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
         web = system.SPEAK and path.suffix in ('.html', '.js', '.css') and 'markdown' not in path.parts and PROGRAM in path.parents
-        self.send(system.page(path) if web else path.read_bytes(), kind + ('; charset=utf-8' if kind.startswith('text/') or 'javascript' in kind else ''), cache=cache)
+        self.send(system.page(path.read_text('utf-8')) if web else path.read_bytes(), kind + ('; charset=utf-8' if kind.startswith('text/') or 'javascript' in kind else ''), cache=cache)
     def stream(self, path):
         """视频要能拖进度条：对方要哪一截就给哪一截。"""
         size = path.stat().st_size; m = re.fullmatch(r'bytes=(\d*)-(\d*)', self.headers.get('Range') or ''); a, z = 0, size - 1

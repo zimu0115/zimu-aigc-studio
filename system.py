@@ -193,9 +193,10 @@ WORDS = [(re.compile(a), b) for a, b in (('在访达中显示', '在文件夹中
     ('随 Mac 的深浅色', '随系统的深浅色'), ('这台 Mac 的系统太旧', '这台电脑的系统太旧'), ('这台 Mac', '这台电脑'), ('废纸篓', '回收站'),
     ('请到「系统设置 → 隐私与安全性 → 文件与文件夹」，给子牧AIGC工作台打开对应的开关，再选一次', '请换一个你自己能打开的位置，再选一次'), ('请到「系统设置 → 隐私与安全性 → 文件与文件夹」里，允许子牧AIGC工作台访问它所在的位置', '请确认你自己能打开它所在的文件夹'))]
 SPEAK = WIN or os.environ.get('ZIMU_SPEAK') == 'win'
-def page(path):
+def page(text):
     """网页文件：换说法、换成 Windows 的中文字体。剧本页的脚本带指纹，换过要重算，不然整页不运行。"""
-    text = speak(path.read_text('utf-8')).replace('"PingFang SC"', '"Segoe UI","Microsoft YaHei UI","Microsoft YaHei"')
+    if not SPEAK: return text.encode()
+    text = speak(text).replace('"PingFang SC"', '"Segoe UI","Microsoft YaHei UI","Microsoft YaHei"')
     if "'sha256-" in text:
         import base64, hashlib
         body = next(m[2] for m in re.finditer(r'<script([^>]*)>(.*?)</script>', text, re.S) if 'src=' not in m[1] and 'json' not in m[1])
