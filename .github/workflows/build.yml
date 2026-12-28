@@ -22,7 +22,13 @@ jobs:
           [Console]::OutputEncoding=[Text.Encoding]::UTF8
           $e=(Get-ChildItem dist\zimu-aigc-*.exe)[0].FullName; $p=Start-Process $e -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR="D:\装 在这里\工作台"','/LOG=setup.log' -PassThru -Wait; "exit $($p.ExitCode)"
           Get-ChildItem 'D:\装 在这里\工作台' | Select Name,Length | Format-Table -Auto; if($p.ExitCode){ Get-Content setup.log -Tail 40; exit 1 }
+      - name: 和 Mac 版逐项比
+        if: always()
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $p='D:\装 在这里\工作台\app'
+          & "$p\runtime\python.exe" win/compare.py $p 'D:\比 对'; exit $LASTEXITCODE
       - name: 试开
+        if: always()
         run: |
           [Console]::OutputEncoding=[Text.Encoding]::UTF8
           $env:ZIMU_HOME='D:\数据 中文\工作台'; $env:ZIMU_DEBUG_PORT='9333'; mkdir shots -Force | Out-Null

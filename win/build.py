@@ -7,12 +7,12 @@ NAME, ID, FILE = ('子牧资产工作台', 'ZimuAssetStudio', 'zimu-asset') if S
 VERSION = (ROOT / '版本.txt').read_text('utf-8').strip()
 GET = dict(
     python=('https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz', '8eeb270d51cc9cd544cb6c314719f170b251859b61016ec7915494d016ef5932'),
-    webview=('https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4443.33/microsoft.web.webview2.1.0.4443.33.nupkg', ''),
+    webview=('https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4443.33/microsoft.web.webview2.1.0.4443.33.nupkg', 'a570cb0767db31c525040c4f889aa32cedbd71ff92d5fc2e0e98b85f9530d44b'),
     upscayl=('https://github.com/upscayl/upscayl-ncnn/releases/download/20251207-174704/upscayl-bin-20251207-174704-windows.zip', '1f0f65c5d2ade866555e2ac467d35952c35a47080a4060fe56a1ab028f67258a'),
-    face=('https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx', ''),
-    voice=('https://raw.githubusercontent.com/snakers4/silero-vad/v6.2.1/src/silero_vad/data/silero_vad.onnx', ''),
+    face=('https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx', '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4'),
+    voice=('https://raw.githubusercontent.com/snakers4/silero-vad/v6.2.1/src/silero_vad/data/silero_vad.onnx', '1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3'),
     setup=('https://go.microsoft.com/fwlink/p/?LinkId=2124703', None),      # 微软的网页组件安装程序，内容会更新，改核对它的签名
-    chinese=('https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl', None))
+    chinese=('https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl', None))
 LIBS = ['av==19.1.0', 'numpy==2.5.5', 'onnxruntime==1.32.0', 'pillow==13.0.0', 'pillow-heif==1.9.0', 'pypdf==7.4.2']
 SPARE = ('include', 'libs', 'share', 'tcl', 'Scripts', 'DLLs/tcl*', 'DLLs/tk*', 'DLLs/_tkinter*', 'DLLs/_test*', 'Lib/test', 'Lib/idlelib', 'Lib/tkinter', 'Lib/turtle*', 'Lib/ensurepip', 'Lib/lib2to3', 'Lib/pydoc_data',
          'Lib/site-packages/pip*', 'Lib/site-packages/sympy*', 'Lib/site-packages/mpmath*', 'Lib/site-packages/isympy*', 'Lib/site-packages/numpy/**/tests', 'Lib/site-packages/numpy/_core/include', 'Lib/site-packages/numpy/_core/lib', 'Lib/site-packages/numpy/f2py',
