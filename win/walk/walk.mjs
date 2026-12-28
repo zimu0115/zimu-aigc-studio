@@ -12,7 +12,7 @@ const seen = async (part, sec = 60) => { const r = await ask(`wait ${sec} ${part
 
 if (WIN) {
   console.log(await ask('size 1920x1080'))
-  await ask('min GitHub'); await T('安装', async () => {
+  await ask('min GitHub'); await ask('close System Properties'); await T('安装', async () => {
     const f = fs.readdirSync('dist').find(n => n.startsWith('zimu-aigc-')), at = process.env.USERPROFILE + '\\Downloads\\' + f; fs.copyFileSync('dist/' + f, at)
     run('explorer.exe', '/select,' + at); await sleep(5); await P('下载好的安装包', '在「下载」文件夹里，双击它')
     fs.writeFileSync(at + ':Zone.Identifier', '[ZoneTransfer]\r\nZoneId=3\r\n'); run('explorer.exe', at); await sleep(12); await P('双击以后', '网上下载的文件，Windows 会先拦一下'); fs.writeFileSync(at + ':Zone.Identifier', '')
@@ -71,6 +71,6 @@ if (on('小屏')) await T('小屏幕', async () => { // 笔记本常见的 1920�
 if (WIN) {
   await T('成果文件夹', async () => { const r = await js(`return (await (await fetch('/api/results/where',{method:'POST',headers:{'Content-Type':'application/json','X-Zimu':'1'},body:'{}'}).catch(()=>null))?.json().catch(()=>null))`).catch(() => null); console.log('成果在', JSON.stringify(r)); const home = process.env.USERPROFILE; for (const d of ['Videos', 'Documents', 'Pictures', 'Desktop']) { const p = path.join(home, d, '子牧AIGC成果', '最后一把伞'); if (fs.existsSync(p)) { run('explorer.exe', p); await sleep(3); await P('成果文件夹'); await ask('close 最后一把伞'); break } } })
   await T('有任务时关窗', async () => { await go('资产'); await c('人物', 1); await c('重新生成', 1.2); await c('开始生成', .3); await ask('close ' + NAME); await sleep(1.5); await P('有任务时关窗口'); await ask('key escape'); await sleep(6) })
-  await T('卸载', async () => { await ask('close ' + NAME); await sleep(8); await P('关掉以后的桌面'); run(APP + '\\unins000.exe'); await seen('卸载', 20); await sleep(1); await P('卸载 确认'); await ask('key y'); await sleep(12); await P('卸载 完成'); await ask('key enter') })
+  await T('卸载', async () => { await ask('close ' + NAME); await sleep(8); await P('关掉以后的桌面'); run(APP + '\\unins000.exe'); await seen('卸载', 20); await sleep(1); await P('卸载 确认'); await ask('key y'); await sleep(2); await P('卸载 正在卸载'); for (let i = 0; i < 60 && fs.existsSync(APP); i++) await sleep(1); await sleep(3); await P('卸载 完成'); await ask('key enter') })
 }
 end()

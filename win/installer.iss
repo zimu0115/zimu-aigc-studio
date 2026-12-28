@@ -55,6 +55,11 @@ Filename: "{app}\{#Name}.exe"; Description: "打开{#Name}"; Flags: nowait posti
 Type: filesandordirs; Name: "{app}"
 
 [Code]
+{ 只有这一页要点，点了就开始装，所以按钮写「安装」 }
+procedure CurPageChanged(P: Integer);
+begin
+  if P = wpSelectDir then WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
+end;
 function Has(Root: Integer; Key: String): Boolean;
 var V: String;
 begin

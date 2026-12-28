@@ -134,6 +134,12 @@ def watch(parent, done):
             time.sleep(2)
             if os.getppid() != parent: return done()
 
+def held(done):
+    """Windows 外壳关掉输入，就是叫后台收尾退出。只能隔一会儿看一眼，不能一直读着等：读着的时候别处加载 numpy 会查这个输入，两边互相等，整个后台卡死。"""
+    h = W.HANDLE(msvcrt.get_osfhandle(sys.stdin.fileno())); K.PeekNamedPipe.argtypes = [W.HANDLE, ctypes.c_void_p, W.DWORD, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    while K.PeekNamedPipe(h, None, 0, None, None, None): time.sleep(.2)
+    done()
+
 # ---- 只有 Windows 用 ----
 def fit():
     """这台电脑合不合适。"""

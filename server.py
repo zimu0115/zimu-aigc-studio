@@ -466,7 +466,7 @@ def main():
     print(json.dumps(dict(url=VIDEO.origin)), flush=True)
     def end(*_): VIDEO.stop(); DESKS['film'].stop(); os._exit(0)
     signal.signal(signal.SIGTERM, end); signal.signal(signal.SIGINT, end)
-    if a.hold: threading.Thread(target=lambda: (sys.stdin.buffer.read(), end()), daemon=True).start()      # Windows 外壳关掉输入，就是叫它收尾退出
+    if a.hold: threading.Thread(target=system.held, args=(end,), daemon=True).start()
     if a.parent:                                                              # 外壳没了，后台跟着退；正在出图的独立进程不受影响
         threading.Thread(target=system.watch, args=(a.parent, end), daemon=True).start()
     threading.Thread(target=share, daemon=True).start()                       # 上次关掉后新做的 skill，开机时补上
