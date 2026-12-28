@@ -24,17 +24,24 @@ jobs:
           .\python\python.exe -m pip install --target lib --only-binary :all: numpy pillow pillow-heif av onnxruntime pypdf 2>&1 | Select -Last 3
           Get-ChildItem lib -Directory | % { '{0} {1:N1} MB' -f $_.Name, ((Get-ChildItem $_ -Recurse -File | Measure Length -Sum).Sum/1MB) }
           $env:PYTHONPATH='lib'; .\python\python.exe -c "import av,PIL.features as f,numpy,onnxruntime,pillow_heif;print(av.__version__,'x264','libx264' in av.codecs_available,'h264_mf','h264_mf' in av.codecs_available,'aac','aac' in av.codecs_available);print({k:f.check(k) for k in ('webp','avif','jpg')},numpy.__version__,onnxruntime.__version__,pillow_heif.__version__)"
+      - name: helper
+        run: |
+          @'
+          function Try-Run($exe){ $o=New-TemporaryFile; $e=New-TemporaryFile; try{ $p=Start-Process $exe -ArgumentList $args -PassThru -NoNewWindow -RedirectStandardOutput $o -RedirectStandardError $e; if(-not $p.WaitForExit(20000)){ taskkill /T /F /PID $p.Id | Out-Null; "TIMEOUT $exe $args" } else { "exit $($p.ExitCode) $exe $args" } }catch{ "FAIL $exe : $_" }; Get-Content $o,$e -Encoding utf8 | Select -First 25 }
+          '@ | Set-Content $env:RUNNER_TEMP\h.ps1 -Encoding utf8
       - name: tools
         run: |
+          . $env:RUNNER_TEMP\h.ps1
           mkdir t | Out-Null; cd t; $ProgressPreference='SilentlyContinue'
-          curl.exe -fsSL -o j.exe https://jimeng.jianying.com/canvas-cli/install/1_6_1_636510180/dreamina-canvas_windows_amd64.exe; (Get-FileHash j.exe).Hash.ToLower(); (Get-Item j.exe).Length; .\j.exe --version
-          curl.exe -fsSL -o x.zip https://github.com/Pippit-dev/cli/releases/download/v1.0.58/pippit-tool-cli-1.0.58-windows-amd64.zip; tar.exe -xf x.zip; Get-ChildItem -Recurse | Select FullName,Length | Format-Table -Auto; .\pippit-tool-cli.exe --version
-          curl.exe -fsSL -o l.ps1 https://liblibai-web-static.liblib.cloud/cli/1.2.2/install-libtv-cli.ps1; $env:LIBTV_CLI_VERSION='1.2.2'; $env:LIBTV_CLI_SKIP_PROFILE='1'; powershell -NoProfile -ExecutionPolicy Bypass -File l.ps1 2>&1 | Select -Last 8; Get-ChildItem $HOME\.libtv -Recurse | Select FullName,Length | Format-Table -Auto; & $HOME\.libtv\libtv.exe --version
+          curl.exe -fsSL -o j.exe https://jimeng.jianying.com/canvas-cli/install/1_6_1_636510180/dreamina-canvas_windows_amd64.exe; (Get-FileHash j.exe).Hash.ToLower(); (Get-Item j.exe).Length; Try-Run .\j.exe --version
+          curl.exe -fsSL -o x.zip https://github.com/Pippit-dev/cli/releases/download/v1.0.58/pippit-tool-cli-1.0.58-windows-amd64.zip; tar.exe -xf x.zip; Get-ChildItem -Recurse | Select FullName,Length | Format-Table -Auto; Try-Run (Get-ChildItem -Recurse -Filter pippit-tool-cli.exe)[0].FullName --version
+          curl.exe -fsSL -o l.ps1 https://liblibai-web-static.liblib.cloud/cli/1.2.2/install-libtv-cli.ps1; $env:LIBTV_CLI_VERSION='1.2.2'; $env:LIBTV_CLI_SKIP_PROFILE='1'; powershell -NoProfile -ExecutionPolicy Bypass -File l.ps1 2>&1 | Select -Last 8; Get-ChildItem $HOME\.libtv -Recurse | Select FullName,Length | Format-Table -Auto; Try-Run $HOME\.libtv\libtv.exe --version
       - name: agy
         run: |
+          . $env:RUNNER_TEMP\h.ps1
           curl.exe -fsSL -o a.ps1 https://antigravity.google/cli/install.ps1; Get-Content a.ps1; powershell -NoProfile -ExecutionPolicy Bypass -File a.ps1 2>&1 | Select -Last 8
           Get-ChildItem $HOME\.local,$env:LOCALAPPDATA -Recurse -Filter 'agy*' -ErrorAction SilentlyContinue | Select FullName,Length | Format-Table -Auto
-          $env:PATH="$HOME\.local\bin;$env:LOCALAPPDATA\agy\bin;$env:PATH"; agy --version; agy login --status
+          $env:PATH="$HOME\.local\bin;$env:LOCALAPPDATA\agy\bin;$env:PATH"; $a=(Get-Command agy).Source; $a; Try-Run $a --version; Try-Run $a login --status
       - name: codex
         run: |
           curl.exe -fsSL -o c.ps1 https://chatgpt.com/codex/install.ps1; $env:CODEX_NON_INTERACTIVE='1'; powershell -NoProfile -ExecutionPolicy Bypass -File c.ps1 2>&1 | Select -Last 10
@@ -42,4 +49,4 @@ jobs:
       - name: upscayl
         run: |
           mkdir u | Out-Null; cd u; curl.exe -fsSL -o u.zip https://github.com/upscayl/upscayl-ncnn/releases/download/20251207-174704/upscayl-bin-20251207-174704-windows.zip; (Get-FileHash u.zip).Hash.ToLower(); tar.exe -xf u.zip; Get-ChildItem -Recurse | Select FullName,Length | Format-Table -Auto
-          $e=(Get-ChildItem -Recurse -Filter upscayl-bin.exe)[0].FullName; & $e -h 2>&1 | Select -First 30; Test-Path C:\Windows\System32\vulkan-1.dll
+          . $env:RUNNER_TEMP\h.ps1; $e=(Get-ChildItem -Recurse -Filter upscayl-bin.exe)[0].FullName; Try-Run $e -h; Test-Path C:\Windows\System32\vulkan-1.dll
