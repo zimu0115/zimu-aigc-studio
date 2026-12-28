@@ -13,7 +13,7 @@ LIBTV = 'https://liblibai-web-static.liblib.cloud/cli/'; LIBTV_NEWS = 'https://a
 # need：must 必需，good 推荐，more 可选。script 是官方安装脚本，host 是检查网络时要连的地方
 KITS = dict(
     agy=dict(name='Gemini（agy）', use='写剧本、画图', need='must', size=300, account='谷歌账号', script='https://antigravity.google/cli/install.sh', site='https://antigravity.google/docs/cli/install'),
-    libtv=dict(name='LibTV', use='在线画布之一，视频、声音和图片都能做', need='more', size=60, account='LibTV 账号', script=LIBTV + 'latest/install-libtv-cli.sh', site='https://www.liblib.tv/'),
+    libtv=dict(name='LibTV', use='生成视频、声音和图片', need='more', size=60, account='LibTV 账号', script=LIBTV + 'latest/install-libtv-cli.sh', site='https://www.liblib.tv/'),
     codex=dict(name='Codex', use='画预演分镜、写提示词', need='good', size=360, account='ChatGPT 账号', script='https://chatgpt.com/codex/install.sh', site='https://developers.openai.com/codex/cli/'),
     pins=dict(name='Pinterest 找图', use='去 Pinterest 找参考图 · 工作台自带', need='more', size=0, account='Pinterest 账号', script='', site='https://www.pinterest.com/'),
     montage=dict(name='OpenMontage', use='剪辑用 · 教 AI 怎么剪片子的规范', need='more', size=90, account='', script='', site='https://github.com/OpenMontageInc/OpenMontage'),

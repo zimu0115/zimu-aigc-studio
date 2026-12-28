@@ -5,7 +5,7 @@
  window.tellShell=data=>{const k=Object.keys(data)[0],v=JSON.stringify(data);if(k==='count'){if(sent.count===v)return;sent.count=v}if(parent!==window)parent.postMessage({zimu:'video',...data},home||'*')}
  const ready=()=>tellShell({ready:true,key:state.project,title:state.project?projectName():''})
  async function open(key){if(!state.boot?.projects.some(p=>p.id===key&&p.available))await boot(true);if(state.project===key){await library(true);await openPlan();paint()}else await chooseProject(key);ready()}
- const HEAR={open,desk(v){desk=v;if(v==='video'&&tab!=='make')tab='make';close();pop();paint()},write(){if(desk==='prompt')autoWrite()},async flush(){persist();await localStorage.flush?.()},ark(){arkDialog()},decks,moveFits,moveSwitch,writeFor(v){if(v)aimSet(v);return {all:aims().map(([n,m])=>[m,n]),now:aimNow()[1]}},brain(v){$('brain').querySelector('b').textContent=v},place(v){$('folder').querySelector('b').textContent=v.name;$('folder').title=v.show?'打开 '+v.show:''},
+ const HEAR={open,desk(v){desk=v;if(v==='video'&&tab!=='make')tab='make';close();pop();paint()},write(){if(desk==='prompt')autoWrite()},async flush(){persist();await localStorage.flush?.()},ark(){arkDialog()},decks,moveFits,moveSwitch,writeFor(v){if(v)aimSet(v);return {all:aims().map(([n,m,good])=>[m,n,good]),now:aimNow()[1]}},brain(v){$('brain').querySelector('b').textContent=v},place(v){$('folder').querySelector('b').textContent=v.name;$('folder').title=v.show?'打开 '+v.show:''},
   theme(v){root.classList.toggle('dark',!!v);try{localStorage.setItem('zimu-workbench-theme',v?'dark':'light')}catch{}}}
  addEventListener('message',async e=>{
   if(e.source!==parent||home&&e.origin!==home||!e.data?.zimuShell)return

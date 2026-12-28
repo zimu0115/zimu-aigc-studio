@@ -353,6 +353,7 @@ def solo(f, path):
         if k == 'shell': s = s.replace('子牧AIGC工作台', BRAND).replace('/shell/zimu-logo.png', '/asset/AssetDesk.png')
     elif at.startswith(('asset/', 'shell/', 'color/')):
         for old, new in cached(PROGRAM / 'web/solo/说法.json').get(at, []): s = s.replace(old, new)
+    if at == 'shell/settings.js': s = s.replace('/shell/zimu-logo.png', '/asset/AssetDesk.png')
     return system.page(s)
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'

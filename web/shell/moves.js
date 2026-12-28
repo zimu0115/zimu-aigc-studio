@@ -50,10 +50,11 @@
  }
  function glide(n,f,at){const a=run(n.b,[{transform:`translate(${f.dx}px,${f.dy}px)`,width:f.w+'px',height:f.h+'px'},{transform:'none',width:n.w+'px',height:n.h+'px'}],{duration:320,easing:GLIDE,pseudoElement:'::before'});if(a&&at>0)a.currentTime=at}
  // 换了一项以后，跟着变的那几块内容轻轻进来；没变的不动
- const partsOf=e=>all('.zList,.zNote,.zShapes,#setBody,.askBody,.drawer .body',e).map(n=>[n.id||n.className,n.innerText])
+ const said=n=>n.dataset.at||n.innerText // 全局设置：换一页才动，同一页里点选不动
+ const partsOf=e=>all('.zList,.zNote,.zShapes,#setBody,.askBody,.drawer .body',e).map(n=>[n.id||n.className,said(n)])
  function refresh(e,old,way=0){
   const was=old.parts.slice();for(const n of all('.zList,.zNote,.zShapes,#setBody,.askBody,.drawer .body',e)){
-   const i=was.findIndex(([k])=>k===(n.id||n.className)),before=i<0?'':was.splice(i,1)[0][1];if(before===n.innerText||n.parentElement.closest('[data-zin]'))continue
+   const i=was.findIndex(([k])=>k===(n.id||n.className)),before=i<0?'':was.splice(i,1)[0][1];if(before===said(n)||n.parentElement.closest('[data-zin]'))continue
    n.dataset.zin='';setTimeout(()=>delete n.dataset.zin,0);run(n,[{opacity:0,transform:way?`translateX(${way*12}px)`:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:240})
   }
  }
