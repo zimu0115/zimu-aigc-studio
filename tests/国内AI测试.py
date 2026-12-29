@@ -81,7 +81,13 @@ class Site(http.server.BaseHTTPRequestHandler):
         d = PNG.read_bytes(); self.send_response(200); self.send_header('Content-Length', str(len(d))); self.end_headers(); self.wfile.write(d)
 def drawing():
     site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site); threading.Thread(target=site.serve_forever, daemon=True).start(); url = 'http://127.0.0.1:%d/a.png' % site.server_port
-    JF.write_text(json.dumps(dict(login=True, vip=False, boards=[], files={}, nodes={}, runs=[], tokens={}, price=4, mode='', slow=.5, creates=0, film=url)), 'utf-8'); jm = lambda: json.loads(JF.read_text('utf-8')); runs = lambda: len(jm()['runs'])
+    JF.write_text(json.dumps(dict(login=True, vip=False, boards=[], files={}, nodes={}, runs=[], tokens={}, price=4, mode='', slow=.5, creates=0, film=url)), 'utf-8'); runs = lambda: len(jm()['runs'])
+    def jm():      # 假即梦正写到一半时会读到空的，等一下再读
+        for n in range(100):
+            try: return json.loads(JF.read_text('utf-8'))
+            except (ValueError, PermissionError):
+                if n == 99: raise
+                time.sleep(.02)
     def turn_(**k): JF.write_text(json.dumps(dict(jm(), **k), ensure_ascii=False), 'utf-8')
     def send(t, refs=(), home='A', price=4, **k): return ENGINE.submit('jimeng', dict(dict(kind='image', prompt='照图1画{{她}}，图 2不存在。', refs=[str(r) for r in refs], name='林夏', tag=t, home=home, title='测试', account='7', price=price, timeout=60,
         settings=dict(name='Seedream 5.0 Flash', model='high_aes_general_v50_flash', resolution='2K', ratio='3:4')), **k), 'j' + t)
