@@ -49,6 +49,9 @@ def main():
         NSAppTransportSecurity=dict(NSAllowsLocalNetworking=True), NSDesktopFolderUsageDescription=ask, NSDocumentsFolderUsageDescription=ask, NSDownloadsFolderUsageDescription=NAME + '会把导出的图片和文件放在下载文件夹里。')))
     run('/usr/bin/xattr', '-cr', app)                          # 不把这台电脑的文件标记带到别的电脑
     run('/usr/bin/codesign', '--force', '--deep', '--sign', '-', app)
+    # 外壳再签一次，写明“认名字，不认这一次打包的指纹”。不写的话每更新一版，Mac 都当成新软件，桌面权限要重新问一遍
+    same = 'designated => identifier "%s"' % ID; run('/usr/bin/codesign', '--force', '--sign', '-', '--requirements', '=' + same, app)
+    if same not in subprocess.run(['/usr/bin/codesign', '-d', '-r-', app], capture_output=True, text=True).stdout: raise SystemExit('固定身份没有写进去，更新后会反复问权限。')
     target = out / app.name; new = out / ('.' + NAME + '.new.app')
     if new.exists(): shutil.rmtree(new)
     run('/usr/bin/ditto', app, new)
