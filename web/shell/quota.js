@@ -13,8 +13,8 @@
  const low=r=>{const t=tight(r);return t?pct(t.left)<LOW:sum(r)&&r.credits<1}
  // 一句话：放在选项下面的小字、读屏用
  const brief=(r,tiny)=>{if(!r)return '';const t=tight(r);return r.here===false?DECK.includes(r.id)&&r.id!=='libtv'?'未连接':'未安装':r.login===false?'未登录':t?(tiny?t.name:span(t.name))+'剩 '+pct(t.left)+'%':r.credits!=null?'剩 '+Math.floor(r.credits)+' 积分':r.note?'余额看官网':''}
- // ---- 圆环 ----
- const art=r=>{const t=tight(r),p=t?pct(t.left):0;return `<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="t" cx="10" cy="10" r="8"/>${p?`<circle class="a" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 10 10)"/>`:''}${sum(r)?'<circle class="d" cx="10" cy="10" r="3.2"/>':''}</svg>`}
+ // ---- 圆环 ---- 只有积分数的（即梦、可灵）没有百分比可画，统一画成整圈墨色，不留灰圈
+ const art=r=>{const t=tight(r),p=t?pct(t.left):0;return `<svg viewBox="0 0 20 20" aria-hidden="true"><circle class="t" cx="10" cy="10" r="8"/>${p?`<circle class="a" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 10 10)"/>`:''}${sum(r)?'<circle cx="10" cy="10" r="8"/><circle class="d" cx="10" cy="10" r="3.2"/>':''}</svg>`}
  const kind=r=>'qRing'+(low(r)?' low':'')+(tight(r)||sum(r)?'':' none')
  const say=r=>(r?.name||'')+' '+(brief(r)||'额度还没读到')
  // 左下角的小圆环。k 是哪一项工作（talk、rest、draw），或者直接是哪一家
