@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 sys.dont_write_bytecode = True
 from core import BRAND, DATA, DOWNLOADS, ENV, OUT, PROGRAM, SOLO, Trouble, place, read, reveal, safe, show, thumb, tool, uid, write
-import asset, channels, color, eagle, film, kit, picks, results, script, skills, studio, talk, tasks, update
+import asset, channels, color, eagle, film, kit, picks, quota, results, script, skills, studio, talk, tasks, update
 
 FAKE = os.environ.get('ZIMU_FAKE') == '1'
 if FAKE: ENV.setdefault('ZIMU_LIBTV', str(PROGRAM / ('tests/bin/libtv.exe' if system.WIN else 'tests/bin/libtv'))); ENV.setdefault('ZIMU_LIBTV_STATE', str(DATA / '视频/假LibTV.json'))   # 测试版绝不碰真的 LibTV，否则会花掉积分
@@ -153,6 +153,8 @@ DESKS['asset'].canvas = DESKS['studio'].canvas = canvas
 def jimeng(op, **more): VIDEO.start(VIDEO.origin); return VIDEO.ask('online/' + op, 180, id='jimeng', **more)
 DESKS['asset'].jimeng = jimeng
 ACCOUNT = dict(time=0, rows=[])
+def deck(op, k): VIDEO.start(VIDEO.origin); return VIDEO.ask('online/' + op, 60, **(dict(id=k) if k else {}))
+QUOTA = quota.Quota(deck, lambda: ENGINE.find(), lambda: cached(DATA / '视频/state.json').get('jobs', {}).values())
 
 def share():
     """换到别的 AI 时，把 Codex 里有、它没有的 skill 装过去。测试模式不碰真的文件夹。"""
@@ -287,6 +289,9 @@ def shell(op, b):
     if op == 'adoptImage': return DESKS['asset'].import_files([DESKS['color'].path(b['id'])], 'image')[0]['value']      # 调色页归过来的图，资产页自己留一份
     if op == 'cast': return cast(b.get('script'))
     if op == 'accounts': return accounts(b.get('force'))
+    if op == 'quota': return QUOTA.rows(bool(b.get('force')), str(b.get('only') or ''))      # 各家还剩多少额度
+    if op == 'quotaSite': return FAKE or system.launch(quota.SHOPS[b['id']][2])
+    if op == 'rankSite': return FAKE or system.launch('https://arena.ai/leaderboard')
     if op == 'picture': return picture(b)
     if op == 'ai':
         step = str(b.get('step') or '')            # talk 是剧本这一步的那一份
@@ -297,10 +302,10 @@ def shell(op, b):
         def here(k):
             try: return bool(getattr(channels, k)())
             except Trouble: return k == 'codex'
-        return dict(now=k, model=channels.model(k), draws=channels.maker(channels.drawer(k)), rough=channels.who('rough'), roughs=[dict(key='codex', name='Codex · ' + channels.IMAGE['codex-image']), dict(key='agy', name=channels.IMAGE['agy'])], show=channels.model_name(channels.who()), talk=channels.model_name(channels.who('talk')), skills=share(), all=[dict(key=k, name=v[0], via=channels.VIA[k], here=here(k)) for k, v in channels.shown().items()])
+        return dict(now=k, model=channels.model(k), draws=channels.maker(channels.drawer(k)), rough=channels.who('rough'), roughs=[dict(key='codex', name='Codex · ' + channels.IMAGE['codex-image']), dict(key='agy', name=channels.IMAGE['agy'])], show=channels.model_name(channels.who()), talk=channels.model_name(channels.who('talk')), skills=share(), rest=channels.who(), talker=channels.who('talk'), all=[dict(key=k, name=v[0], via=channels.VIA[k], here=here(k)) for k, v in channels.shown().items()])
     if op == 'models':                             # 模型清单要问对方，可能要两三秒，所以单独取
         k = channels.who(str(b.get('step') or '')); rows = channels.models(k); now = channels.model(k)
-        return dict(ai=k, now=now, show=channels.model_name(channels.who()), talk=channels.model_name(channels.who('talk')), all=[dict(key=i, name=n) for i, n in rows + ([(now, now)] if now not in dict(rows) else [])])
+        return dict(ai=k, now=now, show=channels.model_name(channels.who()), talk=channels.model_name(channels.who('talk')), rest=channels.who(), talker=channels.who('talk'), all=[dict(key=i, name=n) for i, n in rows + ([(now, now)] if now not in dict(rows) else [])])
     if op == 'jobFolder': return show(ENGINE.folder(ENGINE.get(b['id'])))
     if op == 'look': return ENGINE.look(b['id'])['state']
     if op == 'video': return VIDEO.start(b['origin'])

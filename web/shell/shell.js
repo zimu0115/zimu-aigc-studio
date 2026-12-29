@@ -35,7 +35,7 @@ async function load(name){
    for(let n=0;n<300;n++){await sleep(60);try{if(page(name)?.ready())break}catch{}}
    if(!page(name))throw Error(NAMES[name]+'工作台没有打开成功。')
   }
-  await theme(name);spread(brain?{show:brain,talk:talkBrain}:null);spreadPlace()
+  await theme(name);if(name!=='video'){zimuQuota.watch(views[name].contentDocument,views[name]);zimuRank.hear(views[name].contentDocument)}spread(brain?{show:brain,talk:talkBrain}:null);spreadPlace();zimuQuota.fill()
  })().catch(e=>{if(name!=='video'){views[name]?.remove();delete loads[name]}throw e})
 }
 function paint(){
@@ -70,6 +70,9 @@ addEventListener('message',e=>{
  const d=e.data
  if(d.done){const c=calls.get(d.id);calls.delete(d.id);if(c)d.error?c.reject(Error(d.error)):c.resolve(d.value)}
  if(d.ai)openAI(d.ai)
+ if('quota' in d)zimuQuota.far(d.quota)
+ if(d.rank)zimuRank.open(d.rank)
+ if('deck' in d)zimuQuota.use({deck:d.deck})
  if(d.folder)openFolder().catch(fail)
  if(d.place)openPlace(d.place)
  if(d.canvas)zimuSettings.open('deck').catch(fail)
@@ -157,7 +160,7 @@ async function preview(draw=false){
  scene=document.createElement('iframe');scene.title='预演';scene.src='/preview/index.html';box.append(scene)
 }
 window.zimuPreview={id:()=>now()?.id,script:()=>page('script'),close(){$('#stagePreview').hidden=true}}
-window.zimuShell={moveFits,pending(){},refresh,on:s=>stage===s,ai:openAI,settings:p=>zimuSettings.open(p),flip:()=>setLook(dark()===system.matches?system.matches?'light':'dark':'auto'),brain:()=>brain,folder:openFolder,place:openPlace,where:()=>where,go:n=>go(STAGES[n]).catch(fail),toast,draw:(o={})=>preview(o).catch(fail),
+window.zimuShell={moveFits,pending(){},refresh,on:s=>stage===s,ai:openAI,settings:p=>zimuSettings.open(p),flip:()=>setLook(dark()===system.matches?system.matches?'light':'dark':'auto'),brain:()=>short(brain),folder:openFolder,place:openPlace,where:()=>where,go:n=>go(STAGES[n]).catch(fail),toast,draw:(o={})=>preview(o).catch(fail),
  begin,script:id=>db.items.find(p=>p.id===id)?.script||null,async own(id,key){const p=db.items.find(p=>p.id===id);if(p&&!p.script){await bind(p,'script',key);paint()}},
  async flush(){try{await views.script.contentWindow.flushWorkbenchDraft()}catch{}try{await page('color')?.flush()}catch{}try{await page('film')?.flush()}catch{}if(video.ready)try{await Promise.race([post('flush'),new Promise(r=>setTimeout(r,2500))])}catch{}},
  full(on){root.classList.toggle('full',on)},color:()=>go('color').catch(fail),
@@ -186,7 +189,7 @@ function regions(){
 new ResizeObserver(regions).observe(document.body);new MutationObserver(regions).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class']})
 
 // ---- 面板 ----
-function closePanels(){for(const [panel,button] of [['#projectPanel','#project'],['#taskPanel','#tasks'],['#aiPanel'],['#placePanel']]){$(panel).hidden=true;if(button)$(button).setAttribute('aria-expanded','false')}$('#veil').hidden=true}
+function closePanels(){for(const [panel,button] of [['#projectPanel','#project'],['#taskPanel','#tasks'],['#aiPanel'],['#placePanel']]){$(panel).hidden=true;if(button)$(button).setAttribute('aria-expanded','false')}$('#veil').hidden=true;zimuQuota.hide()}
 function openPanel(panel,button){const was=!$(panel).hidden;closePanels();if(was)return false;$(panel).hidden=false;$('#veil').hidden=false;if(button)$(button).setAttribute('aria-expanded','true');return true}
 $('#veil').onclick=closePanels
 $('#project').onclick=()=>{
@@ -262,11 +265,13 @@ let brain='',talkBrain='',aiStep=''
 const aiTitle=()=>{if(aiStep)try{return views.script.contentDocument.getElementById('brainName').textContent}catch{return '转换分镜'};return {asset:'文字处理',color:'智能调色',film:'剪辑模型'}[stage]||'撰写模型'}
 const talking=()=>seat(stage)==='script'?'talk':'' // 剧本这一步的四个标签单独选 AI
 function paintBrain(){try{for(const el of views.script.contentDocument.querySelectorAll('[data-brain]'))el.textContent=el.title=talkBrain}catch{}}
+const short=s=>String(s).split(' · ')[0] // 左边栏窄，只写型号，几档的写在提示里
 async function spread(r){
  if(!r)try{r=await ask('shell/ai')}catch{return}
  brain=r.show;talkBrain=r.talk;paintBrain()
- for(const s of ['asset','color','film'])try{for(const el of views[s].contentDocument.querySelectorAll('[data-brain]'))el.textContent=el.title=brain}catch{}
- if(video.ready)post('brain',brain).catch(()=>{})
+ for(const s of ['asset','color','film'])try{for(const el of views[s].contentDocument.querySelectorAll('[data-brain]')){el.textContent=short(brain);el.title=brain}}catch{}
+ if(video.ready)post('brain',short(brain)).catch(()=>{})
+ if(r.rest)zimuQuota.use({talk:r.talker,rest:r.rest,...r.rough?{rough:r.rough}:{}})
 }
 // 左下角的「项目文件夹」：只管正开着的这个项目。点一下打开这一步的文件夹，旁边的按钮改位置。
 // 「成果文件夹」是装着全部项目的总文件夹，只在设置里显示和更改
@@ -354,7 +359,7 @@ async function drawAI(pick){
  const el=$('#aiPanel');if(el.hidden)return
  try{
   const r=await ask('shell/ai',{step:aiStep,...pick?{pick}:{}});spread(r);if(pick)toast('已换成 '+(aiStep?r.talk:r.show)+'，正在写的不受影响'+(r.skills?.added.length?'。顺便装上了 '+r.skills.added.length+' 个 skill':''))
-  el.innerHTML='<h2 class="zHead">'+aiTitle()+'</h2><div class="zSeg'+(r.all.filter(x=>x.here).length>4?' many three':'')+'" role="radiogroup" aria-label="用哪个 AI">'+r.all.filter(x=>x.here||x.key===r.now).map(x=>'<button role="radio" data-ai="'+x.key+'" aria-checked="'+(x.key===r.now)+'">'+esc(x.name)+'</button>').join('')+'</div>'+(r.all.every(x=>x.here)?'':'<button class="aiMore" data-more>连接更多 AI'+ico('right')+'</button>')+'<div class="aiLogin"></div><div class="models zList" role="radiogroup" aria-label="用哪个模型"><div class="none">正在读取模型</div></div>'+(aiStep?'<h3 class="zLabel">画预演分镜</h3><div class="zSeg" role="radiogroup" aria-label="预演分镜用哪个画">'+r.roughs.map(x=>'<button role="radio" data-rough="'+x.key+'" aria-checked="'+(x.key===r.rough)+'">'+esc(x.name)+'</button>').join('')+'</div>':'')+'<p class="zNote">'+(aiStep?'「剧本讨论」和「转换分镜」共用这一个选择，后面几步在各自的左下角另选。':'「文字处理」「智能调色」「撰写模型」共用这一个选择，改一处，三处都变。「剧本」那一步单独选。参考图调色和氛围用 '+esc(r.draws)+' 画。')+'人物、场景、道具的图用哪个模型，在资产页左下角的「生图模型」里选。</p>'+(r.skills?.bad.length?'<p class="sub">有 '+r.skills.bad.length+' 个 skill 没装过去：'+esc(r.skills.bad.join('、'))+'</p>':'')
+  el.innerHTML='<h2 class="zHead">'+aiTitle()+zimuRank.button(aiStep||'rest')+'</h2><div class="zSeg'+(r.all.filter(x=>x.here).length>4?' many three':'')+'" role="radiogroup" aria-label="用哪个 AI">'+r.all.filter(x=>x.here||x.key===r.now).map(x=>'<button role="radio" data-ai="'+x.key+'" aria-checked="'+(x.key===r.now)+'">'+esc(x.name)+'</button>').join('')+'</div>'+(r.all.every(x=>x.here)?'':'<button class="aiMore" data-more>连接更多 AI'+ico('right')+'</button>')+'<div class="aiLogin"></div><div class="aiQuota" data-k="'+r.now+'">'+zimuQuota.line(r.now)+'</div><div class="models zList" role="radiogroup" aria-label="用哪个模型"><div class="none">正在读取模型</div></div>'+(aiStep?'<h3 class="zLabel">画预演分镜</h3><div class="zSeg" role="radiogroup" aria-label="预演分镜用哪个画">'+r.roughs.map(x=>'<button role="radio" data-rough="'+x.key+'" aria-checked="'+(x.key===r.rough)+'">'+esc(x.name)+'</button>').join('')+'</div>':'')+'<p class="zNote">'+(aiStep?'「剧本讨论」和「转换分镜」共用这一个选择，后面几步在各自的左下角另选。':'「文字处理」「智能调色」「撰写模型」共用这一个选择，改一处，三处都变。「剧本」那一步单独选。参考图调色和氛围用 '+esc(r.draws)+' 画。')+'人物、场景、道具的图用哪个模型，在资产页左下角的「生图模型」里选。</p>'+(r.skills?.bad.length?'<p class="sub">有 '+r.skills.bad.length+' 个 skill 没装过去：'+esc(r.skills.bad.join('、'))+'</p>':'')
   drawModels()
  }catch(e){el.textContent=e.message}
 }
@@ -415,6 +420,7 @@ async function poll(){
  $('#taskCount').hidden=!n;$('#taskCount').textContent=n
  for(const j of jobs)if(!LIVE.includes(j.state)&&!seen.has(j.id)){
   seen.add(j.id);if(first)continue
+  clearTimeout(poll.q);poll.q=setTimeout(()=>zimuQuota.read(),3000) // 刚用过，额度变了
   const s=j.kind?j.step==='prompt'?'prompt':'video':j.desk==='调色'?'color':j.desk==='剧本'?'script':'asset'
   if(s!==stage){document.querySelector('[data-stage='+s+']').classList.add('new');if(['image','video'].includes(j.step)&&!(j.title?.startsWith('预演分镜')&&!$('#stagePreview').hidden))toast((j.title||'图片')+(j.state==='完成'?' 做好了':' · '+(j.state==='待核对'?'待取回':j.state)))}
  }
@@ -434,6 +440,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closePanels();if(e.metaKey&&e
  if(fresh&&!SOLO){gating=true;paint();load('script').catch(()=>{});await zimuSettings.first();await firstProject()}
  else if(fresh)await begin('我的资产');else{paint();await go(SOLO?'asset':db.items.length&&now()&&!now().script?STAGES.find(s=>now()[s])||'script':'script')}
  // 其余三页在后台先准备好，切过去就不用等。
+ zimuQuota.read()
  zimuStart(fresh)
  for(const s of STAGES)if(s===seat(s)&&s!==seat(stage))await load(s).catch(()=>{})
 })().catch(fail)

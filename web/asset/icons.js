@@ -23,6 +23,7 @@ const ico = (() => {
   more:[5,12,19].map(x=>dot(x,12,1.7)).join(''),
   clip:path('m20.5 10.5-9.1 9.1a5.6 5.6 0 0 1-8-8l8.3-8.3a4 4 0 0 1 5.7 5.7L9 17.4a2.2 2.2 0 0 1-3.1-3.1l7.7-7.7'),
   sliders:[7.5,16.5,10].map((x,i)=>`<g transform="translate(0 ${5+i*7})"><path d="M3 0H${x-2.1}M${x+2.1} 0H21"/><circle cx="${x}" cy="0" r="2.1" fill="currentColor" fill-opacity=".18"/></g>`).join(''),
+  quota:'<circle cx="12" cy="12" r="8.6" opacity=".3"/>'+path('M12 3.4a8.6 8.6 0 1 1-8.2 11.2').replace('/>',' stroke-width="2.3"/>'),
   spark:'<path fill="currentColor" fill-opacity=".14" d="M10 3q1 8 8.8 9Q11 13 10 21q-1-8-8.4-9Q9 11 10 3Z"/>'+path('M18.7 2v5.6M16 4.8h5.4m-2.7 11.7v4M16.7 18.5h4'),
   folder:shade('M3 9h18v10H3z')+path('M5.4 4H10l2.5 2.6h6.1q3 0 3 3v7.6q0 3-3 3H5.4q-3 0-3-3V7q0-3 3-3ZM2.4 10h19.2'),
   copy:tile(8,8,13,13,2.8)+path('M4.6 16Q2.7 15.8 2.7 13.3V5.5q0-2.8 2.8-2.8h7.8q2.5 0 2.7 2'),

@@ -90,10 +90,10 @@ function mountDraw(el,c,changed=()=>{}){
  paint();setTimeout(chase)
 }
 const drawShort=c=>byCanvas(c.way)&&c.model?c.model:imageProviders[c.way].name
-function paintDraw(){for(const el of $$('[data-draw-now]')){el.textContent=drawShort(drawDefault());el.title=drawText(drawDefault())}}
+function paintDraw(){for(const el of $$('[data-draw-now]')){el.textContent=drawShort(drawDefault());el.title=drawText(drawDefault())}parent.zimuQuota?.fill()}
 function drawPanel(anchor){
  const r=anchor.getBoundingClientRect(),el=$('#pop')
- pop(anchor,'<div class="drawPanel dock"><div class="dockIn"><h2 class="zHead">生图模型</h2><div class="drawPick"></div><p class="zNote">所有项目都默认用它，每次生成前还会请你确认。</p></div></div>')
+ pop(anchor,'<div class="drawPanel dock"><div class="dockIn"><h2 class="zHead">生图模型'+(parent.zimuRank?.button('draw')||'')+'</h2><div class="drawPick"></div><p class="zNote">所有项目都默认用它，每次生成前还会请你确认。</p></div></div>')
  mountDraw(el.querySelector('.drawPick'),drawDefault(),c=>{
   const {price,...now}=c;if(JSON.stringify(now)!==JSON.stringify(db.draw||drawDefault())){db.draw=now;save();paintDraw()}
   el.style.left=Math.max(10,r.left)+'px';el.style.top='auto';el.style.bottom=innerHeight-r.top+6+'px' // 底边贴着按钮，内容多了往上长

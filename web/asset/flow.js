@@ -117,8 +117,8 @@ function faceTree(items){
 function footActions(){
  const n=pending(p).length,bad=p.work.filter(j=>needsYou(p,j)).length
  bridge('pending',String(n))
- const line=(key,i,t,end)=>btn(key,ico(i)+'<span class="grow">'+t+'</span><span class="sub">'+end+'</span>')
- return line('overview','layers','资产清单',visibleAssets(p).length)+line('script','doc','查看剧本',p.shots.length+'镜')+line('draw','picture','生图模型','<span data-draw-now>'+esc(drawShort(drawDefault()))+'</span>')+line('ai','spark','文字处理','<span data-brain>'+esc(parent.zimuShell?.brain?.()||'')+'</span>')+'<div class="placeRow">'+line('folder','folder','项目文件夹','<span data-place>'+esc(parent.zimuShell?.where?.().name||'')+'</span>')+btn('place',ico('sliders'),'icon" title="更改项目文件夹的位置" aria-label="更改项目文件夹的位置')+'</div>'
+ const line=(key,i,t,end,q)=>btn(key,ico(i)+'<span class="grow">'+t+'</span><span class="sub">'+end+'</span>'+(q?parent.zimuQuota?.spot(q)||'':''))
+ return line('overview','layers','资产清单',visibleAssets(p).length)+line('script','doc','查看剧本',p.shots.length+'镜')+line('draw','picture','生图模型','<span data-draw-now>'+esc(drawShort(drawDefault()))+'</span>','draw')+line('ai','spark','文字处理','<span data-brain>'+esc(parent.zimuShell?.brain?.()||'')+'</span>','rest')+'<div class="placeRow">'+line('folder','folder','项目文件夹','<span data-place>'+esc(parent.zimuShell?.where?.().name||'')+'</span>')+btn('place',ico('sliders'),'icon" title="更改项目文件夹的位置" aria-label="更改项目文件夹的位置')+'</div>'
 }
 // Overview navigation stays independent of the editor until a card is opened.
 let overviewState=null

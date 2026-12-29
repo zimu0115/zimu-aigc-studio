@@ -24,7 +24,7 @@ function paintRail(){
  put($('partList'),plan.parts.map((p,i)=>{const [kind,word]=now(p);return btn('part:'+i,`<span class="no">${num(i+1)}</span><span class="grow truncate">${esc(titleOf(p))}</span><small class="st ${kind}">${word}</small>`,'entity'+(i===active&&(desk==='prompt'||tab==='make')?' current':''),titleOf(p))}).join('')||vacant('script','有了剧本，这里会自动分好段','','','tiny'))
  $('where').hidden=desk!=='video';$('brain').hidden=$('aim').hidden=desk==='video' // 视频页不写字，用不到它们
  $('aim').querySelector('b').textContent=aimNow()[0]
- put($('where'),whereRow())
+ put($('where'),whereRow());tell({deck:online()?chan.provider:''})
  const n=others().length,b=$('others');b.hidden=desk!=='video'||!n;b.querySelector('b').textContent=n;b.classList.toggle('on',tab==='others')
 }
 // 右上角固定两个位置：一个总按钮，一个更多。文字会变，位置不变。
@@ -201,6 +201,7 @@ const ACTS={
  whereGo(v){pop();if(v!==chan.provider)return changeChannel({provider:v})},
  aim(v,b){if(popFrom===b)return pop();pop();popFrom=b;aimMenu()},
  aimGo(v){if(v===aimNow()[1])return;aimSet(v);toast('已换成 '+aimNow()[0]+'，下一次写就照它的写法来。')},
+ rank(){pop();tell({rank:'film'})},
  whereMore(){pop();tell({canvas:true})},
  whereKey(){pop();arkDialog()},
  brain(v,b){const r=b.getBoundingClientRect();tell({ai:{left:r.left,top:r.top,width:r.width}})}

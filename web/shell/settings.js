@@ -1,7 +1,7 @@
 'use strict'
 // 全局设置和首次使用引导：同一个弹层里的两张卡片。所有选择都和左下角、任务栏共用同一份，这里只是另一个入口。
 {
- const PAGES=[['look','通用','sliders'],['ai','AI 模型','spark'],['deck','在线画布','play'],['api','本地连接 API','link'],['kit','部署与预登录','box'],['new','更新','up']].filter(([k])=>!SOLO||k!=='deck'&&k!=='api'),LEVEL={must:'必需',good:'推荐',more:'可选'}
+ const PAGES=[['look','通用','sliders'],['ai','AI 模型','spark'],['quota','额度总览','quota'],['deck','在线画布','play'],['api','本地连接 API','link'],['kit','部署与预登录','box'],['new','更新','up']].filter(([k])=>!SOLO||k!=='deck'&&k!=='api'),LEVEL={must:'必需',good:'推荐',more:'可选'}
  let at='look',decks=null,joining='',rows=null,news=null,busyCheck=false,mode='',step=0,chosen=new Set(SOLO?['agy','codex']:['agy','libtv','codex']),mac=null,fails={},notes={},installing=false,turn=0;const wanted=new Set()
  const layer=$('#settings'),live=()=>!layer.hidden
  const long=(op,body,note)=>waitFor('kit/'+op,body,note)
@@ -22,8 +22,8 @@
  const state=(text,k='')=>`<em class="setState ${k}">${esc(text)}</em>`,tick=`<i class="tick">${ico('check')}</i>`
  // 选用哪个：一家一块，带标志。list 每项是 [选项, 名字, 不能选, 小字]
  // off 是还不能用的原因：点了直接带去装好、连好，不放点不动的块
- const tiles=(act,list,now,label,cls='')=>`<div class="tiles ${cls}" role="radiogroup" aria-label="${esc(label)}">${list.map(([k,n,off,sub])=>`<button role="radio" data-set="${off?'page:kit':act+':'+esc(k)}" aria-checked="${k===now}"${off?' class="off" title="点一下去'+(off==='未连接'?'连接':'安装')+'"':''}>${mark(k==='nano'?'agy':k,n)}<span><b>${esc(n)}</b>${off||sub?'<small>'+esc(off||sub)+'</small>':''}</span>${off?'<i class="go">'+ico('right')+'</i>':tick}</button>`).join('')}</div>`
- const job=(name,sub,model,body,cls='')=>`<section class="setBox2 ${cls}"><header><div><b>${esc(name)}</b><small>${esc(sub)}</small></div>${model?`<em title="${esc(model)}">${esc(model)}</em>`:''}</header>${body}</section>`
+ const tiles=(act,list,now,label,cls='',paid=true)=>`<div class="tiles ${cls}" role="radiogroup" aria-label="${esc(label)}">${list.map(([k,n,off,sub])=>`<button role="radio" data-set="${off?'page:kit':act+':'+esc(k)}" aria-checked="${k===now}"${off?' class="off" title="点一下去'+(off==='未连接'?'连接':'安装')+'"':''}>${paid&&!off?zimuQuota.wrap(k,mark(k==='nano'?'agy':k,n)):mark(k==='nano'?'agy':k,n)}<span><b>${esc(n)}</b>${off||sub?'<small'+(paid&&!off&&zimuQuota.low(zimuQuota.row(k))?' class="low"':'')+'>'+esc(off||paid&&zimuQuota.brief(zimuQuota.row(k),true)||sub)+'</small>':''}</span>${off?'<i class="go">'+ico('right')+'</i>':tick}</button>`).join('')}</div>`
+ const job=(name,sub,model,body,cls='',rank='')=>`<section class="setBox2 ${cls}"><header><div><b>${esc(name)}${rank?zimuRank.button(rank):''}</b><small>${esc(sub)}</small></div>${model?`<em title="${esc(model)}">${esc(model)}</em>`:''}</header>${body}</section>`
  // 外观的三张小窗口图
  const pane=d=>`<rect width="180" height="112" fill="${d?'#33343c':'#dcdde4'}"/><rect x="22" y="20" width="158" height="92" rx="9" fill="${d?'#1c1c20':'#fff'}"/><path d="M22 29a9 9 0 0 1 9-9h33v92H22z" fill="${d?'#26272d':'#f3f3f6'}"/>${[34,48,62].map((y,n)=>`<rect x="31" y="${y}" width="${[24,18,21][n]}" height="5" rx="2.500" fill="${d?'#4c4d56':'#d3d4db'}"/>`).join('')}<rect x="76" y="33" width="46" height="8" rx="4" fill="${d?'#f5f5f7':'#1d1d1f'}"/><rect x="76" y="50" width="84" height="26" rx="5" fill="${d?'#2f3037':'#eeeef2'}"/><rect x="76" y="86" width="34" height="12" rx="6" fill="${d?'#f5f5f7':'#111113'}"/>`
  const LOOKS=[['auto','跟随系统',pane(false)+`<g clip-path="url(#setHalf)">${pane(true)}</g><clipPath id="setHalf"><path d="M104 0H180V112H76z"/></clipPath>`],['light','浅色',pane(false)],['dark','深色',pane(true)]]
@@ -33,14 +33,15 @@
    +h('成果文件夹')+`<section class="setBox2 place">${FOLDER}<div><b>${where.ok===false?'暂时找不到这个文件夹':db.items.length?'全部 '+db.items.length+' 个项目都在这里':'做好的东西都放在这里'}</b><small>${esc(where.rootShow)}</small>${where.ok===false?'<i>如果在移动硬盘上，请先插上</i>':where.behind?'<i>有 '+where.behind+' 个项目的旧文件还留在原来的位置</i>':''}${where.away?'<i class="mild">另有 '+where.away+' 个项目单独放在外面，不跟着搬</i>':''}</div><footer>${where.behind?btn('bring','搬到一起'):''}${where.custom?btn('unplace','恢复默认'):''}${btn('place','更改位置')}${btn('folder','打开')}</footer></section>`,
   async ai(){
    const [talk,rest]=await Promise.all([ask('shell/ai',{step:'talk'}),ask('shell/ai')]),names=r=>['agy','codex','trae','kimi','buddy'].map(k=>r.all.find(x=>x.key===k)).filter(Boolean).map(x=>[x.key,x.name,x.here?'':'未安装',x.via]),draw=page('asset')?.draw?.(),jm=(decks||[]).find(d=>d.id==='jimeng'),here=k=>rest.all.find(x=>x.key===k)?.here,video=SOLO?null:await post('writeFor',null).catch(()=>null)
-   const image=draw?job('资产图片','人物、场景、道具',draw.show,tiles('draw',draw.all.map(([k,n])=>[k,n,k==='jimeng'?jm?.connected?'':'未连接':k==='libtv'?rows?.some(r=>r.id==='libtv'&&!r.here)?'未安装':'':here(k==='nano'?'agy':k)?'':'未安装',{nano:'谷歌账号',codex:'ChatGPT 账号',jimeng:'Seedream',libtv:'多家模型'}[k]]),draw.now,'资产图片用哪个画')):''
-   const foot='<p class="setNote">用的都是你自己账号里的额度，不按次另外收费。具体型号在每一页左下角选。</p>'
-   if(SOLO)return `<div class="jobs one">${job('写文字','写设定、长相方向、提示词',rest.show,tiles('rest',names(rest),rest.now,'写文字用哪个 AI','three'))}${image}</div>`+foot
+   const image=draw?job('资产图片','人物、场景、道具',draw.show,tiles('draw',draw.all.map(([k,n])=>[k,n,k==='jimeng'?jm?.connected?'':'未连接':k==='libtv'?rows?.some(r=>r.id==='libtv'&&!r.here)?'未安装':'':here(k==='nano'?'agy':k)?'':'未安装',{nano:'谷歌账号',codex:'ChatGPT 账号',jimeng:'Seedream',libtv:'多家模型'}[k]]),draw.now,'资产图片用哪个画'),'','draw'):''
+   const foot='<p class="setNote">用的都是你自己账号里的额度，不按次另外收费。标志外面那一圈就是还剩多少，指一下看详情。具体型号在每一页左下角选。</p>'
+   if(SOLO)return `<div class="jobs one">${job('写文字','写设定、长相方向、提示词',rest.show,tiles('rest',names(rest),rest.now,'写文字用哪个 AI','three'),'','rest')}${image}</div>`+foot
    const rough=rest.roughs.find(x=>x.key===rest.rough)?.name.split(' · ').pop()
-   return `<div class="jobs">${job('剧本和分镜','讨论剧本、转换分镜',talk.talk,tiles('talk',names(talk),talk.now,'剧本和分镜用哪个 AI','three'))}${image}</div>`
-    +job('视频提示词','按哪个模型的写法来写，确认前还能改','',video?tiles('write',video.all.map(([m,n,good])=>[m,n,false,good]),video.now,'提示词按哪个模型写','three'):'<p class="setNote">视频页还在打开，稍等再看</p>','wide')
-    +`<div class="jobs last">${job('其他文字','处理文字、调色、写提示词',rest.show,tiles('rest',names(rest),rest.now,'其他文字用哪个 AI','three'))}${job('预演分镜','画黑白草稿',rough,tiles('rough',rest.roughs.map(x=>[x.key,x.key==='codex'?'Codex':'Gemini',here(x.key)?'':'未安装',rest.all.find(y=>y.key===x.key)?.via]).reverse(),rest.rough,'预演分镜用哪个画','solo'))}</div>`+foot
+   return `<div class="jobs">${job('剧本和分镜','讨论剧本、转换分镜',talk.talk,tiles('talk',names(talk),talk.now,'剧本和分镜用哪个 AI','three'),'','talk')}${image}</div>`
+    +job('视频提示词','按哪个模型的写法来写，确认前还能改','',video?tiles('write',video.all.map(([m,n,good])=>[m,n,false,good]),video.now,'提示词按哪个模型写','three',false):'<p class="setNote">视频页还在打开，稍等再看</p>','wide','film')
+    +`<div class="jobs last">${job('其他文字','处理文字、调色、写提示词',rest.show,tiles('rest',names(rest),rest.now,'其他文字用哪个 AI','three'),'','rest')}${job('预演分镜','画黑白草稿',rough,tiles('rough',rest.roughs.map(x=>[x.key,x.key==='codex'?'Codex':'Gemini',here(x.key)?'':'未安装',rest.all.find(y=>y.key===x.key)?.via]).reverse(),rest.rough,'预演分镜用哪个画','solo'),'','rough')}</div>`+foot
   },
+  quota:()=>zimuQuota.overview(h),
   deck:()=>!decks?'<div class="setWait"><div class="ring"></div>正在读取</div>'
    :h('能直接生成','连好一个就够，勾上的会出现在视频页')+'<div class="decks">'+decks.filter(d=>!d.soon).map(deckCard).join('')+'</div>'
     +h('先连上账号','生成还没接通，接通后会移到上面')+'<div class="decks two">'+decks.filter(d=>d.soon&&d.main).map(d=>soonCard(d)).join('')+'</div><div class="decks mini">'+decks.filter(d=>d.soon&&!d.main).map(d=>soonCard(d,true)).join('')+'</div>',
@@ -173,7 +174,7 @@
  }
  const paintStart=()=>{const el=$('#startPlace');if(el)el.innerHTML=line('成果文件夹','全部项目都放在这里：'+esc(where.rootShow)+(where.ok===false?'<i>现在找不到这个文件夹。如果在移动硬盘上，请先插上，或换一个位置</i>':''),btn('startPlace','更改'))}
  function hide(){if(!live())return;passed?.();passed=null;layer.hidden=true;layer.innerHTML='';mode='';for(const e of [$('#bar'),$('#views')])e.inert=false;regions();views[seat(stage)]?.contentWindow?.focus()}
- async function openSet(p='look'){if(gating)return;at=PAGES.some(x=>x[0]===p)?p:'look';show('set');paintSet();await Promise.all([readRows(),readNews(),readDecks()]).catch(fail);paintSet()}
+ async function openSet(p='look'){if(gating)return;at=PAGES.some(x=>x[0]===p)?p:'look';show('set');paintSet();zimuQuota.read();await Promise.all([readRows(),readNews(),readDecks()]).catch(fail);paintSet()}
 
  // ---- 首次使用引导：选择 → 安装 → 登录 → 完成 ----
  const must=r=>r.need==='must'&&!rows.some(x=>x.ai&&x.id!==r.id&&(x.here&&x.login||['trae','kimi','buddy'].includes(x.id)&&chosen.has(x.id))) // 选了国内的 AI，就不强求 Gemini
@@ -224,7 +225,8 @@
   close:hide,guide:openGuide,folder:()=>zimuShell.flush().then(()=>ask('shell/openOut')),page:p=>{at=p;paintSet()},
   look:v=>{setLook(v);paintSet()},
   async place(){await changePlace();paintSet()},async unplace(){await changePlace('');paintSet()},async bring(){await changePlace(where.root,true);paintSet()},
-  async talk(k){spread(await ask('shell/ai',{step:'talk',pick:k}));paintSet()},async rest(k){spread(await ask('shell/ai',{pick:k}));paintSet()},async rough(k){await ask('shell/ai',{rough:k});paintSet()},
+  async talk(k){spread(await ask('shell/ai',{step:'talk',pick:k}));paintSet()},async rest(k){spread(await ask('shell/ai',{pick:k}));paintSet()},async rough(k){spread(await ask('shell/ai',{rough:k}));paintSet()},
+  quotaAgain:()=>zimuQuota.again(),quotaSite:id=>ask('shell/quotaSite',{id}),
   draw(k){page('asset').draw(k);paintSet()},async write(k){await post('writeFor',k);paintSet()},
   async deckPick(id){decks=await deckAsk('pick',id,!decks.find(d=>d.id===id).on);deckTell();paint3()},deckJoin,
   want(id){wanted.has(id)?wanted.delete(id):wanted.add(id);paintGuide()},
@@ -262,7 +264,7 @@
   else if(mode==='set'&&(e.key==='ArrowDown'||e.key==='ArrowUp')&&e.target.dataset?.page){const i=PAGES.findIndex(p=>p[0]===at);at=PAGES[(i+(e.key==='ArrowDown'?1:PAGES.length-1))%PAGES.length][0];paintSet();layer.querySelector('[data-page='+at+']').focus();e.preventDefault()}
  },true)
  $('#gear').onclick=()=>openSet()
- window.zimuSettings={join:deckJoin,open:openSet,guide:openGuide,first,start}
+ window.zimuSettings={mark,again:()=>mode==='set'&&(at==='ai'||at==='quota')?paintSet():0,join:deckJoin,open:openSet,guide:openGuide,first,start}
  // 开机：全新的电脑自动打开引导；有新版就在齿轮上亮一个点，并说一声
  // 去网页打完星回来，数字跟着变
  addEventListener('focus',async()=>{if(!starred||starred.done||mode!=='set'||at!=='new')return;const n=await ask('kit/stars').catch(()=>null);if(n!=null&&news?.app){news.app.stars=n;paintSet()}})

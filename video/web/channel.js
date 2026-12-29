@@ -89,8 +89,16 @@ const projectName=()=>(state.boot?.projects.find(p=>p.id===state.project)?.name|
 // ---- 右侧「生成设置」 ----
 const select=(name,all,now)=>`<select data-set="${name}" ${Object.keys(all).length<2?'disabled':''}>${Object.entries(all).map(([k,v])=>`<option value="${esc(k)}" ${k===now?'selected':''}>${esc(v)}</option>`).join('')}</select>`
 const setRow=(name,html,sub='')=>`<label class="setRow"><span>${name}</span>${html}</label>${sub?`<p class="sub">${sub}</p>`:''}`
+// 圆环是外壳画好送来的：这一家账号还剩多少。悬停、点击都交给外壳弹卡片
+let rings={}
+function ringsIn(v){rings=v||{};const el=document.querySelector('#brain .qRing');if(el&&rings.rest)el.outerHTML=rings.rest;put($('where'),whereRow())}
+{
+ const at=(e,pin)=>{const el=e.target.closest?.('[data-quota]');if(!el)return false;const r=el.getBoundingClientRect();tell({quota:{id:el.dataset.quota,left:r.left,top:r.top,width:r.width,height:r.height,pin}});return true}
+ document.addEventListener('pointerover',e=>at(e));document.addEventListener('pointerout',e=>{if(e.target.closest?.('[data-quota]'))tell({quota:null})})
+ document.addEventListener('click',e=>{if(at(e,true)){e.preventDefault();e.stopImmediatePropagation()}},true)
+}
 // 在哪里生成：视频页左下角常驻，随时能换
-const whereRow=()=>btn('where',`<img class="deckLogo" alt="" src="/logo/${online()?esc(chan.provider):'ark'}.png">在哪里生成<b${online()?'':' class="two"'}>${online()?esc(deckName()):'火山方舟·<br>Seedance'}</b>`,'','选择用哪个平台生成视频')
+const whereRow=()=>btn('where',`<img class="deckLogo" alt="" src="/logo/${online()?esc(chan.provider):'ark'}.png">在哪里生成<b${online()?'':' class="two"'}>${online()?esc(deckName()):'火山方舟·<br>Seedance'}</b>${online()?rings[chan.provider]||'<i class="qRing none"></i>':''}`,'','选择用哪个平台生成视频')
 // 点开的面板和「撰写模型」一个样：上面横着切两种方式，下面打勾选一个。只切换不算选，点了下面的才换
 function whereMenu(tab=online()?'deck':'api'){
  const el=$('pop'),one=(id,name,logo)=>`<button type="button" role="radio" data-act="whereGo:${esc(id)}" aria-checked="${id===chan.provider}"><img class="deckLogo" alt="" src="/logo/${esc(logo)}.png"><span>${esc(name)}</span>${ico('check')}</button>`
@@ -106,7 +114,7 @@ const aims=()=>state.boot?.writeFor||[] // [名字, 型号, 擅长]
 const aimNow=()=>{let m='';try{m=localStorage.getItem('zimu-write-for')}catch{};return aims().find(w=>w[1]===m)||aims()[0]||['','']}
 const aimSet=m=>{try{localStorage.setItem('zimu-write-for',m)}catch{};paintRail()}
 function aimMenu(){
- $('pop').innerHTML=`<div class="dock"><div class="dockIn"><h2 class="zHead">用哪个模型生成视频</h2><div class="zList" role="radiogroup" aria-label="用哪个模型生成视频">${aims().map(([n,m,good])=>`<button type="button" role="radio" data-act="aimGo:${esc(m)}" aria-checked="${m===aimNow()[1]}"><span>${esc(n)}</span><small>${esc(good)}</small>${ico('check')}</button>`).join('')}</div><p class="zNote">每个模型有自己的一套写法，写提示词时照它来。已经写好的不会变，想换就点「重写」。</p></div></div>`
+ $('pop').innerHTML=`<div class="dock"><div class="dockIn"><h2 class="zHead">用哪个模型生成视频<button type="button" class="rankBtn" data-act="rank">推荐</button></h2><div class="zList" role="radiogroup" aria-label="用哪个模型生成视频">${aims().map(([n,m,good])=>`<button type="button" role="radio" data-act="aimGo:${esc(m)}" aria-checked="${m===aimNow()[1]}"><span>${esc(n)}</span><small>${esc(good)}</small>${ico('check')}</button>`).join('')}</div><p class="zNote">每个模型有自己的一套写法，写提示词时照它来。已经写好的不会变，想换就点「重写」。</p></div></div>`
  seatPop()
 }
 function settingsPanel(){
