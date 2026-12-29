@@ -61,7 +61,11 @@ if (on('剪辑')) await T('剪辑', async () => {
   await until('重新剪', 50); await sleep(1.5); await P('剪辑 成片'); await c('预览', 1.2); await P('剪辑 三条轨道'); await c('css:.cut', 1); await P('剪辑 选中一段')
 })
 if (on('设置')) {
-  await T('设置', async () => { await c('css:#gear', 1.2); for (const n of ['通用', 'AI 模型', '在线画布', '本地连接 API', '部署与预登录', '更新']) { await c(n, 1); await P('设置 ' + n) } await key('Escape'); await c('css:#tasks', 1); await P('全部任务'); await key('Escape'); await c('css:#project', 1); await P('项目列表'); await key('Escape') })
+  await T('设置', async () => { await c('css:#gear', 1.2); for (const n of ['通用', 'AI 模型', '额度总览', '在线画布', '本地连接 API', '部署与预登录', '更新']) { await c(n, 1); await P('设置 ' + n) } await key('Escape'); await c('css:#tasks', 1); await P('全部任务'); await key('Escape'); await c('css:#project', 1); await P('项目列表'); await key('Escape') })
+  await T('推荐和额度圆环', async () => {
+    await go('资产'); await c('生图模型', 1.2); await c('推荐', 1.2); await P('推荐 用哪个画'); await c('用这个', 1.5); await P('推荐 换好了'); await key('Escape'); await sleep(.5)
+    const [x, y] = await js(`const f=document.querySelector('[data-view=asset]'),a=f.getBoundingClientRect(),q=f.contentDocument.querySelector('[data-q=draw]').getBoundingClientRect();return [a.x+q.x+q.width/2,a.y+q.y+q.height/2]`)
+    await xy(x, y, { hover: 1 }); await sleep(.9); if (!await js(`const p=document.querySelector('#quotaPop');return !!p&&p.getBoundingClientRect().height>60`)) throw Error('指着圆环没有出现小卡片'); await P('圆环 指一下'); await c('额度总览', 1.2); await P('圆环 进额度总览'); await key('Escape'); await sleep(.5) })
   await T('深色', async () => { await js('zimuShell.flip()'); await sleep(1.5); for (const n of ['剧本', '资产', '剪辑']) { await go(n); await P('深色 ' + n) } await js('zimuShell.flip()'); await sleep(1) })
 }
 if (on('小屏')) await T('小屏幕', async () => { // 笔记本常见的 1920×1080 放大 150%，页面里只剩约 1280×660
