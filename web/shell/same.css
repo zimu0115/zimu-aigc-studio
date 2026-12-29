@@ -96,7 +96,7 @@
 .qRing{flex:none;width:17px;height:17px;display:inline-grid;position:relative;border-radius:50%;font-style:normal;color:var(--pop-text)}.qRing::before{content:"";position:absolute;inset:-8px -8px -8px -5px}.qRing[hidden]{display:none}
 :is(#z,.qRing,.qLogo,.qBig,.qNote,.qFace,.rankCard small)>svg{width:100%;height:100%;opacity:1;scale:1;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;overflow:visible}
 :is(.qRing,.qLogo,.qBig,.qNote,.qFace,.rankCard small)>svg .t{stroke:currentColor;opacity:.16}:is(.qRing,.qLogo,.qBig,.qNote,.qFace,.rankCard small)>svg .d{fill:currentColor;stroke:none}.qRing.none>svg .t{stroke-width:1.8;stroke-linecap:butt;stroke-dasharray:3 3.28;opacity:.42}
-:is(.qRing,.qLogo,.qBig,.qNote,.qFace).low>svg .a{color:var(--quota-low);stroke:var(--quota-low)}:root{--quota-low:#e0522e}:root:is(.dark,.night,[data-theme=dark]){--quota-low:#ff7048}
+:is(.qRing,.qLogo,.qBig,.qNote,.qFace).low>svg .a{stroke:var(--quota-low)}:is(.qRing,.rankCard small).low>svg .d{fill:var(--quota-low)}:root{--quota-low:#e0522e}:root:is(.dark,.night,[data-theme=dark]){--quota-low:#ff7048}
 [data-quota]:not([data-soft]):hover>svg .t{opacity:.3}
 :is(#z,#library .foot,#rail .foot) .qRing{margin:0 -3px 0 -4px}:is(#z,#library .foot,#rail .foot) button:has(>.qRing) :is(b,.sub){margin-left:auto;letter-spacing:-.25px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:is(#z,#library .foot) button:has(>.qRing)>.grow{flex:none;margin-right:-3px}:is(#z,#library .foot,#rail .foot) button:has(>.qRing){gap:7px}:is(#z,#library .foot,#rail .foot) button:has(>.qRing)>.ic{margin-right:3px}
 /* 「推荐」小按钮：跟在标题后面 */

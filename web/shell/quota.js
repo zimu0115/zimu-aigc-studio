@@ -10,7 +10,7 @@
  const tight=r=>ready(r)?r.windows.filter(w=>!w.aside).reduce((a,w)=>!a||w.left<a.left?w:a,null):null // 几个限额里最紧的那个，先用完的就是它
  const pct=x=>x>0?Math.max(1,Math.round(x*100)):0,sum=r=>ready(r)&&r.credits!=null&&!tight(r)
  const span=n=>/小时/.test(n)?'每 '+n:n
- const low=r=>{const t=tight(r);return !!t&&pct(t.left)<LOW}
+ const low=r=>{const t=tight(r);return t?pct(t.left)<LOW:sum(r)&&r.credits<1}
  // 一句话：放在选项下面的小字、读屏用
  const brief=(r,tiny)=>{if(!r)return '';const t=tight(r);return r.here===false?DECK.includes(r.id)&&r.id!=='libtv'?'未连接':'未安装':r.login===false?'未登录':t?(tiny?t.name:span(t.name))+'剩 '+pct(t.left)+'%':r.credits!=null?'剩 '+Math.floor(r.credits)+' 积分':r.note?'余额看官网':''}
  // ---- 圆环 ----
@@ -45,9 +45,9 @@
   if(!t)return '';const m=(t*1000-Date.now())/60000,d=new Date(t*1000),n=new Date(),days=Math.round((new Date(d).setHours(0,0,0,0)-new Date(n).setHours(0,0,0,0))/864e5),clock=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')
   return m<=0?'已经重置，正在重新读':(days===0?'今天':days===1?'明天':(d.getMonth()+1)+' 月 '+d.getDate()+' 日')+' '+clock+' 重置'+(m<60?'，还有 '+Math.max(1,Math.round(m))+' 分钟':m<2880?'，还有 '+Math.round(m/60)+' 小时':'，还有 '+Math.round(m/1440)+' 天')
  }
- const lines=r=>r.windows.map(w=>`<div class="qLine${w.aside?' aside':''}${!w.aside&&pct(w.left)<LOW?' low':''}"><b>${esc(span(w.name))}${w.aside?`<small>${esc(w.group.replace('另一份：',''))} 另算</small>`:''}</b><span>剩 ${pct(w.left)}%</span><small>${esc(when(w.reset)||(w.left>=1?'还没开始用':'官方没给重置时间'))}</small></div>`).join('')
+ const lines=r=>r.windows.filter(w=>!w.aside||w.left<1).map(w=>`<div class="qLine${w.aside?' aside':''}${!w.aside&&pct(w.left)<LOW?' low':''}"><b>${esc(span(w.name))}${w.aside?`<small>${esc(w.group.replace('另一份：',''))} 另算</small>`:''}</b><span>剩 ${pct(w.left)}%</span><small>${esc(when(w.reset)||(w.left>=1?'还没开始用':'官方没给重置时间'))}</small></div>`).join('')
   +(r.credits!=null&&r.windows.length?`<div class="qLine"><b>剩余积分</b><span>${Math.floor(r.credits)}</span></div>`:'')+(r.money?`<div class="qLine"><b>加油包余额</b><span>${esc(r.money)}</span></div>`:'')
- const why=r=>r.here===false?DECK.includes(r.id)&&r.id!=='libtv'?'还没有连接。连好以后，这里显示剩余积分。':'还没有安装。装好、登录以后，这里显示剩余额度。':r.login===false?'还没有登录。登录以后，这里显示剩余额度。':r.note?esc(r.note)+'。':r.credits!=null&&!r.windows.length?'积分用一点少一点，平台没有给重置时间。':!r.windows.length?'正在读取。':''
+ const why=r=>r.here===false?DECK.includes(r.id)&&r.id!=='libtv'?'还没有连接。连好以后，这里显示剩余积分。':'还没有安装。装好、登录以后，这里显示剩余额度。':r.login===false?'还没有登录。登录以后，这里显示剩余额度。':r.note?esc(r.note)+'。':r.credits!=null&&!r.windows.length?r.credits<1?'积分用完了。去官网补，或者先换一家。':'积分用一点少一点，平台没有给重置时间。':!r.windows.length?'正在读取。':''
  const jobs=id=>WORK.filter(([k])=>who(k)===id&&(k!=='talk'||!SOLO)&&(!['deck','rough'].includes(k)||!SOLO)).map(w=>w[1])
  // ---- 悬停或点一下圆环，弹出来的小卡片 ----
  const pop=document.createElement('section');pop.id='quotaPop';pop.className='pop dock';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','剩余额度');pop.hidden=true;document.body.append(pop)
@@ -56,7 +56,7 @@
   const r=row(open.id);if(!r)return hide()
   const t=tight(r),go=r.here===false||r.login===false
   const html=`<header>${logo(r.id)}<div><b>${esc(r.name)}</b><small>${esc([r.account,r.plan].filter(Boolean).join(' · '))}</small></div></header>
-   ${t?`<div class="qFace${low(r)?' low':''}">${art(r)}<strong>${pct(t.left)}<i>%</i></strong><small>${esc(span(t.name))}剩余</small></div>`:sum(r)?`<div class="qFace num"><strong>${Math.floor(r.credits)}</strong><small>剩余积分</small></div>`:''}
+   ${t?`<div class="qFace${low(r)?' low':''}">${art(r)}<strong>${pct(t.left)}<i>%</i></strong><small>${esc(span(t.name))}剩余</small></div>`:sum(r)?`<div class="qFace num${low(r)?' low':''}"><strong>${Math.floor(r.credits)}</strong><small>剩余积分</small></div>`:''}
    <div class="qLines">${lines(r)}</div>${why(r)?`<p>${why(r)}</p>`:''}${r.error?`<p>${esc(r.error)}${r.time&&(t||sum(r))?'，上面是'+ago(r.time)+'的数':''}。</p>`:''}
    <footer><small>${r.count?'近 7 天在这里用了 '+r.count+' 次':t||sum(r)?ago(r.time)+'读到':''}</small>${go?'<button data-qp="kit">'+(r.here===false?'去连接':'去登录')+'</button>':r.note?`<button data-qp="site">打开官网</button>`:''}<button data-qp="all">额度总览</button></footer>`
   if(pop._html!==html)pop.innerHTML=pop._html=html

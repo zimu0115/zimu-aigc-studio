@@ -53,6 +53,7 @@ def reading():
     ok('即梦：问的是当场的积分，不是旧的', got['jimeng']['credits'] == 40.5 and got['jimeng']['plan'] == '非会员' and not got['jimeng']['windows'], got['jimeng'])
     ok('官方不报余额的：说清楚，不给数字', all(got[x]['note'] and got[x]['credits'] is None and not got[x]['windows'] for x in ('buddy', 'libtv')))
     ok('没连接的：看得出没连接', got['kling']['here'] is False)
+    DECK['kling'].update(connected=True, member='NORMAL'); got = settle(); ok('可灵：账号档位写成中文', got['kling']['plan'] == '普通账号' and got['kling']['credits'] == 40.5, got['kling']); DECK['kling']['connected'] = False
     ok('账号信息没有留下', not plat.holds(b'secret|mail\\.com|key-7', B / 'home'))
     ok('只问了额度，没有做别的', {x[2] for x in told() if x[0] in ('codex', 'trae')} == {'initialize', 'initialized', 'account/rateLimits/read'}, told())
     m = [x for x in told() if x[0] == 'kimi'][-1][2]; time.sleep(.5); ok('Kimi 的小服务问完就关了', not system.running(m['pid'], ['额度'] if not plat.WIN else []), m)

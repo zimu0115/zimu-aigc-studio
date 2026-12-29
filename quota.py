@@ -105,7 +105,7 @@ class Quota:
         if not d.get('connected'): return dict(here=False, login=False, windows=[], credits=None, plan='', time=time.time(), error='', note='')
         try: now = self.canvas('info', k); error = ''
         except (Trouble, OSError, ValueError, KeyError) as e: now, error = d, '这次没有读到，过一会儿会再试'; print('额度没有读到', k, str(e)[:160], flush=True)
-        left = now.get('credits'); return dict(here=True, login=True, windows=[], credits=None if left is None else float(left), plan='会员' if now.get('member') == '会员' else str(now.get('member') or '').split('，')[0], time=time.time(), error=error, note='' if left is not None or error else '官方这次没有给出积分，要去官网看')
+        left = now.get('credits'); return dict(here=True, login=True, windows=[], credits=None if left is None else float(left), plan=dict(NORMAL='普通账号').get(str(now.get('member')).upper(), str(now.get('member') or '').split('，')[0]), time=time.time(), error=error, note='' if left is not None or error else '官方这次没有给出积分，要去官网看')
     def fetch(self, keys):
         try:
             if FAKE: got = {k: dict(sample(k), time=time.time()) for k in keys}; time.sleep(.3)
