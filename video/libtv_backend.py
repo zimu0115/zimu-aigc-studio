@@ -39,7 +39,7 @@ def command(*args, timeout=40, output=True):
         raise Slow('LibTV响应超时，请先核对画布状态。') from None
     except OSError:
         raise ValueError('无法运行LibTV CLI，请检查安装。') from None
-    if result.returncode < 0: time.sleep(3)   # 命令行是被系统强制停掉的：多半软件自己也正在被关，先别急着记成失败，重开后才能接着做
+    if result.returncode < 0 or result.returncode and not (result.stderr + result.stdout).strip(): time.sleep(3)   # 命令行是被系统强制停掉的（Windows 上没有专门的记号，只是一个字都没留下）：多半软件自己也正在被关，先别急着记成失败，重开后才能接着做
     if result.returncode:
         reason = result.stderr + result.stdout
         if re.search('fetch failed|ENOTFOUND|ECONNREFUSED|ECONNRESET|ENETUNREACH|ENETDOWN|EHOSTUNREACH|EAI_AGAIN|ETIMEDOUT|UND_ERR', reason):
