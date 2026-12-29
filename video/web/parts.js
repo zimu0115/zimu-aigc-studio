@@ -243,6 +243,7 @@ async function writeGo(){
 }
 async function writeNext(){
  if(!auto||auto.epoch!==state.epoch){auto=null;return}
+ const run=auto;await library(true).catch(()=>{});if(auto!==run||run.epoch!==state.epoch)return // 刚定稿的图会在后台换成放大的那张，写之前先读一遍最新的
  const left=plan.parts.filter(p=>auto.ids.includes(p.id)),go=[],images=new Set() // 一次最多 8 段、20 张图，多的分批写
  for(const p of left){
   const own=p.items.filter(t=>t.kind!=='audio').map(t=>t.id)
