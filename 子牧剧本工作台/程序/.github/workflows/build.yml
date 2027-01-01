@@ -1,0 +1,254 @@
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      what: { default: 'open old live renew' }
+      from: { default: '', description: '用哪一次打好的安装包，空着就现打' }
+jobs:
+  build:
+    if: inputs.from == ''
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: .cache, key: "cache-1" }
+      - name: 打包
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8
+          python -m pip install -q pillow
+          python win/build.py dist
+      - uses: actions/upload-artifact@v4
+        with: { name: installer, path: dist/*.exe, compression-level: 0 }
+  open:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from != '') && contains(inputs.what, 'open') }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1', GH_TOKEN: '${{ github.token }}' }
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取安装包
+        run: |
+          Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 0
+          $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; gh run download $id -n installer -D dist
+      - name: 安装到中文带空格的文件夹
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8
+          $e=(Get-ChildItem dist\zimu-aigc-*.exe)[0].FullName; $p=Start-Process $e -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR="D:\装 在这里\工作台"','/LOG=setup.log' -PassThru -Wait; "exit $($p.ExitCode)"
+          Get-ChildItem 'D:\装 在这里\工作台' | Select Name,Length | Format-Table -Auto; if($p.ExitCode){ Get-Content setup.log -Tail 40; exit 1 }
+      - name: 和 Mac 版逐项比
+        if: always()
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $p='D:\装 在这里\工作台\app'
+          & "$p\runtime\python.exe" win/compare.py $p "$pwd\shots\比 对"; exit $LASTEXITCODE
+      - name: 试开
+        if: always()
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8
+          $env:ZIMU_HOME='D:\数据 中文\工作台'; $env:ZIMU_DEBUG_PORT='9333'; mkdir shots -Force | Out-Null
+          Start-Process 'D:\装 在这里\工作台\子牧AIGC工作台.exe'
+          node win/see.mjs 9333 shots plan-open.mjs; $bad=$LASTEXITCODE
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$pwd\shots\0 整个屏幕.png")
+          Get-ChildItem 'D:\数据 中文\工作台' | Select Name,Length | Format-Table -Auto; Get-Content 'D:\数据 中文\工作台\日志.txt' -Encoding utf8 -Tail 60 -ErrorAction SilentlyContinue
+          Get-Process python -ErrorAction SilentlyContinue | ForEach-Object { $_.Modules | Where-Object { $_.ModuleName -match 'msvcp|vcruntime|concrt' } } | Select FileName -Unique | Format-Table -Auto
+          exit $bad
+      - name: 像人一样用一遍
+        if: always()
+        timeout-minutes: 6
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $env:APP_EXE='D:\装 在这里\工作台\子牧AIGC工作台.exe'; $env:ZIMU_HOME='D:\数据 中文\工作台'; $env:ZIMU_DEBUG_PORT='9333'
+          node win/see.mjs 9333 shots plan-use.mjs; $bad=$LASTEXITCODE; Get-Content 'D:\数据 中文\工作台\日志.txt' -Encoding utf8 -Tail 40 -ErrorAction SilentlyContinue; exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }
+  old:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from != '') && contains(inputs.what, 'old') }}
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1', GH_TOKEN: '${{ github.token }}' }
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取安装包
+        run: |
+          Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 0
+          $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; gh run download $id -n installer -D dist
+      - name: 安装到中文带空格的文件夹
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8
+          $e=(Get-ChildItem dist\zimu-aigc-*.exe)[0].FullName; $p=Start-Process $e -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR="D:\装 在这里\工作台"','/LOG=setup.log' -PassThru -Wait; "exit $($p.ExitCode)"
+          Get-ChildItem 'D:\装 在这里\工作台' | Select Name,Length | Format-Table -Auto; if($p.ExitCode){ Get-Content setup.log -Tail 40; exit 1 }
+      - name: 原有的检查
+        if: always()
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $py="D:\装 在这里\工作台\app\runtime\python.exe"
+          python -m pip install -q imageio-ffmpeg; $env:ZIMU_FF=(python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())"); $env:ZIMU_STUB=(python -c "import pip._vendor.distlib as d,os;print(os.path.join(os.path.dirname(d.__file__),'t64.exe'))"); $env:PYTHONDONTWRITEBYTECODE='1'
+          Copy-Item "D:\装 在这里\工作台\app\win\models" win\models -Recurse -Force; Copy-Item 'D:\装 在这里\工作台\app\upscayl\*' upscayl -Include *.exe,*.dll; $fail=0; mkdir logs -Force | Out-Null
+          foreach($set in @(@('选用','叫法','安装','故障'),@('存储','独立版','LibTV'),@('在线画布','剪辑','国内AI'),@('细节','额度'))){
+            $ps=foreach($t in $set){ $p=Start-Process $py -ArgumentList '-B',"tests\${t}测试.py" -RedirectStandardOutput "logs\$t.txt" -RedirectStandardError "logs\$t.err.txt" -PassThru -NoNewWindow; $null=$p.Handle; [pscustomobject]@{t=$t;p=$p} }
+            foreach($x in $ps){ if(-not $x.p.WaitForExit(170000)){ $x.p.Kill($true); $fail++; "== $($x.t) 超时" } else { $fail+=[int]($x.p.ExitCode -ne 0); "== $($x.t) 退出码 $($x.p.ExitCode)" }; Get-Content "logs\$($x.t).txt","logs\$($x.t).err.txt" -Encoding utf8 -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^通过 ' -or $_ -match '^通过 \d' } | Select -First 40 }
+          }
+          "没过 $fail 组"; exit $fail
+      - name: 软件显卡放大
+        if: always()
+        timeout-minutes: 4
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $p='D:\装 在这里\工作台\app'; $edge=(Get-ChildItem 'C:\Program Files (x86)\Microsoft\Edge*\Application\*\vk_swiftshader_icd.json' | Select -First 1).DirectoryName; Copy-Item "$edge\vulkan-1.dll" "$p\upscayl"; New-Item 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers' -Force | New-ItemProperty -Name "$edge\vk_swiftshader_icd.json" -Value 0 -PropertyType DWord | Out-Null; "软件显卡 $edge";
+          & "$p\runtime\python.exe" -B win/soft.py $p; exit $LASTEXITCODE
+  live:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from != '') && contains(inputs.what, 'live') }}
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1', GH_TOKEN: '${{ github.token }}' }
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取安装包
+        run: |
+          Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 0
+          $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; gh run download $id -n installer -D dist
+      - name: 安装到中文带空格的文件夹
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8
+          $e=(Get-ChildItem dist\zimu-aigc-*.exe)[0].FullName; $p=Start-Process $e -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR="D:\装 在这里\工作台"','/LOG=setup.log' -PassThru -Wait; "exit $($p.ExitCode)"
+          Get-ChildItem 'D:\装 在这里\工作台' | Select Name,Length | Format-Table -Auto; if($p.ExitCode){ Get-Content setup.log -Tail 40; exit 1 }
+      - name: 真装官方小工具
+        if: always()
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $p='D:\装 在这里\工作台\app'; $env:ZIMU_HOME='D:\数据 中文\工作台'; $env:PYTHONDONTWRITEBYTECODE='1'
+          & "$p\runtime\python.exe" win/live.py $p agy libtv codex pins enlarge login; exit $LASTEXITCODE
+      - name: 真合成一条
+        if: always()
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $p='D:\装 在这里\工作台\app'; $env:ZIMU_HOME='D:\数据 中文\工作台'; $env:PYTHONDONTWRITEBYTECODE='1'
+          & "$p\runtime\python.exe" win/live.py $p montage remotion; $a=$LASTEXITCODE
+          python -m pip install -q imageio-ffmpeg; $env:ZIMU_FF=(python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())")
+          Copy-Item "$p\win\models" win\models -Recurse -Force; & "$p\runtime\python.exe" -B tests/剪辑测试.py; exit ($a+$LASTEXITCODE)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-login, path: shots, if-no-files-found: ignore }
+  renew:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from != '') && contains(inputs.what, 'renew') }}
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1', GH_TOKEN: '${{ github.token }}' }
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取安装包
+        run: |
+          Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 0
+          $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; gh run download $id -n installer -D dist
+      - name: 安装到中文带空格的文件夹
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8
+          $e=(Get-ChildItem dist\zimu-aigc-*.exe)[0].FullName; $p=Start-Process $e -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR="D:\装 在这里\工作台"','/LOG=setup.log' -PassThru -Wait; "exit $($p.ExitCode)"
+          Get-ChildItem 'D:\装 在这里\工作台' | Select Name,Length | Format-Table -Auto; if($p.ExitCode){ Get-Content setup.log -Tail 40; exit 1 }
+      - name: 自动更新和卸载
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $env:PYTHONDONTWRITEBYTECODE='1'; Copy-Item 'D:\装 在这里\工作台\app\runtime' D:\py -Recurse
+          & D:\py\python.exe win/renew.py 'D:\装 在这里\工作台'; exit $LASTEXITCODE
+  solo:
+    if: contains(inputs.what, 'solo')
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: .cache, key: "cache-1" }
+      - name: 打包资产独立版
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8
+          python -m pip install -q pillow
+          python win/build.py dist 资产
+      - uses: actions/upload-artifact@v4
+        with: { name: installer-asset, path: dist/*.exe, compression-level: 0 }
+      - name: 按默认位置安装再打开
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $e=(Get-ChildItem dist\zimu-asset-*.exe)[0].FullName; $p=Start-Process $e -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait; "exit $($p.ExitCode)"
+          $env:ZIMU_DEBUG_PORT='9334'; Start-Process "$env:LOCALAPPDATA\Programs\ZimuAssetStudio\子牧资产工作台.exe"
+          node win/see.mjs 9334 shots plan-solo.mjs; $bad=$LASTEXITCODE; Get-ChildItem "$env:LOCALAPPDATA" -Filter '子牧*' | Select Name; Get-Content "$env:LOCALAPPDATA\子牧资产工作台\日志.txt" -Encoding utf8 -Tail 30 -ErrorAction SilentlyContinue; exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-asset, path: shots }
+  walk:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from != '') && contains(inputs.what, 'walk') }}
+    strategy: { fail-fast: false, matrix: { os: "${{ fromJSON(contains(inputs.what, 'walk2') && '[\"windows-2025\",\"windows-2022\"]' || '[\"windows-2025\"]') }}" } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1', GH_TOKEN: '${{ github.token }}' }
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取安装包
+        run: |
+          $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; gh run download $id -n installer -D dist; python -m pip install -q pillow imageio-ffmpeg py-spy
+      - name: 从安装走到卸载，每一步截图
+        timeout-minutes: 14
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; mkdir walk -Force | Out-Null
+          $env:ZIMU_FF=(python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())"); $env:ZIMU_STUB=(python -c "import pip._vendor.distlib as d,os;print(os.path.join(os.path.dirname(d.__file__),'t64.exe'))"); $env:GRAB=(Get-Command python).Source
+          $env:APP_DIR="$env:LOCALAPPDATA\Programs\ZimuAIGCStudio"; $env:ZIMU_FAKE='1'; $env:ZIMU_FAKE_DELAY='1.5'; $env:ZIMU_DEBUG_PORT='9333'; $env:PORT_CDP='9333'; $env:OUT='walk'; $env:PYTHONDONTWRITEBYTECODE='1'
+          node win/walk/walk.mjs; $bad=$LASTEXITCODE; Get-Content "$env:LOCALAPPDATA\子牧AIGC工作台\日志.txt" -Encoding utf8 -Tail 40 -ErrorAction SilentlyContinue; exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "walk-${{ matrix.os }}", path: walk }
+  zhuser:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from != '') && contains(inputs.what, 'zhuser') }}
+    strategy: { fail-fast: false, matrix: { part: [走, 装] } }
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1', GH_TOKEN: '${{ github.token }}' }
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取安装包
+        run: |
+          $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; gh run download $id -n installer -D dist; python -m pip install -q imageio-ffmpeg
+      - name: 新建中文用户名的账号，用他的身份跑
+        timeout-minutes: 16
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $c='D:\c'; Copy-Item . $c -Recurse -Force; mkdir "$c\out" -Force | Out-Null
+          Copy-Item (python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())") "$c\ffmpeg.exe"; Copy-Item (python -c "import pip._vendor.distlib as d,os;print(os.path.join(os.path.dirname(d.__file__),'t64.exe'))") "$c\stub.exe"
+          @{ node=(Get-Command node).Source; ff="$c\ffmpeg.exe"; stub="$c\stub.exe" } | ConvertTo-Json | Set-Content "$c\where.json" -Encoding utf8
+          $word=ConvertTo-SecureString ('Aa1!'+[guid]::NewGuid().ToString('N')) -AsPlainText -Force; $name='张三 的电脑'; New-LocalUser $name -Password $word | Out-Null; Add-LocalGroupMember -SID S-1-5-32-545 -Member $name
+          icacls $c /grant '*S-1-5-32-545:(OI)(CI)F' /T /Q | Out-Null; Set-Service seclogon -StartupType Manual; Start-Service seclogon
+          $p=Start-Process (Get-Command pwsh).Source -Credential ([pscredential]::new($name,$word)) -LoadUserProfile -WorkingDirectory $c -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-Command',"& '$c\win\walk\user.ps1' ${{ matrix.part }} *> '$c\out\log.txt'; exit `$LASTEXITCODE" -PassThru; $null=$p.Handle
+          $end=(Get-Date).AddMinutes(14); while(-not $p.HasExited -and (Get-Date) -lt $end){ Start-Sleep 2 }; $done=$p.HasExited; Get-Content "$c\out\log.txt" -Encoding utf8; if(-not $done){ '没过 超时'; exit 1 }; "退出码 $($p.ExitCode)"; exit $p.ExitCode
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "zhuser-${{ strategy.job-index }}", path: 'D:\c\out' }
+  look:      # 看安装包里到底有什么：不该有教程，也不该有 Mac 的程序
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from != '') && contains(inputs.what, 'look') }}
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults: { run: { shell: pwsh } }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    permissions: { contents: read, actions: read }
+    steps:
+      - run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8; $id='${{ inputs.from }}'; if(-not $id){ $id='${{ github.run_id }}' }; $bad=0
+          foreach($n in 'installer','installer-asset'){
+            gh run download $id -R $env:GITHUB_REPOSITORY -n $n -D $n; $e=(Get-ChildItem $n\*.exe)[0]; $d="D:\$n"
+            $p=Start-Process $e.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$d" -PassThru -Wait; $all=Get-ChildItem $d -Recurse -File
+            "== $($e.Name) 装好退出码 $($p.ExitCode)，$($all.Count) 个文件"; Get-ChildItem $d,"$d\app" | ForEach-Object { $s=if($_.PSIsContainer){ (Get-ChildItem $_ -Recurse -File | Measure-Object Length -Sum).Sum }else{ $_.Length }; '{0,8:n1} MB  {1}' -f ($s/1MB),$_.FullName.Substring($d.Length) }
+            $no=$all | Where-Object { $_.FullName -match '教程|从零学会|\.pdf$|\.swift$|\.app\\|\.dylib$|\.html\.gz$' -or $_.Name -in 'zimu-tool','zimu-pins','media-info','upscayl-bin' }; $no | ForEach-Object { '不该有 ' + $_.FullName }; $bad+=@($no).Count }
+          "不该有的 $bad 个"; exit [Math]::Min($bad,1)

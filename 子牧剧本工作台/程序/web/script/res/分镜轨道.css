@@ -1,0 +1,83 @@
+/* 剧本页顶部：片名在左、按钮在右，同一行，谁也压不着谁 */
+.native-studio .top .topInner{min-height:58px;padding:9px clamp(14px,1.7vw,30px);justify-content:space-between;gap:20px}
+.nameplate{min-width:0;flex:1}.nameplate h1{margin:0;font-size:15px;line-height:1.4;font-weight:650;letter-spacing:-.01em}.nameplate p{margin:0;font-size:12px;line-height:1.5;color:var(--ui-muted);font-variant-numeric:tabular-nums}
+.nameplate :is(h1,p){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#status{margin-left:16px;font-size:12px}
+.top .actions{flex:none;flex-wrap:nowrap;gap:8px}.top .actions button{height:36px;min-height:36px;font-size:13px;padding-inline:13px}
+.native-studio #rightRail .reader,.native-studio #rightRail>#writingPane{border-top:1px solid var(--ui-line);border-top-left-radius:14px}
+#studioCenter{padding-top:2px}#studioCenter .chartHead{padding:14px 18px 12px}#studioCenter .chartHead .bar{margin-bottom:12px}.chartTools{margin-top:0}
+
+.views{display:inline-grid;grid-auto-flow:column;gap:2px;padding:3px;border-radius:12px;background:var(--control-surface)}
+#studioLayout .views button{min-height:32px;height:32px;padding:0 16px;border-radius:9px;background:none;font-size:13.5px;font-weight:600;color:var(--ui-secondary);box-shadow:none}
+#studioLayout .views button[aria-checked=true]{background:var(--ui-ink);color:var(--ui-on-fill)}
+.shotTools{display:flex;gap:7px;flex-wrap:wrap}#studioLayout .shotTools button{min-height:34px;height:34px;padding:0 13px;border-radius:10px;background:var(--control-surface);font-size:13px;font-weight:550}#studioLayout .shotTools button:enabled:hover{background:var(--control-hover)}
+#studioCenter .zoom button{height:32px;min-height:32px}.noShots{padding:60px;text-align:center;color:var(--ui-muted)}
+
+/* 轨道 */
+#tracks{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:92px max-content;align-content:start;border-top:1px solid var(--ui-line);outline:0;user-select:none;-webkit-user-select:none;scrollbar-width:thin}
+#tracks[hidden],#sheet[hidden]{display:none}
+.trackName{position:sticky;left:0;z-index:5;box-sizing:border-box;padding:12px 6px 0 18px;background:var(--ui-surface);border-right:1px solid var(--ui-line);border-bottom:1px solid var(--ui-line);box-shadow:-3px 0 0 var(--ui-surface)}
+.trackName b{display:block;font-size:13px;font-weight:620}.trackName small{display:block;margin-top:2px;font-size:10.5px;line-height:1.35;color:var(--ui-muted)}.trackName i{position:absolute;right:8px;transform:translateY(-50%);font:400 11px/1 var(--ui-font);color:var(--ui-muted)}
+.trackName:has(i) :is(b,small){display:block;max-width:34px}
+.track{position:relative;box-sizing:border-box;border-bottom:1px solid var(--ui-line)}
+#studioLayout .sceneTag{position:absolute;top:5px;height:24px;min-height:0;justify-content:flex-start;gap:7px;padding:0 9px;border-radius:7px;background:var(--control-surface);font-size:12px;overflow:hidden}.sceneTag b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.sceneTag small{color:var(--ui-muted);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.sceneName{position:absolute;top:3px;height:28px;min-height:0!important;padding:0 9px!important;font-size:12px}
+.ticks{position:absolute;inset:0;pointer-events:none}.tick{position:absolute;top:33px;padding-left:4px;border-left:1px solid var(--ui-line-strong);font:400 10px/12px var(--ui-font);font-variant-numeric:tabular-nums;color:var(--ui-muted)}
+.cell{position:absolute;top:6px;bottom:6px;box-sizing:border-box;border-radius:9px;outline:0;cursor:pointer;overflow:hidden;background:var(--control-surface);background-clip:padding-box;border-right:3px solid transparent}
+.cell:hover{background-color:var(--control-hover)}.cell.on{background-image:linear-gradient(var(--picked-wash),var(--picked-wash));box-shadow:inset 0 0 0 2px var(--picked-point)}.keys .cell:focus-visible{box-shadow:inset 0 0 0 2px var(--ui-ink)}
+.clip{border-radius:10px;color:var(--ui-ink)}.film{position:absolute;inset:0;background-size:auto 100%;background-repeat:repeat-x}.clip.pic{color:#fff}.clip.pic :is(.clipText,.secs){width:max-content;max-width:calc(100% - 26px);box-sizing:border-box;padding:3px 8px;border-radius:7px;background:#0c0c0ef2;color:#fff;font-weight:650;box-shadow:0 0 0 1px #ffffff2e,0 1px 5px #0006}.clip.pic .clipText{inset:6px auto auto 6px}.clip.pic .secs{left:6px}.clip.pic .trim{width:13px;background:#111113a8}.clip.on::after{content:"";position:absolute;inset:0;z-index:2;border-radius:10px;box-shadow:inset 0 0 0 2.5px var(--picked-point)}
+.clipText{position:absolute;z-index:2;inset:7px 12px auto 9px;display:flex;gap:7px;font-size:12px;white-space:nowrap}.clipText b{font-variant-numeric:tabular-nums}.clipText em{font-style:normal;overflow:hidden;text-overflow:ellipsis}.secs{position:absolute;z-index:2;left:9px;bottom:6px;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cell{contain:layout paint style}
+/* 整条轨道一起变，不许有的格子有、有的没有。data-level 由最短的一镜决定 */
+[data-level="2"] .clipText em,:is([data-level="0"],[data-level="1"]) :is(.clipText em,.secs,.trim,.cell .art,.look,.moveStill,.dot span,.sceneTag small),[data-level="0"] :is(.clipText,.eye>span,.move>span){display:none!important}
+:is([data-level="0"],[data-level="1"]) .cell{border-right-width:1px;border-radius:4px}:is([data-level="0"],[data-level="1"]) .clip.on::after{border-radius:4px}
+[data-level="1"] .clip.pic .clipText{background:#0c0c0ee6}[data-level="1"] .clipText{inset:7px 0 auto!important;width:auto!important;max-width:none!important;padding:0!important;justify-content:center;font-size:calc(var(--word) - 1px);letter-spacing:-.04em}
+[data-level="1"] :is(.eye,.move)>span:last-child{max-width:none;max-height:100%;padding:0;writing-mode:vertical-rl;letter-spacing:.08em;word-spacing:-.25em;font-size:var(--word);color:var(--ui-secondary)}
+[data-level="1"] .many>span:last-child{font-size:min(9.5px,var(--word));letter-spacing:0;word-spacing:-.4em}
+.trim{position:absolute;z-index:3;top:0;right:0;bottom:0;width:11px;cursor:ew-resize}.trim::after{content:"";position:absolute;top:50%;right:4px;width:3px;height:26px;margin-top:-13px;border-radius:2px;background:currentColor;opacity:.45}.trim:hover::after,.trimming .trim::after{opacity:1}
+.trimming,.trimming *{cursor:ew-resize!important}.lifting,.lifting *{cursor:ns-resize!important}
+.sizeLine{position:absolute;inset:0}.sizeLine .grid{stroke:var(--plot-grid);fill:none}.sizeLine .line{stroke:var(--plot-line);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}.sizeLine .inside{stroke-dasharray:3 4}
+#studioLayout .dot{position:absolute;width:26px;height:26px;min-height:0;margin:-13px 0 0 -13px;padding:0;border-radius:50%;background:none;cursor:ns-resize;touch-action:none;overflow:visible}.dot::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--plot-line);box-shadow:0 0 0 3px var(--ui-surface)}.dot.open::before{background:var(--ui-surface);border:1.6px solid var(--plot-line);box-sizing:border-box}.dot.on::before{background:var(--picked-point);width:12px;height:12px}.dot span{position:absolute;left:50%;top:-9px;transform:translateX(-50%);font-size:11px;font-weight:500;color:var(--ui-secondary);background:var(--ui-surface);padding:0 3px;border-radius:4px;pointer-events:none}
+.eye,.move{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;color:var(--ui-body);white-space:nowrap}.eye>span,.move>span:last-child{max-width:100%;padding:0 4px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
+#studioCenter{user-select:none;-webkit-user-select:none}#studioCenter :is(#sheet,input,textarea,[contenteditable]){user-select:text;-webkit-user-select:text}
+
+.fileActions{display:flex;gap:6px}#desk .fileActions button,.fileActions button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.fileActions svg{width:15px;height:15px;flex:none}
+#excerptHeading small{margin-left:6px;font-size:11px;font-weight:400;color:var(--ui-muted)}
+
+/* 看图选 */
+#shotPicker{position:fixed;inset:auto;margin:0;padding:8px;border:0;border-radius:16px;grid-template-columns:repeat(4,124px);gap:4px;background:var(--ui-float);color:var(--ui-ink);box-shadow:var(--menu-shadow)}#shotPicker:popover-open{display:grid}#shotPicker[data-kind=pitch]{grid-template-columns:repeat(5,124px)}
+#shotPicker button{display:grid;justify-items:center;gap:3px;height:auto;min-height:0;padding:10px 4px 8px;border:0;border-radius:10px;background:none;box-shadow:none;transform:none;outline-offset:-2px}#shotPicker button:hover{background:var(--float-hover)}#shotPicker [aria-selected=true]{background:var(--float-hover);box-shadow:inset 0 0 0 2px var(--picked-point)}
+#shotPicker .look{height:62px;display:grid;place-items:center}#shotPicker b{font-size:12.5px;font-weight:600}#shotPicker small{font-size:10.5px;color:var(--ui-secondary)}
+
+#shotPicker .art{width:104px}
+#shotPicker{max-height:calc(100vh - 16px);box-sizing:border-box;overflow:auto;scrollbar-width:thin}#shotPicker[data-kind=motion] [data-value]{padding:7px 4px 6px;gap:1px}#shotPicker[data-kind=motion] .look{height:50px}#shotPicker[data-kind=motion] .art{width:84px}
+#shotPicker .ownMove{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-start;gap:10px;height:40px;padding:0 14px;background:var(--float-hover)}#shotPicker .ownMove small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+#shotPicker[data-make]{padding:14px 16px 16px}#shotPicker[data-make]:popover-open{display:block;width:540px}#shotPicker .moveMaker button{display:inline-flex;padding:0 11px;background:color-mix(in srgb,var(--ui-ink) 7%,transparent);border-radius:9px;height:30px}#shotPicker .moveMaker button:hover{background:color-mix(in srgb,var(--ui-ink) 12%,transparent)}
+
+/* 分镜头表 */
+[data-view=table]:not(.has-inspector) .railTab{display:none}
+#sheet{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--ui-line);scrollbar-width:thin}
+#sheet table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;min-width:1300px;font-size:13px}
+#sheet :is(td,th){padding:8px;border:solid var(--ui-line);border-width:0 1px 1px 0;vertical-align:top;text-align:left;font-weight:400}
+#sheet thead th{position:sticky;top:0;z-index:3;padding:9px 10px;background:var(--ui-panel-strip);font-size:12px;font-weight:600;color:var(--ui-secondary)}#sheet tr>th:first-child{position:sticky;left:0;z-index:2;background:var(--ui-surface);text-align:center}#sheet thead th:first-child{z-index:4;background:var(--ui-panel-strip)}
+#sheet tr.cut>:is(td,th){border-top:2px solid var(--ui-line-strong)}#sheet tr.on>th:first-child{box-shadow:inset 3px 0 var(--picked-point)}#sheet tr.on>td:not(.scene){background:var(--ui-panel-strip)}
+#sheet tbody th{vertical-align:middle}#sheet tbody th b{display:block;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.write{min-height:26px;padding:4px 6px;border-radius:7px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;outline:0;cursor:text}.write:hover{background:var(--ui-field)}.write:focus{background:var(--ui-field);box-shadow:inset 0 0 0 1.5px var(--ui-ink)}.write:empty::before{content:attr(data-hint);color:var(--ui-placeholder)}.headline,.sceneTitle{font-weight:620}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.stay{position:sticky;top:44px;display:grid;justify-items:start;gap:6px}#sheet .placeInput{width:100%;min-height:30px;padding:3px 7px;font-size:13px;border-color:transparent;background:var(--ui-field)}
+#studioLayout .chip{min-height:26px;height:26px;padding:0 10px;border-radius:8px;background:var(--control-surface);font-size:12px}#studioLayout .chip:hover{background:var(--control-hover)}
+#studioLayout .pickCell{display:grid;justify-items:center;gap:5px;width:100%;height:auto;min-height:0;padding:7px 2px;border-radius:9px;background:none;font-size:12.5px;font-weight:500;white-space:normal}#studioLayout .pickCell:hover{background:var(--control-hover)}
+#studioLayout .boardCell{position:relative;display:block;width:100%;aspect-ratio:16/9;height:auto;min-height:0;padding:0;border-radius:8px;overflow:hidden;background:var(--board-matte)}.boardCell img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#studioLayout .boardCell.empty{background:var(--ui-field);color:var(--ui-muted);font-size:12px}
+.secCell{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--ui-muted)}#sheet .secCell input{width:42px;min-height:30px;padding:3px 5px;border-color:transparent;background:var(--ui-field);text-align:center;font-size:13.5px;color:var(--ui-ink);appearance:textfield;-moz-appearance:textfield}#sheet .secCell input::-webkit-inner-spin-button{display:none}
+
+@media(max-width:1180px){.top .actions{gap:6px}.top .actions button{padding-inline:10px;font-size:12.5px}#status{display:none}}
+@media(prefers-reduced-motion:reduce){.look *,.aim,.aim *{animation:none!important}}
+#sheet .art{width:78px;max-width:100%}
+/* 窗口再宽，标题和按钮也和下面的卡片左右对齐 */
+.native-studio .top .topInner{width:100%}
+
+/* 镜号只是序号；鼠标移上去，下面才出现「⋯」 */
+#studioLayout .shotMore{position:absolute;z-index:3;width:30px;height:20px;min-height:0;padding:0;border-radius:7px;background:var(--control-surface);font-size:13px;line-height:1;opacity:0;transition:opacity .12s}#studioLayout .shotMore:hover{background:var(--control-hover)}
+#studioLayout :is(th:hover .shotMore,.clip:hover .shotMore,.shotMore:focus-visible){opacity:1}
+#sheet .shotMore{left:50%;top:calc(50% + 13px);margin-left:-15px}#tracks .shotMore{left:7px;top:33px;color:var(--ui-ink)}:is([data-level="0"],[data-level="1"]) .shotMore{display:none}
+.pickWash{position:absolute;z-index:1;top:0;bottom:0;background:var(--picked-wash);border-radius:9px;pointer-events:none}
+#shotPicker .moveMaker .mk[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--picked-point);background:color-mix(in srgb,var(--picked-point) 8%,transparent)}#shotPicker .moveMaker .mkGo{height:36px;padding:0 16px;background:var(--ui-ink);color:var(--ui-surface)}#shotPicker .moveMaker .mkGo:hover{background:color-mix(in srgb,var(--ui-ink) 86%,var(--ui-surface))}
+#shotPicker .moveMaker .mkAdd{height:auto;min-height:44px;padding:8px 14px;border:1px dashed var(--ui-line-strong);background:none}#shotPicker .moveMaker .mkAdd small{font-size:11.5px}#studioLayout .pickCell .moveStill{width:70px;border-radius:8px}#shotPicker .mkUsed .mk:has(.moveStill){height:36px;padding-left:4px}

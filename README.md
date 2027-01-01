@@ -4,7 +4,7 @@
 
 剧本 → 资产 → 调色 → 提示词 → 视频 → 剪辑，六步共用一套素材。上一步定稿的东西，下一步直接能用，不用在好几个软件之间来回倒文件。
 
-**[下载安装](https://github.com/zimu0115/zimu-aigc-studio/releases/latest)** · **[在线图文教程](https://zimu0115.github.io/zimu-aigc-studio/)** · [45 分钟课堂教案](https://zimu0115.github.io/zimu-aigc-studio/#lesson) · [旧按钮去哪了](https://zimu0115.github.io/zimu-aigc-studio/#updates) · [六步都做什么](#六步都做什么) · [接了哪些 AI](#接了哪些-ai) · [常见问题](#常见问题)
+**[下载安装](#安装)** · **[四个软件怎么选](#四个软件按需要装)** · **[在线图文教程](https://zimu0115.github.io/zimu-aigc-studio/)** · [45 分钟课堂教案](https://zimu0115.github.io/zimu-aigc-studio/#lesson) · [旧按钮去哪了](https://zimu0115.github.io/zimu-aigc-studio/#updates) · [六步都做什么](#六步都做什么) · [接了哪些 AI](#接了哪些-ai) · [常见问题](#常见问题)
 
 联合开发者：[@大冰🧊](https://github.com/dabingfy-dot) @子牧🪵
 
@@ -13,6 +13,19 @@
 <sub>《打烊以后》片段。故事、人物、场景、画面和剪辑，都是在这个工作台里一步步做出来的，全片 36 秒。</sub>
 
 > **源码公开，个人非商业使用免费。** 正式付费学员可申请个人商业授权，往届免费补领。企业团队与收费教学另行授权。[查看许可与签约方式](许可说明.md)
+
+## 四个软件，按需要装
+
+要从头做到尾，装总工作台就够了。只做其中一步的，可以单独装下面三个小软件，界面更清爽。四个可以同时装，项目各存各的，互不影响。
+
+| | 软件 | 做什么 | 适合 |
+|---|---|---|---|
+| <img src="教程/图/图标_总台.png" width="56" alt="总工作台图标"> | **子牧AIGC工作台**（总工作台） | 剧本、资产、调色、提示词、视频、剪辑，六步全有 | 想在一个软件里把片子做完 |
+| <img src="教程/图/图标_资产.png" width="56" alt="资产工作台图标"> | **子牧资产工作台** | 人物、场景、道具、音色和调色 | 只需要定角色、画场景 |
+| <img src="教程/图/图标_视频.png" width="56" alt="视频生成工作台图标"> | **子牧视频生成工作台** | 放进剧本和参考图，写提示词、生成视频 | 已经有剧本和图，只差出片 |
+| <img src="教程/图/图标_剧本.png" width="56" alt="剧本工作台图标"> | **子牧剧本工作台** | 讨论剧本、拆分镜、画黑白预演 | 只写剧本、做分镜 |
+
+下面的介绍按总工作台的六步来写。三个独立软件用的是同一套功能，只留下自己那几步。
 
 ## 它解决什么问题
 
@@ -31,7 +44,7 @@
 
 ## 六步都做什么
 
-> 以下操作图按 Mac 总工作台 2.0.7 编写。先在「全局设置 → 更新」查看已安装版本。公开安装包可能较早，部分入口会不同。图中使用演示项目，账号、用量和生成结果均为示意。
+> 以下操作图按 Mac 总工作台 2.0.7 编写。版本较早的话，先到「全局设置 → 更新」升级。图中使用演示项目，账号、用量和生成结果均为示意。
 
 ### 1　剧本：从一句想法到分镜表
 
@@ -147,7 +160,7 @@
 
 ## 需要什么
 
-- **Mac**：M 系列芯片，macOS 13 或更新。Intel 芯片的 Mac 用不了。
+- **Mac**：M 系列芯片，macOS 13 或更新（视频生成工作台要 macOS 14 或更新）。Intel 芯片的 Mac 用不了。
 - **Windows**：64 位的 Windows 10 或 11。高清放大要有能用的显卡和驱动，没有也不影响别的功能。
 - 能正常访问你要用的 AI 平台的网络。
 - 自己的 AI 账号：Gemini、Codex、豆包（TRAE）、Kimi、DeepSeek（CodeBuddy）至少有一个；生成视频还要连一个平台，例如 LibTV 或可灵。
@@ -156,12 +169,16 @@
 
 ## 安装
 
-到 [Releases](https://github.com/zimu0115/zimu-aigc-studio/releases/latest) 下载，按自己的电脑选：
+先选软件，再按自己的电脑选安装包：
 
-| 你的电脑 | 下载这个 |
-|---|---|
-| Windows 10 / 11 | `zimu-aigc-…-windows-x64.exe` |
-| M 系列芯片的 Mac | `zimu-aigc-…-mac-arm64.zip` |
+| 软件 | Windows 10 / 11 | M 系列芯片的 Mac |
+|---|---|---|
+| 总工作台 2.0.7 | [下载 exe](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.7/zimu-aigc-2.0.7-windows-x64.exe) | [下载 zip](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.7/zimu-aigc-2.0.7-mac-arm64.zip) |
+| 资产工作台 2.0.7 | [下载 exe](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.7/zimu-asset-2.0.7-windows-x64.exe) | [下载 zip](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.7/zimu-asset-2.0.7-mac-arm64.zip) |
+| 视频生成工作台 1.2.9 | [下载 exe](https://github.com/zimu0115/zimu-aigc-studio/releases/download/video-v1.2.9/zimu-video-1.2.9-windows-x64.exe) | [下载 zip](https://github.com/zimu0115/zimu-aigc-studio/releases/download/video-v1.2.9/zimu-video-1.2.9-mac-arm64.zip) |
+| 剧本工作台 1.0.7 | [下载 exe](https://github.com/zimu0115/zimu-aigc-studio/releases/download/script-v1.0.7/zimu-script-1.0.7-windows-x64.exe) | [下载 zip](https://github.com/zimu0115/zimu-aigc-studio/releases/download/script-v1.0.7/zimu-script-1.0.7-mac-arm64.zip) |
+
+每一版更新了什么，见 [全部版本](https://github.com/zimu0115/zimu-aigc-studio/releases)。
 
 **Windows**
 
@@ -175,9 +192,9 @@
 
 **第一次打开**，跟着「首次使用引导」装好需要的工具、登录账号，给第一部片子起个名字，就可以用了。登录都在官方网页上完成，工作台看不到你的密码。
 
-软件每天检查一次新版本。有新版时会先列出改了什么、更新包多大，点「重启更新」才会换，换之前会先备份。
+四个软件都会每天检查一次自己的新版本。有新版时会先列出改了什么、更新包多大，点「重启更新」才会换，换之前会先备份。
 
-Windows 版是新出的：在云端的 Windows 上从安装到剪辑完整走过，还没有在很多种家用电脑上试过。遇到问题请到 [Issues](https://github.com/zimu0115/zimu-aigc-studio/issues) 告诉我们。
+Windows 版：四个软件都在云端的 Windows 上从安装到卸载完整走过，还没有在很多种家用电脑上试过。遇到问题请到 [Issues](https://github.com/zimu0115/zimu-aigc-studio/issues) 告诉我们。
 
 ## 常见问题
 
@@ -221,7 +238,7 @@ Windows 版是新出的：在云端的 Windows 上从安装到剪辑完整走过
 
 ## 你的东西存在哪里
 
-项目和图片都存在你自己的电脑上，默认在「影片」（Windows 是「视频」）里的「子牧AIGC成果」，可以在设置里换。每个项目按剧本、资产、调色、提示词、视频、剪辑分好文件夹。
+项目和图片都存在你自己的电脑上，默认在「影片」（Windows 是「视频」）里，总工作台的文件夹叫「子牧AIGC成果」，另外三个软件各有自己的文件夹，都可以在设置里换。每个项目按剧本、资产、调色、提示词、视频、剪辑分好文件夹。
 
 只有你确认生成或让 AI 处理时，才会把那次用到的文字和图片发给你选的 AI 平台。自己填的 API 密钥只保存在这台电脑上。
 
@@ -231,22 +248,23 @@ Windows 版是新出的：在云端的 Windows 上从安装到剪辑完整走过
 
 | 文件夹 | 里面是什么 |
 |---|---|
-| `web/` | 六个页面的界面 |
-| `video/` | 视频生成、提示词和各平台的连接 |
-| `rules/` | 给 AI 看的规则：各视频模型的提示词写法、人物资产、调色、剪辑 |
-| `native/` | Mac 外壳，以及打包、发布脚本 |
-| `win/` | Windows 外壳、安装程序、打包脚本，以及从安装走到剪辑的自动检查 |
-| `upscayl/` | 本机放大图片的程序和模型 |
-| `tests/` | 测试用的假平台，不会花积分 |
+| `子牧AIGC工作台/` | 总工作台 |
+| `子牧资产工作台 2/` | 资产工作台（文件夹名里的 2 是内部编号，软件名没有） |
+| `子牧视频生成工作台/` | 视频生成工作台 |
+| `子牧剧本工作台/` | 剧本工作台 |
+| `公共依赖/` | 本机放大图片的程序和模型，几个小工具的源码 |
+| `Windows/` | Windows 外壳、安装程序、打包脚本，以及从安装走到卸载的自动检查 |
 | `教程/` | 图文教程和这里用到的截图 |
 
-自己打包 Mac 版：先装好苹果的命令行开发工具（在「终端」运行 `xcode-select --install`），再运行：
+每个软件的 `程序/` 里，`web/` 是界面，`video/` 是视频生成和各平台的连接，`rules/` 是给 AI 看的规则，`native/` 是 Mac 外壳，`tests/` 是测试用的假平台，不会花积分。
+
+自己打包 Mac 版：先装好苹果的命令行开发工具（在「终端」运行 `xcode-select --install`），再运行下面这句，最后的数字 1 是总台、2 是资产、3 是视频生成、4 是剧本：
 
 ```bash
-python3 native/build.py 输出文件夹
+/usr/bin/python3 打包.py 1
 ```
 
-第一次会自动下载 Python 运行环境。Windows 版在 Windows 上运行 `python win/build.py 输出文件夹`，或者用 `.github/workflows/build.yml` 在云端打包。发布新版本的步骤见 [发布说明.md](发布说明.md)。
+第一次会自动下载 Python 运行环境。Windows 版在 Windows 上运行 `python Windows/build.py 1 输出文件夹`，或者用 `.github/workflows/build.yml` 在云端打包。发布新版本的步骤见 [发布说明.md](发布说明.md)。
 
 ## 许可与商业授权
 

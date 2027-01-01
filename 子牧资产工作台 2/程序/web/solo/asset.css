@@ -1,0 +1,504 @@
+/* 独立的「子牧资产工作台」：新建台的样子，以及去掉用不上的几块。颜色都跟着原来的浅色、深色走。 */
+.zimuTabs{display:none!important}
+#flowInfo,#inspector .block:has([data-a="link"]){display:none}
+.solo{--solo-ink:#111113;--solo-on:#fff;--solo-well:#f1f1f4;--solo-card:#fff;--solo-line:rgb(0 0 0/8%);--solo-mid:#6e6e73}
+.solo.dark{--solo-ink:#f5f5f7;--solo-on:#111113;--solo-well:#2a2a2f;--solo-card:#1c1c20;--solo-line:rgb(255 255 255/10%);--solo-mid:#a5a5ab}
+/* 左栏最上面的「新建」 */
+#library .inside{padding-top:14px}
+.soloNew{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;height:38px;margin:0 12px 10px;border-radius:12px;background:var(--solo-well);font-weight:600;font-size:13px}
+.soloNew:hover{background:color-mix(in srgb,var(--solo-ink) 11%,var(--solo-well))}.soloNew.on{background:var(--solo-ink);color:var(--solo-on)}
+.soloNew svg{width:16px;height:16px}.soloNew .easySpin{margin:0}
+.treehead [data-a="create"]{display:none}
+/* 新建台开着时：右边的设定和收起按钮都让开，左栏不再高亮原来那一项 */
+#desk.composing #inspector,#desk.composing #foldR,#desk.composing #sashR{display:none}
+#desk.composing .entity.current{background:none}
+.soloStage{overflow:hidden;padding:0}
+.soloScroll{position:absolute;inset:0;overflow:auto;scrollbar-gutter:stable both-edges}
+.soloDesk{box-sizing:border-box;width:min(760px,100% - 40px);min-height:100%;margin:0 auto;padding:36px 0 48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.soloDesk.result{width:min(980px,100% - 40px);justify-content:flex-start}
+.soloDesk h2{margin:0;font-size:25px;font-weight:680;letter-spacing:-.3px}
+.soloDesk>.zSeg{width:260px}
+.soloCard{box-sizing:border-box;width:100%;padding:18px;border-radius:22px;background:var(--solo-card);border:1px solid var(--solo-line);box-shadow:0 1px 2px rgb(0 0 0/3%),0 10px 34px rgb(0 0 0/5%);display:grid;gap:16px}
+.dark .soloCard{box-shadow:none}
+.soloCard textarea,.soloCard input{box-sizing:border-box;width:100%;border:0;outline:0;border-radius:14px;background:var(--solo-well);color:inherit;font:inherit;font-size:14px;line-height:1.65;padding:12px 14px;resize:none;user-select:text;-webkit-user-select:text}
+.soloCard textarea:focus,.soloCard input:focus{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--solo-ink) 38%,transparent)}
+.soloPicks{display:grid;gap:9px}.soloPicks>div{display:grid;grid-template-columns:52px 1fr;align-items:start}
+.soloPicks span{font-size:12.5px;line-height:28px;color:var(--solo-mid)}.soloPicks p{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.soloPicks button{height:28px;padding:0 12px;border-radius:9px;font-size:12.5px;background:var(--solo-well)}
+.soloPicks button:hover{background:color-mix(in srgb,var(--solo-ink) 11%,var(--solo-well))}
+.soloPicks button[aria-pressed=true]{background:var(--solo-ink);color:var(--solo-on)}
+.soloGo{display:flex;align-items:center;gap:10px}.soloGo>span{flex:1;min-width:0;font-size:12.5px;color:var(--solo-mid)}.soloGo>button{flex:none;height:38px;padding:0 18px;border-radius:12px;font-weight:600}.soloGo>input{flex:1;min-width:0;height:38px;padding:0 14px;font-size:13px}
+.soloBad{margin:0;font-size:13px;color:#d1431f}
+.soloPeople strong{font-size:13px}.soloPeople p{display:flex;flex-wrap:wrap;gap:8px;margin:0}.soloPeople{gap:12px}.soloPeople button{height:32px;padding:0 14px;border-radius:10px}
+/* 图生图：怎么用、从哪来 */
+.soloUse{display:grid;grid-template-columns:1fr 1fr;gap:10px}.soloUse button,.soloSource{display:grid;gap:3px;height:auto;padding:13px 15px;border-radius:15px;text-align:left;justify-items:start;justify-content:start;background:var(--solo-well);white-space:normal}
+.soloUse b,.soloSource b{font-size:13.5px;font-weight:620}.soloUse small,.soloSource small{font-size:12px;line-height:1.5;color:var(--solo-mid)}
+.soloUse button[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--solo-ink)}
+.soloUse button:hover,.soloSource:hover{background:color-mix(in srgb,var(--solo-ink) 8%,var(--solo-well))}
+.soloFrom{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.soloSource svg{width:19px;height:19px;margin-bottom:5px}
+/* 对话：用户的话在右，AI 的回复在下 */
+.soloSaid{align-self:flex-end;display:flex;flex-direction:row-reverse;align-items:center;gap:8px;max-width:78%}
+.soloSaid p{margin:0;padding:11px 16px;border-radius:18px 18px 5px 18px;background:var(--solo-ink);color:var(--solo-on);font-size:13.5px;line-height:1.6;white-space:pre-wrap;max-height:132px;overflow:auto;user-select:text;-webkit-user-select:text}
+.soloWait{display:flex;align-items:center;gap:10px;font-size:13.5px}.soloWait .easySpin{margin:0}.soloWait small{flex:1;color:var(--solo-mid);font-variant-numeric:tabular-nums}.soloWait button{height:32px;padding:0 14px;border-radius:10px}
+.soloWho .zSeg{width:auto;max-width:520px}
+.soloReply header{display:grid;gap:3px}.soloReply h3{margin:0;font-size:19px;font-weight:660}.soloReply header p,.soloFacts{margin:0;color:var(--solo-mid);font-size:13px;line-height:1.6}
+.soloFacts{user-select:text;-webkit-user-select:text}.soloReply h4{margin:0;font-size:13px;font-weight:620}
+.soloWays{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:-6px}
+.soloWays button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;height:auto;padding:15px;border-radius:17px;text-align:left;white-space:normal;background:var(--solo-well);transition:box-shadow .16s}
+.soloWays button:hover{background:color-mix(in srgb,var(--solo-ink) 7%,var(--solo-well))}.soloWays button[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--solo-ink)}
+.soloWays b{display:flex;align-items:center;justify-content:space-between;font-size:14.5px;font-weight:640}.soloWays svg{width:17px;height:17px;opacity:0}.soloWays [aria-checked=true] svg{opacity:1}
+.soloWays button>span{font-size:13px;line-height:1.55}.soloWays ul{list-style:none;margin:2px 0 0;padding:9px 0 0;border-top:1px solid var(--solo-line);display:grid;gap:6px;font-size:12px;line-height:1.55;color:var(--solo-mid)}
+.soloWays li{display:grid;grid-template-columns:34px 1fr}.soloWays i{font-style:normal;opacity:.75}.soloWays li span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.soloPrompt summary{cursor:default;font-size:13px;color:var(--solo-mid);list-style:none;display:flex;align-items:center;gap:6px}.soloPrompt summary::-webkit-details-marker{display:none}
+.soloPrompt summary::before{content:"";width:6px;height:6px;border-right:1.6px solid;border-bottom:1.6px solid;transform:rotate(-45deg);transition:transform .16s}.soloPrompt[open] summary::before{transform:rotate(45deg)}
+.soloPrompt textarea{margin-top:10px;font-size:13px}
+.solo button[data-solo]:focus-visible{outline:2px solid color-mix(in srgb,var(--solo-ink) 55%,transparent);outline-offset:2px}
+@media(max-width:900px){.soloFrom{grid-template-columns:1fr}.soloSource{grid-template-columns:auto 1fr;column-gap:10px}.soloSource svg{grid-row:span 2;margin:0;align-self:center}.soloUse{grid-template-columns:1fr}.soloGo{flex-wrap:wrap}.soloGo>span,.soloGo>input{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.soloWays button,.soloPrompt summary::before{transition:none}}
+.composing #heading{display:none}#desk.composing #stage{margin-top:14px}
+.soloBack{position:absolute;z-index:2;left:16px;top:14px}
+@media(max-width:1280px){.soloBack+.soloScroll .soloDesk{padding-top:58px}}
+/* ZIMU-PERSON-CSS start */
+/* 独立版 · 资产讨论。新建和讨论是固定主入口，跟随明暗主题。 */
+#library .soloNew{background:var(--solo-ink);color:var(--solo-on)}
+#library .soloNew:enabled:hover{opacity:.9}
+#library .soloNew:active{opacity:.78}
+#heading:has(.pd-action) .soft.tiny{color:var(--secondary);background:transparent;font-weight:500}
+#heading:has(.pd-action) .soft.tiny:hover{color:var(--fg);background:var(--fill)}
+#heading .pd-action{flex:none;min-height:35px;padding:7px 15px;border-radius:11px;font-size:13.5px;gap:7px;box-shadow:0 1px 3px rgb(0 0 0 / 10%)}
+#heading .pd-action .ic{width:16px;height:16px}
+#pop .pd-draft-row{max-width:100%}
+#pop .pd-draft-row span{min-width:0}
+#stage.soloStage:has(.pd){background:var(--bg);box-shadow:none;container:person / inline-size;margin-top:0}
+/* 把页边距留给标题和内容，让对话区可以一直滚到窗口右缘。 */
+#stage.soloStage:has(.pd:not(.editing)){margin-inline:0;--pd-edge:17px}
+@container (max-width:570px){
+ #stage.soloStage:has(.pd:not(.editing)){--pd-edge:10px}
+}
+.pd:not(.editing) :is(.pd-title,.pd-columns){margin-inline:var(--pd-edge)}
+.pd{--pd-rail:10px;position:absolute;inset:0;display:flex;flex-direction:column;color:var(--fg);text-align:left;overflow:hidden}
+.pd .solid,#heading .pd-action{background:var(--solo-ink);color:var(--solo-on);font-weight:600}
+.pd .soft{background:var(--fill);color:var(--fg)}
+.pd button:not(.icon){min-height:34px;padding:7px 13px;border-radius:11px}
+.pd button.tiny{min-height:28px;padding:4px 10px;border-radius:8px}
+.pd .solid:enabled:hover,#heading .pd-action:hover{opacity:.85}
+.pd .soft:enabled:hover,.pd-link:hover{background:var(--hover)}
+.pd button:disabled{cursor:default}
+.pd button:focus-visible,.pd summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.pd-title,.pd-entry,.pd-panel>header,.pd-offer footer,.pd-compose footer,.pd-meta,.pd-refs{display:flex;align-items:center;gap:9px}
+.pd-title{padding:15px 4px 18px;flex:none;gap:10px}
+.pd-title h2{font-size:19px;letter-spacing:-.25px;margin:0;line-height:1.4;flex:none}
+.pd-title>span{color:var(--secondary);font-size:14px}
+.pd-entry{margin-left:auto;gap:8px}
+.pd-entry .pd-link{color:var(--secondary)}
+.pd-entry .pd-edit{min-height:37px;padding-inline:16px}
+.pd.editing .pd-edit,.pd.editing .pd-import[data-person="image"],.pd .pd-meta [hidden]{display:none}
+/* 整块对话区的一半宽，在这里先算成具体数字。放到 .pd-talk 里面再算，量到的会是中间那一栏，滚动条就贴不到窗口右边。 */
+@property --pd-half{syntax:'<length>';inherits:true;initial-value:0px}
+.pd-columns{--pd-half:50cqw;flex:1;display:grid;grid-template-columns:minmax(0,1fr);min-height:0;gap:18px;padding:0 3px 7px}
+.pd.editing .pd-columns{grid-template-columns:minmax(0,1fr) minmax(316px,39%)}
+.pd-talk{min-width:0;min-height:0;display:flex;flex-direction:column;width:min(788px,100%);margin-inline:auto}
+.pd:not(.editing) .pd-talk{padding-bottom:clamp(5px,3vh,30px)}
+.pd-compose,.pd-panel,.pd-offer{background:var(--surface);border:1px solid var(--solo-line);border-radius:18px}
+.pd summary{list-style:none;cursor:pointer}
+.pd summary::-webkit-details-marker{display:none}
+/* 新建时只有一份设定，确认后折成对话区顶部的摘要。 */
+#pd-tags{
+ container:pdTags / inline-size;min-width:0;width:100%;overflow:hidden;flex:none;color:var(--fg);
+ background:var(--surface);border:1px solid var(--solo-line);border-radius:17px
+}
+.pd-welcome #pd-tags{box-shadow:0 4px 16px rgb(0 0 0 / 3%)}
+#pd-tags [hidden]{display:none}
+/* 整行的灰底由外框裁切，标题按下时不跟随普通按钮缩放。 */
+#pd-tags header{display:flex;align-items:center;min-width:0;width:100%;cursor:pointer;transition:background-color .14s}
+#pd-tags header:hover,#pd-tags header:focus-within{background:var(--fill)}
+#pd-tags header:active{background:var(--hover)}
+#pd-tags .pd-tag-toggle{
+ flex:1;display:flex;align-items:center;gap:9px;min-width:0;transform:none;transition:none;
+ justify-content:flex-start;text-align:left;min-height:46px;padding:10px 10px 10px 17px;border-radius:0;background:none
+}
+#pd-tags .pd-tag-toggle:focus-visible{outline-offset:-3px;border-radius:14px}
+#pd-tags .pd-tag-toggle b{font-size:13.5px;font-weight:600}
+#pd-tags .pd-disclosure{display:grid;place-items:center;flex:0 0 42px;height:46px;color:var(--secondary)}
+#pd-tags .pd-disclosure .ic{width:14px;height:14px}
+#pd-tags .pd-tag-toggle[aria-expanded=true]~.pd-disclosure .ic{transform:rotate(180deg)}
+#pd-picked{flex:1;color:var(--secondary);font-size:12.5px;font-weight:400}
+#pd-tags :is(.pd-reset,.pd-send-settings){flex:none;min-height:32px;padding-inline:10px;transform:none}
+#pd-tags :is(.pd-reset,.pd-send-settings):disabled{cursor:default;pointer-events:auto}
+#pd-tags .pd-reset{background:none;color:var(--secondary);font-weight:400}
+#pd-tags .pd-reset:enabled:hover{background:var(--hover);color:var(--fg)}
+#pd-tags .pd-reset:disabled{color:var(--muted);opacity:.8}
+#pd-tags .pd-send-settings{margin-right:6px;background:#ebebee;color:#35353a;font-weight:600;font-size:13px}
+#pd-tags .pd-send-settings:enabled:hover{background:#dfdfe3}
+#pd-tags .pd-send-settings:disabled{color:#78787f;opacity:1}
+#pd-options,.pd-quick-tags{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+#pd-options{padding:9px 17px 17px}
+.pd-quick-tags{container:pdTags / inline-size}
+.pd-talk>#pd-tags #pd-options{max-height:min(44vh,390px);overflow:hidden scroll;overscroll-behavior:contain}
+.pd-tag-row{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:start;gap:6px}
+.pd-tag-row>span,.pd-bio{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--secondary);min-height:29px}
+.pd-tag-row>span>.ic,.pd-bio>.ic{width:15px;height:15px}
+.pd-tag-row small,.pd-bio small{color:var(--muted);font-size:10.5px;font-weight:400}
+.pd-chips{display:flex;flex-wrap:wrap;gap:6px}
+/* 换性别后仍然展示已选的气质，收起时只折叠其余未选项。 */
+.pd-traits:not(.expanded,.pd-traits-moving) .pd-chip:nth-child(n+9)[aria-pressed=false]{display:none}
+.pd-traits.pd-traits-moving{overflow:clip;min-height:0;align-content:flex-start}
+:is(#pd-tags,.pd-quick-tags) .pd-more-traits{
+ display:inline-flex;align-items:center;gap:7px;min-height:29px;padding:4px 10px;
+ border-radius:9px;background:transparent;color:var(--secondary);font-size:12.5px;font-weight:500
+}
+:is(#pd-tags,.pd-quick-tags) .pd-more-traits:hover{background:var(--fill);color:var(--fg)}
+.pd-more-traits::after{
+ content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.4px 1.4px 0;
+ transform:translateY(-1.5px) rotate(45deg)
+}
+.pd-more-traits[aria-expanded=true]::after{transform:translateY(1.5px) rotate(225deg)}
+:is(#pd-tags,.pd-quick-tags) .pd-chip{
+ min-height:29px;padding:4px 12px;border-radius:9px;background:var(--fill);
+ font-size:12.5px;font-weight:450;line-height:1.45
+}
+:is(#pd-tags,.pd-quick-tags) .pd-chip:hover{background:color-mix(in srgb,var(--fg) 10%,var(--fill))}
+:is(#pd-tags,.pd-quick-tags) .pd-chip[aria-pressed=true]{background:var(--solo-ink);color:var(--solo-on);font-weight:560}
+.pd-bio{border-top:1px solid var(--solo-line);margin-top:3px;padding-top:11px;font-weight:550;cursor:text}
+#pd-background{display:block;padding:10px 13px;border-radius:11px;background:var(--fill);line-height:1.6;max-height:20vh;overscroll-behavior:contain}
+#pd-background:focus{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--solo-ink) 30%,transparent)}
+.pd-start{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px}
+#pd-tags .pd-start .pd-confirm{font-size:14px;min-width:92px;min-height:36px}
+#pd-tags .pd-confirm:disabled{background:var(--fill);color:var(--muted);opacity:1}
+.pd-age{display:flex;align-items:center;gap:9px;min-width:0;font-variant-numeric:tabular-nums}
+.pd-age>span{flex:none;color:var(--muted);font-size:11.5px}
+.pd-age output{flex:none;min-width:52px;border-radius:8px;background:var(--fill);font-size:12.5px;font-weight:550;line-height:27px;text-align:center}
+.pd-age:has(:disabled) output{font-weight:400;color:var(--secondary)}
+.pd-age button.pd-age-reset{width:20px;height:20px;min-height:20px;border-radius:50%;color:var(--secondary)}
+.pd-age .pd-age-reset:disabled{visibility:hidden}
+.pd-age .pd-age-reset .ic{width:12px;height:12px}
+.pd-age input[type=range]{
+ -webkit-appearance:none;appearance:none;flex:1;min-width:0;width:100%;height:29px;margin:0;
+ padding:0;border:0;box-shadow:none;background:none;cursor:pointer;touch-action:pan-y
+}
+.pd-age input[type=range]:focus-visible{outline:2px solid var(--blue);outline-offset:1px;border-radius:8px}
+.pd-age input::-webkit-slider-runnable-track{
+ height:5px;border-radius:5px;
+ background:linear-gradient(to right,var(--solo-ink) var(--age-fill),color-mix(in srgb,var(--fg) 14%,transparent) var(--age-fill))
+}
+.pd-age input::-webkit-slider-thumb{
+ -webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;
+ border:1px solid rgb(0 0 0/10%);background:#fff;box-shadow:0 1px 4px rgb(0 0 0/20%)
+}
+.pd-age input:active::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--fill),0 1px 5px rgb(0 0 0/25%)}
+.pd-tag-note{font-size:12px;line-height:1.65;opacity:.75;margin-bottom:5px;overflow-wrap:anywhere}
+@container pdTags (max-width:610px){
+ #pd-options{padding-inline:12px;gap:8px}
+ .pd-tag-row{grid-template-columns:78px minmax(0,1fr);gap:4px}
+ .pd-tag-row>span{gap:5px}
+ :is(#pd-tags,.pd-quick-tags) .pd-chip{padding-inline:9px}
+ .pd-chips,.pd-age{gap:5px}
+}
+@container pdTags (max-width:420px){
+ #pd-tags .pd-tag-toggle{padding-inline:11px;gap:6px}
+ #pd-tags :is(.pd-reset,.pd-send-settings){padding-inline:6px;font-size:12px}
+ #pd-tags .pd-disclosure{flex-basis:32px}
+ .pd-tag-row{grid-template-columns:62px minmax(0,1fr)}
+ .pd-tag-row>span{flex-wrap:wrap;row-gap:0}
+ .pd-tag-row small{margin-left:20px;line-height:1.2}
+ :is(#pd-tags,.pd-quick-tags) .pd-chip{font-size:12px;min-height:27px;padding-inline:8px}
+ .pd-tag-row:has(.pd-age){grid-template-columns:minmax(0,1fr);gap:0}
+ .pd-age output{min-width:45px}
+}
+@container pdTags (max-width:330px){
+ #pd-picked{display:none}
+ #pd-tags .pd-tag-toggle{padding-inline:8px;gap:4px}
+ #pd-tags .pd-disclosure{flex-basis:27px}
+}
+.pd textarea,.pd input{box-sizing:border-box;color:inherit;user-select:text;-webkit-user-select:text;font-size:14px;line-height:1.72;outline:none;min-width:0;width:100%;resize:none}
+/* 只扩展滚动范围，正文继续和输入框对齐。分栏时滚动条位于两栏之间。 */
+.pd-stream{
+ --pd-extend:calc(var(--pd-half) - 50%);
+ position:relative;flex:1;min-height:0;display:flex;flex-direction:column
+}
+.pd.editing .pd-stream{--pd-extend:9px}
+#pd-thread{
+ flex:1;min-height:0;overflow:hidden scroll;overscroll-behavior:contain;
+ display:flex;flex-direction:column;gap:20px;
+ margin-inline:calc(0px - var(--pd-extend));
+ padding:18px calc(var(--pd-extend) - var(--pd-rail) + 3px) 18px calc(var(--pd-extend) + 3px)
+}
+/* 滚动条的位置一直留着，内容没满一屏时它自己不显示。不要改回 auto 或 scrollbar-gutter：
+   苹果内核里，出不出滚动条两边留的宽度不一样（10 和 17），刚出完提示词、鼠标一动就会左右弹一下。 */
+:is(.pd-words,#pd-prompt,#pd-line,#pd-background){overflow:hidden scroll}
+/* 对话、提示词卡片和右侧编辑框共用2px细线，透明区域仍可拖动。 */
+:is(#pd-thread,.pd-words,#pd-prompt,#pd-line,#pd-options,#pd-background)::-webkit-scrollbar{width:var(--pd-rail);background:transparent}
+:is(#pd-thread,.pd-words,#pd-prompt,#pd-line,#pd-options,#pd-background)::-webkit-scrollbar-track{background:transparent}
+:is(#pd-thread,.pd-words,#pd-prompt,#pd-line,#pd-options,#pd-background)::-webkit-scrollbar-thumb{
+ border:4px solid transparent;border-radius:8px;background-clip:padding-box;
+ background-color:color-mix(in srgb,var(--fg) 32%,transparent)
+}
+:is(#pd-thread,.pd-words,#pd-prompt,#pd-line,#pd-options,#pd-background)::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--fg) 55%,transparent)}
+#pd-thread>*{flex:none}
+#pd-thread:focus{outline:none}
+@media(prefers-reduced-motion:no-preference){
+ .pd.entering .pd-stream,.pd.entering .pd-compose{animation:pd-rise .34s cubic-bezier(.2,.78,.25,1) backwards}
+ .pd.entering .pd-compose{animation-delay:.05s}
+}
+@keyframes pd-rise{
+ from{opacity:0;transform:translateY(52px)}
+ to{opacity:1;transform:translateY(0)}
+}
+/* 长对话的左侧刻度。宽屏使用已有留白，分栏和窄窗口给刻度留出位置。 */
+.pd-review:not([hidden]){
+ position:absolute;z-index:3;inset:10px 4px 10px calc(6px - var(--pd-extend));
+ display:flex;align-items:center;pointer-events:none
+}
+/* 刻度暂时藏着也照样留位置，免得它一出现整段对话往右挪。 */
+.pd-review+#pd-thread{padding-left:max(48px,calc(var(--pd-extend) + 3px))}
+.pd-review nav{
+ position:relative;pointer-events:auto;width:52px;max-height:100%;overflow:hidden auto;
+ scrollbar-width:none;overscroll-behavior:contain
+}
+.pd-review nav::-webkit-scrollbar{display:none}
+.pd .pd-review button.pd-mark{
+ --length:9px;display:flex;align-items:center;justify-content:flex-start;
+ width:100%;height:var(--step,18px);min-height:0;padding:0 0 0 10px;
+ background:none;border-radius:5px;transform:none
+}
+.pd-mark::before{
+ content:'';display:block;width:var(--length);height:2px;border-radius:2px;
+ background:var(--fg);opacity:.23;transition:width .14s var(--ease),opacity .14s
+}
+.pd .pd-review button[aria-current]{--length:21px}
+.pd-mark[aria-current]::before{opacity:.82}
+.pd .pd-review button:has(+.pd-mark+.peeking),.pd .pd-review .peeking+.pd-mark+.pd-mark{--length:15px}
+.pd .pd-review button:has(+.peeking),.pd .pd-review .peeking+.pd-mark{--length:24px}
+.pd .pd-review button.peeking{--length:34px}
+.pd-mark.peeking::before{opacity:1;height:3px}
+.pd .pd-review .pd-mark:focus-visible{outline-offset:-2px}
+.pd-preview:not([hidden]){
+ position:absolute;left:56px;width:min(360px,100% - 62px);max-height:100%;overflow:hidden;
+ padding:13px 15px;border:1px solid var(--solo-line);border-radius:16px;background:var(--surface);
+ box-shadow:var(--lift),0 10px 30px -6px var(--depth);color:var(--fg)
+}
+.pd-preview header{display:flex;align-items:center;gap:12px}
+.pd-preview b{flex:1;min-width:0;font-size:14px;line-height:1.45;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-preview small{flex:none;font-size:11px;color:var(--secondary);font-variant-numeric:tabular-nums}
+.pd-preview p{
+ margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+ overflow:hidden;overflow-wrap:anywhere;color:var(--secondary);font-size:13px;line-height:1.6
+}
+@media(prefers-reduced-motion:reduce){.pd-mark::before{transition:none}}
+/* 开场按窗口高度排版，补充卡片按实际可用宽度排版。 */
+/* 新建时下面没有输入框，滚动区一直铺到窗口底，卡片不会被拦腰截断。 */
+.pd.setup :is(.pd-columns,.pd-talk){padding-bottom:0}
+.pd.setup #pd-thread{container:pdintro / size;padding:8px max(0px,var(--pd-extend) - var(--pd-rail)) clamp(20px,4vh,42px) var(--pd-extend)}
+.pd-welcome{width:100%;min-width:0;margin:auto;padding:0 0 16px}
+#pd-thread .pd-welcome>.vacant{height:auto;overflow:visible;padding:0;margin:0 auto 18px;gap:4px}
+#pd-thread .pd-welcome>.vacant>.vArt{width:126px}
+#pd-thread .pd-welcome>.vacant>b{font-size:19px;letter-spacing:-.3px}
+@container pdintro (max-height:575px) or (max-width:540px){
+ #pd-thread .pd-welcome>.vacant{
+  display:grid;grid-template-columns:auto minmax(0,auto);grid-template-rows:auto auto;
+  justify-content:center;text-align:left;gap:2px 9px;margin:0 auto 12px
+ }
+ #pd-thread .pd-welcome>.vacant>.vArt{grid-row:1/3;width:83px;margin:0}
+ #pd-thread .pd-welcome>.vacant>b{align-self:end;font-size:17px}
+ #pd-thread .pd-welcome>.vacant>p{align-self:start;font-size:12px}
+ .pd-welcome{padding-bottom:4px}
+}
+@container pdintro (max-height:405px){
+ #pd-thread .pd-welcome>.vacant>.vArt{width:63px}
+ #pd-thread .pd-welcome>.vacant{margin-bottom:8px}
+ #pd-options{gap:6px;padding-bottom:12px}
+}
+.pd-msg{max-width:94%;align-self:flex-start;min-width:0}
+.pd-msg.mine{background:var(--solo-ink);color:var(--solo-on);padding:11px 16px;border-radius:18px 18px 5px;align-self:flex-end;max-width:82%}
+.pd-prose{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.78;user-select:text;-webkit-user-select:text}
+.pd-markdown{white-space:normal;color:inherit}
+.pd-markdown :is(p,ul,ol,blockquote,pre,table){margin:.7em 0;color:inherit;font:inherit}
+.pd-markdown :is(h1,h2,h3,h4,h5,h6){margin:1em 0 .35em;font-size:1.08em;font-weight:670;line-height:1.5;color:inherit}
+.pd-markdown h1{font-size:1.24em}
+.pd-markdown h2{font-size:1.15em}
+.pd-markdown :is(strong,b){font-weight:670}
+.pd-markdown :is(ul,ol){padding-inline-start:1.55em}
+.pd-markdown li{margin:.2em 0}
+.pd-markdown li>p{margin:0}
+.pd-markdown blockquote{padding-left:1em;border-left:3px solid var(--solo-line);color:var(--secondary)}
+.pd-markdown hr{border:0;border-top:1px solid var(--solo-line);margin:1em 0}
+.pd-markdown code{font: .92em/1.6 ui-monospace,monospace;background:var(--fill);padding:.1em .3em;border-radius:4px}
+.pd-markdown pre{padding:10px 13px;background:var(--fill);border-radius:10px;white-space:pre-wrap}
+.pd-markdown pre code{background:none;padding:0}
+.pd-markdown table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}
+.pd-markdown :is(th,td){border:1px solid var(--solo-line);padding:.35em .7em;text-align:left}
+.pd-markdown th{background:var(--fill)}
+.pd-markdown :first-child{margin-top:0}
+.pd-markdown :last-child{margin-bottom:0}
+.pd-msg.answer{padding:0 6px}
+.pd-offer{margin-top:13px;padding:17px;display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.pd-offer b{font-size:15px;overflow-wrap:anywhere}
+.pd-offer summary{color:var(--secondary);font-size:12px}
+.pd-offer summary:before{content:'＋';margin-right:4px}
+.pd-offer [open] summary:before{content:'－'}
+.pd-offer details .pd-prose{font-size:13px;margin-top:8px;color:var(--secondary)}
+.pd-words{max-height:260px;font-size:13.5px}
+.pd-offer footer{justify-content:flex-end}
+.pd-progress,.pd-fail{display:flex;align-items:center;gap:10px;color:var(--secondary);font-size:13px;overflow-wrap:anywhere}
+.pd-fail{color:#c74c29}
+.dark .pd-fail{color:#ff9d79}
+.pd-progress .easySpin{margin:0}
+.pd-progress button,.pd-fail button{margin-left:auto}
+.pd-compose{--compose-inset:14px;padding:var(--compose-inset);flex:none;box-shadow:0 6px 20px rgb(0 0 0/5%);transition:box-shadow .16s}
+.pd-compose:focus-within{border-color:color-mix(in srgb,var(--solo-ink) 28%,transparent)}
+/* 短消息留两行，长文向上展开，操作栏始终留在下方。 */
+#pd-input{
+ display:block;width:calc(100% + var(--compose-inset));padding:0 7px 0 4px;
+ font-size:15px;line-height:26px;min-height:52px;max-height:min(260px,34vh);
+ field-sizing:content;resize:none;overflow:hidden scroll;overscroll-behavior:contain
+}
+.pd-talk>#pd-tags:has([aria-expanded=true])~.pd-compose #pd-input{max-height:min(160px,16vh)}
+#pd-input::-webkit-resizer{display:none}
+#pd-input::-webkit-scrollbar{width:11px;background:transparent}
+#pd-input::-webkit-scrollbar-track{background:transparent}
+/* 两侧各留3px的透明拖动区，中间的滑块宽5px。 */
+#pd-input::-webkit-scrollbar-thumb{
+ border:3px solid transparent;border-radius:9px;background-clip:padding-box;
+ background-color:color-mix(in srgb,var(--fg) 17%,transparent)
+}
+#pd-input::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--fg) 32%,transparent)}
+.pd-compose footer{margin-top:8px}
+.pd-compose footer small{font-size:11.5px;color:var(--muted);margin-left:auto}
+.pd-compose footer .solid{padding-inline:20px}
+.pd-compose .pd-write{font-weight:600}
+/* 参考图留在讨论中，待发送和沿用的图片共用图号。 */
+.pd-talk{container:pdChat / inline-size}
+.pd-start .pd-confirm,.pd-compose footer .solid{margin-left:auto}
+.pd-compose footer:has(small) .solid{margin-left:0}
+.pd .pd-start{gap:8px}
+.pd .pd-start .pd-attach{min-height:30px;padding:5px 10px;font-size:12.5px;border-radius:9px}
+.pd .pd-attach .ic{width:16px;height:16px}
+.pd .pd-attach{gap:5px}
+.pd-photo-tray{min-width:0;max-width:100%;padding-bottom:6px}
+.pd-photo-row,.pd-sent-photos{display:flex;align-items:center;gap:8px}
+.pd-photo-row{padding:4px 5px 4px 2px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.pd-photo-row::-webkit-scrollbar{height:3px}
+.pd-photo-row::-webkit-scrollbar-thumb{border-radius:4px;background:var(--line)}
+.pd-picture{position:relative;flex:none}
+.pd button.pd-thumb:not(.icon){display:block;position:relative;min-height:0;overflow:hidden;width:76px;height:60px;padding:0;border-radius:10px;background:var(--fill)}
+.pd .pd-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 32%}
+.pd .pd-thumb span{position:absolute;inset:auto 0 0;padding:12px 5px 3px;font-size:10.5px;color:white;font-weight:500;text-align:left;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;background:linear-gradient(transparent,#000b)}
+.pd .pd-picture.queued .pd-thumb{box-shadow:0 0 0 1.5px var(--solo-ink)}
+.pd .pd-picture .icon{position:absolute;right:-3px;top:-3px;background:var(--surface);color:var(--fg);width:19px;height:19px;min-height:19px;border-radius:50%;box-shadow:0 1px 4px #0003}
+.pd .pd-picture .icon .ic{width:12px;height:12px;stroke-width:2}
+.pd-photo-caption{font-size:11.5px;color:var(--secondary);margin:2px 0 0 2px}
+.pd-photo-tray.continuing{display:flex;gap:9px;align-items:center}
+.pd-photo-tray.continuing .pd-photo-row{min-width:0}
+.pd-photo-tray.continuing .pd-thumb:not(.icon){width:62px;height:44px}
+.pd-photo-tray.continuing .pd-photo-caption{flex:none;max-width:46%;margin:0}
+.pd-photo-row .pd-thumb span,.pd-sent-photos .pd-thumb span{pointer-events:none}
+.pd-sent-photos{flex-wrap:wrap;padding:2px 0 8px}
+.pd .pd-sent-photos .pd-thumb:not(.icon){width:104px;height:84px;background:#8883;box-shadow:0 0 0 .5px #8884}
+.pd-sent-photos .pd-thumb span{padding:18px 7px 5px;font-size:11.5px}
+.pd-preview-photo{display:block;max-width:100%;max-height:62vh;object-fit:contain;margin:0 auto;border-radius:12px}
+.pd-preview-note{color:var(--secondary);line-height:1.65;margin:12px 2px 0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+@container pdChat (max-width:485px){
+ .pd-compose footer small{display:none}
+ .pd-compose footer:has(small) .solid{margin-left:auto}
+ .pd-compose footer,.pd .pd-start{gap:6px}
+ .pd :is(.pd-attach,.pd-ways) span{display:none}
+ .pd .pd-compose footer button:not(.icon){padding-inline:9px}
+ .pd .pd-compose .pd-write{font-size:12px;gap:4px}
+ .pd .pd-start .pd-attach{padding-inline:7px}
+}
+@container pdChat (max-width:300px){
+ .pd .pd-start,.pd-compose footer{flex-wrap:wrap}
+ .pd .pd-compose .pd-write .ic{display:none}
+}
+@media(max-height:650px){
+ .pd .pd-photo-row .pd-thumb:not(.icon){width:60px;height:44px}
+ .pd-photo-tray{padding-bottom:2px}
+ .pd-compose:has(.pd-photo-tray) #pd-input{max-height:14vh}
+}
+.pd-panel{display:flex;flex-direction:column;gap:13px;padding:18px;min-height:0;min-width:0;overflow:auto;box-shadow:0 5px 20px rgb(0 0 0/4%)}
+.pd-panel>header b{font-size:16px;margin-right:auto}
+.pd-name{display:flex;align-items:center;gap:10px;color:var(--secondary);font-size:12px}
+.pd-name span{flex:none}
+.pd-name input{font-size:13px;border-radius:10px;padding:7px 10px;color:var(--fg);background:var(--fill)}
+#pd-prompt{flex:1;min-height:140px;background:var(--fill);padding:14px;border-radius:13px;line-height:1.8}
+.pd-line{display:grid;gap:7px;color:var(--secondary);font-size:12px}
+#pd-line{padding:9px 12px;color:var(--fg);background:var(--fill);border-radius:11px}
+#pd-prompt:focus,#pd-line:focus,.pd-name input:focus{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--solo-ink) 34%,transparent)}
+.pd-meta,.pd-refs{color:var(--secondary);font-size:12px}
+.pd-meta{min-height:22px;justify-content:space-between;flex-wrap:wrap}
+.pd-refs{flex-wrap:wrap;gap:5px}
+.pd-refs img{width:30px;height:35px;border-radius:6px;object-fit:cover}
+.pd-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pd-actions button:not(.icon){min-height:40px;padding-inline:5px;font-size:13px}
+#pd-switch{align-self:flex-start}
+@container person (max-width:800px){
+ .pd.editing .pd-columns{grid-template-columns:minmax(0,1fr) minmax(282px,40%);gap:14px}
+ .pd-panel{padding:13px;gap:10px}
+ .pd-compose small,.pd-title>span{display:none}
+ .pd-compose footer:has(small) .solid{margin-left:auto}
+}
+@container person (max-width:650px){
+ .pd.editing .pd-columns{grid-template-columns:minmax(0,1fr)}
+ .pd.editing.inspect .pd-talk,.pd.editing:not(.inspect) .pd-panel{display:none}
+ .pd.editing:not(.inspect) .pd-entry .pd-edit,.pd.editing:not(.inspect) .pd-entry .pd-import{display:inline-flex}
+ .pd-title .pd-link{display:none}
+ .pd-title h2{font-size:17px}
+ .pd-title{gap:5px;padding-block:12px}
+ .pd-entry .pd-edit,.pd-entry .pd-import{padding:6px 10px}
+ .pd-panel{width:min(620px,100%);margin-inline:auto}
+}
+@container person (max-width:490px){
+ .pd-title{flex-wrap:wrap}
+ .pd-entry{gap:5px}
+ .pd-title .pd-drafts .ic{display:none}
+ .pd-compose small,.pd-title .pd-import .ic,.pd-title .pd-edit .ic{display:none}
+ .pd-compose footer:has(small) .solid{margin-left:auto}
+ .pd-title h2{font-size:15px}
+ .pd-title .pd-entry button{font-size:12px;padding-inline:7px}
+}
+@container (max-width:655px){#heading:has(.pd-action){flex-wrap:wrap;gap:5px}#heading:has(.pd-action) .titleBlock{min-width:85px}}
+@media(max-height:650px){.pd-title{padding-block:9px}.pd-compose{--compose-inset:10px}}
+
+
+/* 局部对标与参考图设置使用同一组用途。 */
+.pd-scope-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.pd-scope-head .sub{line-height:1.6}
+.pd-scope-head button{flex:none;font-weight:500}
+.pd-scope-head button:disabled{opacity:.38}
+.modal.lab:has(.pd-scopes) .bottomrow{align-items:center}
+.modal.lab:has(.pd-scopes) .bottomrow .solid{min-width:88px}
+.pd-reference-bar .line{flex:none}
+.pd-reference-bar .line button{white-space:nowrap}
+.pd-reference-bar>span{font-variant-numeric:tabular-nums}
+.labGrid.pd-scopes article>div button{transition:background-color .14s,color .14s}
+.labGrid.pd-scopes article>div button[aria-pressed=true]{background:var(--solo-ink);color:var(--solo-on);box-shadow:none}
+.labGrid.pd-scopes article>div button:not([aria-pressed=true]):hover{background:var(--hover)}
+/* 探索的小窗：卡片单选，倾向点选，补一句可不填。 */
+.pd .pd-ways .ic{width:15px;height:15px}
+#pd-ways{display:grid;gap:18px;min-width:0}
+.pd-way-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.pd-way-list>button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;height:auto;padding:15px;border-radius:16px;text-align:left;white-space:normal;background:var(--solo-well);color:var(--fg);font-weight:400;transition:background-color .14s,box-shadow .14s}
+.pd-way-list>button:hover{background:color-mix(in srgb,var(--solo-ink) 7%,var(--solo-well))}
+.pd-way-list>button[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--solo-ink)}
+.pd-way-list b{display:flex;align-items:center;gap:8px;min-height:20px;font-size:14.5px;font-weight:640}
+.pd-way-list b small{padding:1px 7px;border-radius:7px;background:color-mix(in srgb,var(--solo-ink) 9%,transparent);color:var(--solo-mid);font-size:11px;font-weight:500}
+.pd-way-list b .ic{width:16px;height:16px;opacity:0}.pd-way-list [aria-checked=true] b .ic{opacity:1}
+.pd-way-list>button>span{font-size:13px;line-height:1.55}
+.pd-way-list ul{list-style:none;margin:2px 0 0;padding:9px 0 0;border-top:1px solid var(--solo-line);display:grid;gap:6px;font-size:12px;line-height:1.55;color:var(--solo-mid)}
+.pd-way-list li{display:grid;grid-template-columns:34px 1fr}.pd-way-list i{font-style:normal;opacity:.8}
+.pd-way-list li span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.pd-way-none{margin:0;font-size:13.5px;line-height:1.6;color:var(--secondary)}
+.pd-way-bad{margin:0;font-size:13px;color:#d1431f}.dark .pd-way-bad{color:#ff9d79}
+.pd-way-wait{display:flex;align-items:center;gap:10px;font-size:13.5px}.pd-way-wait .easySpin{margin:0}.pd-way-wait button{margin-left:auto;min-height:30px;padding:4px 12px;border-radius:9px}
+.pd-way-ask{display:grid;gap:10px}
+.pd-way-ask strong{font-size:13px;font-weight:620}.pd-way-ask strong small{margin-left:7px;font-size:11.5px;font-weight:400;color:var(--secondary)}
+.pd-way-leans{display:flex;flex-wrap:wrap;gap:7px}
+.pd-way-leans button{min-height:31px;padding:5px 12px;border-radius:9px;background:var(--solo-well);color:var(--fg);font-size:13px}
+.pd-way-leans button:hover{background:color-mix(in srgb,var(--solo-ink) 10%,var(--solo-well))}
+.pd-way-leans button[aria-pressed=true]{background:var(--solo-ink);color:var(--solo-on)}
+.pd-way-more{display:flex;gap:8px}.pd-way-more input{flex:1;min-width:0}
+.pd-way-more button{flex:none;min-height:38px;padding:7px 15px;border-radius:11px}
+.pd-way-note{margin:0;font-size:12px;color:var(--secondary)}
+@media(max-width:620px){.pd-way-more{flex-wrap:wrap}.pd-way-more input{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.pd-way-list>button{transition:none}}
+/* ZIMU-PERSON-CSS end */

@@ -1,0 +1,4 @@
+interface:
+  display_name: "子牧 · 人物状态与表情"
+  short_description: "把“累了、刚哭过、淋湿了”改写成每次都画得准的表情和状态描述"
+  default_prompt: "使用 $character-state-writing 把这句状态改写成人物图提示词，保持同一张脸。"

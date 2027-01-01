@@ -1,0 +1,11 @@
+runtime/
+__pycache__/
+.DS_Store
+._*
+*.app
+dist/
+.cache/
+shots/
+win/models/
+tests/bin/*.exe
+logs/

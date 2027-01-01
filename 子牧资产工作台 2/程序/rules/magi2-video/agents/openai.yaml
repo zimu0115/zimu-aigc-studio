@@ -1,0 +1,4 @@
+interface:
+  display_name: "MAGI-2 视频提示词"
+  short_description: "按 MAGI-2 的脾气写动作、特写和声音，叙事方法沿用视频提示词撰写"
+  default_prompt: "请用 $magi2-video，把我的剧本或分镜写成可以直接复制的 MAGI-2 视频提示词。"

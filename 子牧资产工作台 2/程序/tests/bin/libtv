@@ -1,0 +1,67 @@
+#!/usr/bin/python3
+"""假的 LibTV 命令行：只认工作台用到的几条命令，不联网、不花积分。"""
+import json, os, subprocess, sys, time
+from pathlib import Path
+F = Path(os.environ['ZIMU_LIBTV_STATE']); A = sys.argv[1:]; HERE = Path(__file__).resolve().parents[2]
+LOCK = open(str(F) + '.lock', 'a+b')
+def lock(on=True):      # 几条命令同时跑：读出来、改好、写回去要一口气做完，不然会把别人刚写的盖掉。进程被杀掉，系统会自动松开
+    if os.name == 'nt':
+        import msvcrt; LOCK.seek(0)
+        for n in range(400):
+            try: return msvcrt.locking(LOCK.fileno(), msvcrt.LK_NBLCK if on else msvcrt.LK_UNLCK, 1)
+            except OSError:
+                if not on: return
+                time.sleep(.05)
+    else: import fcntl; fcntl.flock(LOCK, fcntl.LOCK_EX if on else fcntl.LOCK_UN)
+lock()
+S = json.loads(F.read_text()) if F.exists() else {'login': True, 'canvas': [], 'nodes': {}, 'runs': [], 'uploads': 0, 'fail': '', 'slow': 3}
+FF = os.environ.get('ZIMU_FF') or '/opt/homebrew/bin/ffmpeg'
+def save():
+    t = F.with_suffix('.tmp%d' % os.getpid()); t.write_text(json.dumps(S, ensure_ascii=False))
+    for n in range(60):      # Windows 上别的程序正在读时换不了，等一下再换
+        try: return os.replace(t, F)
+        except PermissionError:
+            if n == 59: raise
+            time.sleep(.05)
+def out(v): print(json.dumps(v, ensure_ascii=False)); sys.exit()
+def bad(m): sys.stderr.write(m); sys.exit(1)
+def opt(k): return A[A.index(k) + 1] if k in A else None
+def settings(): return dict(A[i + 1].split('=', 1) for i, x in enumerate(A) if x == '-s')
+if not S['login']: bad('未登录，请重新登录')
+if A[:2] == ['account', 'info']: out({'user': {'uuid': 'u-test', 'nickname': '测试'}, 'activeAccount': {'accountId': 1, 'accountName': '测试空间', 'memberAccount': {'memberName': '高级版', 'accountLevel': 4, 'effective': True}}, 'teamId': None})
+if A[:2] == ['project', 'list']: out({'projectMetaList': S['canvas'], 'total': len(S['canvas'])})
+if A[:2] == ['project', 'create']:
+    c = {'uuid': 'canvas-%04d' % (len(S['canvas']) + 1), 'name': A[2]}; S['canvas'].append(c); save(); out({'projectMeta': c})
+if A[0] == 'model':
+    m = next(m for m in json.loads((HERE / 'video/libtv_models.json').read_text('utf-8')) if m['key'] == A[1]); out({'schema': m})
+if A[0] == 'upload':
+    if opt('-t') == 'image' and os.path.getsize(opt('-f')) > 20 << 20: bad('图片大小不能超过 20MB')
+    k = 'up-%d' % (len(S['nodes']) + 1); S['nodes'][k] = {'type': opt('-t'), 'file': opt('-f'), 'name': A[1], 'canvas': opt('-p'), 'y': int(opt('--y'))}; S['uploads'] += 1; save(); out({'newNodeKey': k})
+if A[:2] == ['node', 'list']: out({'nodes': [{'nodeKey': k, 'position': {'x': 0, 'y': n.get('y', 0)}} for k, n in S['nodes'].items()]})
+if A[0] == 'node' and 'create' in A:
+    if opt('-t') == 'image':
+        s = settings(); key = {'General image Pro': 'quality', 'General image V2.1': 'quality', 'Seedream 5.5': 'quality', 'General Image 3': 'resolution', 'Kling Image 4.0': 'resolution'}.get(s.get('model'))
+        if not key or key not in s or ':' not in s.get('ratio', ''): bad('校验失败: 模型参数不对')
+    if opt('-t') == 'image' and '--left' in A and settings().get('modeType') != 'image2image': bad('校验失败: 图片生成节点须为图生图模式')
+    k = opt('-t') + '-%d' % (len(S['nodes']) + 1); S['nodes'][k] = {'type': opt('-t'), 'name': A[A.index('create') + 1], 'canvas': opt('-p'), 'prompt': opt('--prompt'), 'settings': settings(), 'left': [A[i + 1] for i, x in enumerate(A) if x == '--left'], 'y': int(opt('--y')), 'status': ''}; save(); out({'newNodeKey': k})
+if A[0] == 'node' and '--run' in A:
+    if S['fail']: bad(S['fail'])
+    S['runs'].append(A[1]); S['nodes'][A[1]].update(status='running', at=time.time()); save(); lock(False); time.sleep(S['slow'] + .5); lock(); S = json.loads(F.read_text())
+    if S.get('reject'): S['nodes'][A[1]]['status'] = 'failed'; save(); bad('生成失败')
+    out({'status': 'success'})   # 新版会等到出片
+if A[0] == 'node':
+    n = S['nodes'].get(A[1]) or bad('节点不存在')
+    if n.get('status') == 'running' and time.time() - n['at'] > S['slow']: n['status'] = 'failed' if S.get('reject') else 'success'; save()
+    t = {'running': {'status': 1, 'loading': True, 'progressPercent': 19}, 'success': {'status': 2}, 'failed': {'status': 3, 'failedReason': S.get('reject')}}.get(n.get('status'))
+    out({'nodeKey': A[1], 'nodeType': n['type'], 'data': dict({'url': ['x'] if n.get('status') == 'success' else []}, **({'taskInfo': t} if t else {}))})
+if A[0] == 'download':
+    lock(False)
+    if opt('--watermark') not in ('true', 'false'): bad("error: required option '--watermark <true|false>' not specified")
+    if (opt('--watermark') == 'false') != S.get('member', True): bad('水印断言与服务端会员态不一致')
+    if any(x in A for x in ('--without-ai-watermark', '--vip')): bad('error: unknown option')
+    kind = S['nodes'].get(opt('-n'), {}).get('type')
+    if S.get('nofile'): bad('下载失败')
+    if kind == 'audio': subprocess.run([FF, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=%d:duration=3' % (300 + 40 * len(S['nodes'])), opt('-o') + '/【音色】结果.wav'], check=True); sys.exit()
+    if kind == 'image': subprocess.run([FF, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=600x800:r=1', '-vf', 'hue=h=%d' % (len(S['nodes']) * 25), '-frames:v', '1', opt('-o') + '/【人物】结果.png'], check=True); sys.exit()
+    subprocess.run([FF, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:d=2:r=24', '-pix_fmt', 'yuv420p', opt('-o') + '/result.mp4'], check=True); sys.exit()
+bad('不认识的命令：' + ' '.join(A))

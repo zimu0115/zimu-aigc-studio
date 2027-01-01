@@ -1,0 +1,462 @@
+/* 独立版的导入、配图、场景和对话框。总工作台的顶栏及标签沿用原样。 */
+#insertTools:not([hidden]){display:contents} #insertTools>button{width:100%}
+.assetChoice button{padding:0;aspect-ratio:1;overflow:hidden;background:var(--fill);width:100%}
+#locationPane{min-width:0}.sCaption{line-height:1.5;color:var(--secondary);font-size:12px;margin:2px 0}
+
+/* 与全局设置的通用页共用色阶、字号、关闭按钮和操作间距，只作用于视频弹窗。 */
+#box,#sheetQuestion{
+ --paper:#f5f5f7;--tile:var(--sheet);--rim:0 0 0 .5px #00000010,0 1px 2px #00000008,0 8px 24px #00000007;
+ --quiet:#67676e;--edge:rgb(0 0 0/8%);--focus:#0071e3;--field:rgb(25 25 35/4.4%);--down:#c63628;
+ color:var(--pop-text);background:var(--paper);border-radius:20px;padding:0;gap:0;
+ max-width:calc(100vw - 36px);max-height:calc(100vh - 34px);font-size:13px;line-height:1.5
+}
+.dark :is(#box,#sheetQuestion){
+ --paper:#111114;--rim:0 0 0 .5px #ffffff1f;--edge:#ffffff18;--field:#ffffff0e;
+ --quiet:#b1b1b8;--focus:#56aaff;--down:#ff8276
+}
+#box[open]{display:flex;flex-direction:column}
+#box>header.row{flex:none;min-height:64px;padding:0 17px 0 24px;gap:20px}
+#box>header.row h2#sheetTitle{font-size:20px;font-weight:690;letter-spacing:-.45px}
+#box>header.row button.icon{background:var(--tile);box-shadow:var(--rim);color:var(--pop-text)}
+#box>header.row button.icon svg{width:16px;height:16px}
+#box>.boxBody{min-height:0;overflow:auto;padding:2px 24px 8px;overscroll-behavior:contain;line-height:1.6;scrollbar-width:thin}
+#box>:last-child.boxBody{padding-bottom:24px}
+#box>footer.row,#sheetQuestion>footer.row{flex:none;display:flex;justify-content:flex-end;align-items:center;gap:10px;min-height:66px;padding:11px 24px 18px}
+#box>footer.row>button,#sheetQuestion>footer.row>button{border-radius:10px;min-height:35px;padding:6px 16px;font-size:13px;font-weight:550}
+#box>footer .soft,#sheetQuestion>footer .soft{background-color:var(--tile);box-shadow:var(--rim)}
+#box>footer .solid,#sheetQuestion>footer .solid{background-color:var(--pick-bg);color:var(--pick-ink);border:0;box-shadow:0 1px 2px #0001;font-weight:620}
+#box>footer.row button.warn,#sheetQuestion>footer.row button.warn{color:var(--down)}
+#box>footer.row button:disabled{opacity:.54;cursor:default}
+#box button:not(.solid):not([disabled]):hover,#sheetQuestion button:not(.solid):hover{background-image:linear-gradient(var(--pop-hover),var(--pop-hover))}
+#box :is(.sub,.zNote,.formStatus,.leadMeta,.sCaption){color:var(--quiet);font-size:12px;line-height:1.55}
+#box .boxBody>p{line-height:1.65;overflow-wrap:anywhere}
+#box .boxBody>p+p{margin-top:8px}
+#box .boxBody>p:not(.sub,.tip,.askSum){font-size:14px}
+#box .boxBody> :is(.pickRows,.writeAsk .zList){margin-top:10px}
+#box :is(.pickRow,.askRow){padding:13px 15px;background:var(--tile);box-shadow:var(--rim);border-radius:14px}
+#box :is(.pickRow,.askRow) small{color:var(--quiet);font-size:12px}
+#box .askSum{border-top:1px solid var(--edge);padding-top:14px}
+#box .boxBody>details{background:var(--tile);border-radius:14px;padding:13px 15px;box-shadow:var(--rim)}
+#box details summary{font-weight:560;cursor:pointer}
+#box .boxBody>label,#box .boxBody details>label{font-size:13px;font-weight:560;color:var(--pop-text)}
+#box .boxBody>label input,#box .boxBody details>label input{background:var(--tile);box-shadow:var(--rim);border-radius:11px;min-height:40px;font-size:13.5px;padding:9px 12px;font-weight:400}
+#box .boxBody details>label input{background:var(--field)}
+#box label input:focus,#box select:focus-visible,#box textarea:not(.plainEditor):focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+#box :is(.boxBody,.pad,.scriptBase,.formStatus) [hidden],#box [hidden]{display:none!important}
+#box .pad{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--tile);border-radius:18px;box-shadow:var(--rim);padding:0 17px}
+#box .padTitle{display:flex;align-items:center;justify-content:space-between;min-height:49px;padding:3px 0 0;gap:8px;flex:none}
+#box .padTitle :is(h3,label){display:inline-flex;align-items:center;gap:7px;margin:0;min-width:0;color:var(--pop-text);font-size:14px;font-weight:630;line-height:1.5}
+#box .padTitle h3 .ic{width:17px;height:17px;color:var(--quiet);stroke-width:1.7}
+#box .padTitle small{font-size:12px;color:var(--quiet);font-weight:400}
+#box .chic{border-radius:50px;min-height:30px;padding:4px 12px;gap:5px;font-size:12px;font-weight:540;line-height:1.4;background:var(--pop-in);color:var(--pop-text)}
+#box .chic .ic{width:15px;height:15px}
+#box select{font:inherit;color:var(--pop-text);border:0;min-width:0;background:var(--field);padding:8px 10px;border-radius:9px}
+#box :is(textarea,input)::placeholder{color:var(--pop-dim);opacity:1}
+#box textarea.plainEditor{width:100%;display:block;min-height:0;flex:1;margin:0;padding:10px 1px 13px;border:0;background:transparent;resize:none;outline:0;box-shadow:none;color:var(--pop-text);font-size:14px;line-height:1.8;scrollbar-width:thin;letter-spacing:.04px}
+:root.keys #box .pad:has(textarea.plainEditor:focus-visible){box-shadow:var(--rim),inset 0 0 0 1.5px var(--focus)}
+:root:not(.keys) #box:not(.sourceDialog,.writingDialog) .pad:has(textarea.plainEditor:focus-visible){box-shadow:var(--rim),inset 0 0 0 1px color-mix(in srgb,var(--pop-text) 20%,transparent)}
+#box .sheetOption{display:flex;justify-content:space-between;align-items:center;gap:14px;flex:none;min-height:63px;margin:0;padding:10px 0;border-top:1px solid var(--edge);cursor:pointer;color:var(--pop-text)}
+#box .sheetOption>span{display:grid;gap:2px;min-width:0}
+#box .sheetOption b{font-size:13px;font-weight:560;line-height:1.5}
+#box .sheetOption small{font-size:12px;line-height:1.45;color:var(--quiet)}
+#box .sheetOption:has(:disabled){cursor:default}
+#box .sheetOption input[role=switch]{position:relative;display:block;flex:none;appearance:none;-webkit-appearance:none;margin:0;width:38px;min-width:38px;height:23px;min-height:0;background:#c9c9cf;padding:0;border:0;box-shadow:none;border-radius:99px;cursor:pointer;transition:background .18s}
+.dark #box .sheetOption input[role=switch]{background:#55565e}
+#box .sheetOption input[role=switch]::after{content:"";position:absolute;left:2px;top:2px;width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;transition:transform .18s var(--ease)}
+#box .sheetOption input[role=switch]:checked{background:var(--pick-bg)}
+#box .sheetOption input[role=switch]:checked::after{background:var(--pick-ink);transform:translateX(15px)}
+#box .sheetOption input[role=switch]:disabled{opacity:.4;cursor:default}
+#box .sheetOption input[role=switch]:focus:not(:focus-visible){outline:none}
+#box .sheetOption input[role=switch]:focus-visible{outline-offset:3px}
+#box.sourceDialog,#box.writingDialog{width:940px}
+.intakeForm{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(348px,1fr);gap:15px;height:clamp(432px,54vh,536px)}
+.intakeSide{min-width:0;min-height:0;display:grid;gap:14px;grid-template-rows:minmax(0,1fr) auto}
+#box.sourceDialog:has(.isEmpty):not(:has(.hasRefs))>footer:not(:has(.scriptFooterActions)),
+#box.sourceDialog:has(.isEmpty):not(:has(.hasRefs))>footer>:not(.scriptFooterActions){display:none}
+#box.sourceDialog:has(.isEmpty):not(:has(.hasRefs,.scriptFooterActions))>.boxBody{padding-bottom:24px}
+#box .scriptPad{padding:0 20px}
+#box.sourceDialog :is(.scriptPad,.assetsPad)>.padTitle{min-height:54px;padding-top:1px;border-bottom:1px solid var(--edge)}
+#box .scriptPad .padTitle .line{display:flex;gap:7px}
+.scriptBase{display:flex;align-items:center;justify-content:space-between;min-height:42px;gap:10px;border-top:1px solid var(--edge);color:var(--quiet);font-size:12px}
+#textCount{font-variant-numeric:tabular-nums;white-space:nowrap}
+#textCount.exceeded{color:var(--down)}
+#box .scriptRead{min-height:0;flex:1;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;user-select:text;-webkit-user-select:text;font-size:14.5px;line-height:1.85;padding:14px 1px;scrollbar-width:thin}
+#box .scriptRead:focus-visible{outline-offset:-2px}
+/* 分段模式只占一行选项和一句说明，其余高度留给参考资产。 */
+#box .settingPad{padding-block:11px 12px;gap:6px}
+#box .modeRow{display:flex;align-items:center;gap:12px;min-height:34px}
+#box .splitPair{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;gap:3px;border-radius:11px;background:var(--pop-in)}
+#box .modeRow .splitChoice{display:block;position:relative;min-width:0;margin:0;cursor:pointer;text-align:center;white-space:nowrap;color:var(--quiet);font-size:13px;line-height:29px;font-weight:510}
+#box .splitChoice input{position:absolute;inset:0;appearance:none;-webkit-appearance:none;width:100%;height:100%;min-height:0;opacity:0;margin:0;padding:0;cursor:pointer}
+#box .splitChoice span{display:block;pointer-events:none}
+#box .splitPair span{border-radius:8px}
+#box .splitPair label:hover span{color:var(--pop-text)}
+#box .splitPair input:checked+span{background:var(--tile);color:var(--pop-text);box-shadow:var(--rim);font-weight:610}
+#box .modeRow .singleChoice{flex:none;padding:2px 8px;font-size:12.5px;font-weight:400;background:none;box-shadow:none}
+#box .singleChoice:hover span,#box .singleChoice input:checked+span{color:color-mix(in srgb,var(--quiet) 72%,var(--pop-text));font-weight:600}
+#box .splitChoice input:focus-visible+span{outline:2px solid var(--focus);outline-offset:1px}
+#box .settingPad #splitNote{margin:0;font-size:12.5px;line-height:1.55}
+#box .assetOptions{display:flex;align-items:center;gap:14px}
+#box .assetOptions .sheetOption{min-height:30px;padding:0;border:0;gap:5px;font-size:12px;font-weight:500;color:var(--quiet);white-space:nowrap}
+#box .assetOptions input[role=switch]{width:30px;min-width:30px;height:18px;min-height:18px}
+#box .assetOptions input[role=switch]::after{width:14px;height:14px}
+#box .assetOptions input[role=switch]:checked::after{transform:translateX(12px)}
+#box .intakeForm:not(.isEmpty) .hasRefs{justify-content:flex-start;gap:12px;padding-top:14px}
+#box .intakeForm:not(.isEmpty) .refStrip{flex:1;max-height:none;gap:8px;grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
+#box .intakeForm:not(.isEmpty) .assetDrop:not(.hasRefs){justify-content:center;gap:22px}
+#box .intakeForm:not(.isEmpty) .dropHero .vArt{width:108px;max-height:88px}
+/* 分段按钮切换和等待模型信息时，原位替换图标，保持页脚尺寸。 */
+#box.sourceDialog #intakeSubmit button{min-width:128px;min-height:36px;padding:6px 16px;font-size:13px;border-radius:10px}
+#box.writingDialog{height:min(760px,calc(100vh - 48px))}
+#box.writingDialog>.boxBody{display:flex;flex:1}
+#box .writingPage{flex:1;padding:0 clamp(24px,5vw,58px)}
+#box .writingPage #scriptInput{padding:26px 0 20px;font-size:16px;line-height:1.95;letter-spacing:.1px;caret-color:var(--focus);tab-size:4}
+#box .writingPage .scriptBase{min-height:46px}
+#box :is(.refBase,.dropPaste){display:none}
+#box .isEmpty .refBase{display:flex}
+#box .isEmpty .dropPaste{display:block;color:var(--quiet);font-size:12.5px;text-align:center}
+#box .isEmpty .dropHero>div{display:none}
+#box .isEmpty .dropHero .vArt{width:136px;max-height:none}
+#box .isEmpty .assetDrop{justify-content:center;gap:12px;padding-bottom:0}
+#box .isEmpty .dropActions button{min-height:35px;font-size:13px;border-radius:10px}
+#box .isEmpty .hasRefs{padding-block:12px}
+#box .isEmpty .refStrip{max-height:176px}
+#box .assetDrop{display:flex;flex:1;min-height:0;flex-direction:column;align-items:stretch;justify-content:space-evenly;gap:7px;padding-bottom:15px}
+#box .assetsPad .padTitle{padding-top:5px}
+#box .assetDrop.hasRefs{padding-top:10px}
+.dropHero{display:flex;gap:11px;align-items:center;justify-content:center;min-height:0}
+.dropHero .vArt{width:88px;max-height:68px;flex:none}
+.dropHero b,.dropHero small{display:block}
+.dropHero b{font-size:13px;font-weight:560}
+.dropHero small{font-size:12px;color:var(--quiet);margin-top:3px}
+.dropActions{display:flex;flex:none;align-items:center;justify-content:center;gap:9px}
+#box .dropActions button{padding:5px 15px;min-height:32px}
+.refStrip{min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;max-height:98px;overflow:auto;scrollbar-width:thin;align-content:start}
+#box .dropCell,#box .moreReferences{position:relative;padding:0;width:100%;aspect-ratio:1;min-width:0;min-height:0;overflow:hidden;border-radius:10px;background:var(--field)}
+#box .moreReferences{font-size:12px;font-variant-numeric:tabular-nums}
+#box .dropCell>span:not(.note){display:grid;place-items:center;position:absolute;right:4px;top:4px;width:20px;height:20px;min-height:0;background:#0009;color:white;border-radius:50%;padding:0}
+#box .dropCell .ic{width:13px;height:13px}
+#box .dropCell img,#box .assetChoice button img{object-fit:cover;width:100%;height:100%;display:block;min-height:0}
+#box .formStatus{margin-left:2px}
+#sheetQuestion{width:422px;background:var(--sheet);padding:23px}
+#sheetQuestion h2{font-size:17px;font-weight:650}#sheetQuestion p{color:var(--quiet);line-height:1.7;font-size:13px;margin:8px 0 2px}
+#sheetQuestion footer.row{padding:9px 0 0;min-height:0}
+#box.removeDialog{width:475px;background:var(--sheet)}
+#box.removeDialog .boxBody{padding-top:0}
+#box.removeDialog>footer .soft,#sheetQuestion>footer.row button.soft{background-color:var(--pop-in);box-shadow:none}
+#box.removeDialog>footer button.warn,#sheetQuestion>footer.row button.warn{color:#fff;background-color:#c83c31}
+@media(max-width:840px){
+ .intakeForm{grid-template-columns:minmax(0,1fr) minmax(303px,1fr);gap:12px}
+ #box .assetOptions{gap:8px}
+ #box .assetsPad .padTitle h3{gap:4px}
+ #box .pad{padding-inline:14px}
+ .dropHero .vArt{width:71px}
+}
+@media(max-width:740px){
+ .intakeForm,.intakeForm.isEmpty{grid-template-columns:1fr;height:auto}
+ .intakeForm.isEmpty .intakeSide{grid-template-rows:222px auto}
+ #box .isEmpty .dropHero .vArt{width:78px}
+ #box .isEmpty .refBase{display:none}
+ #box .isEmpty .refStrip{max-height:85px}
+ .scriptPad{height:294px}.intakeSide{grid-template-rows:275px auto}
+ #box>.boxBody{padding-inline:16px}
+ #box>header.row{padding-left:16px;min-height:57px}
+ #box>footer.row{padding-inline:16px;min-height:60px;gap:7px;flex-wrap:wrap}
+ #box>footer.row>button{padding-inline:11px}
+ #box>footer .formStatus{display:none}
+}
+@media(prefers-reduced-motion:reduce){#box .sheetOption input[role=switch],#box .sheetOption input[role=switch]::after{transition:none}}
+
+/* 空白区只提供入口，正文在独立的书写页中编辑。 */
+.scriptVacant{min-height:0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
+.scriptVacant .vArt{width:136px}
+.scriptVacant small{font-size:12.5px;color:var(--quiet)}
+.scriptActions{display:flex;align-items:center;justify-content:center;gap:10px}
+#box .scriptActions .chic{padding:7px 14px;min-height:35px;border-radius:10px;font-size:13px;font-weight:570;gap:6px}
+#box .scriptActions .primaryFile{background:var(--pick-bg);color:var(--pick-ink)}
+#box .scriptActions .primaryFile:hover{opacity:.87}
+#box:is(.libraryDialog,.matchDialog){width:982px;height:min(654px,calc(100vh - 42px));--railW:184px;background:linear-gradient(90deg,var(--tile) var(--railW),var(--paper) var(--railW))}
+#box:is(.libraryDialog,.matchDialog)>header{padding-left:20px}
+#box:is(.libraryDialog,.matchDialog)>header #sheetTitle{font-size:16px;letter-spacing:-.2px}
+#box:is(.libraryDialog,.matchDialog)>.boxBody{flex:1;min-height:0;overflow:hidden;padding:0}
+#box:is(.libraryDialog,.matchDialog)>footer{padding-left:calc(var(--railW) + 20px);min-height:68px}
+#box:is(.libraryDialog,.matchDialog)>footer button.dim{margin-right:3px;background:var(--tile);color:var(--pop-text);box-shadow:var(--rim)}
+.libraryLayout,.reviewLayout{display:grid;grid-template-columns:var(--railW) minmax(0,1fr);gap:20px;height:100%;padding-right:22px}
+.assetNav,.previewNav{display:flex;flex-direction:column;min-height:0;min-width:0;padding:0 10px 8px;overflow:auto;scrollbar-width:thin}
+.railCaption{padding:0 12px 9px;color:var(--quiet);font-size:12px;font-weight:510}
+#assetFilter{display:grid;gap:3px}
+#assetFilter button{display:flex;width:100%;height:38px;padding:0 12px;gap:9px;align-items:center;justify-content:flex-start;text-align:left;color:var(--quiet)}
+#assetFilter button[aria-pressed=true]{background:var(--pop-in);font-weight:610;color:var(--pop-text)}
+#assetFilter button .ic{width:17px;height:17px}
+#assetFilter small{font-size:12px;color:var(--quiet);font-weight:450;font-variant-numeric:tabular-nums}
+#box .libraryBody{padding:0 16px}
+.pickerToolbar{display:flex;gap:12px;align-items:center;min-height:67px;padding:14px 0;border-bottom:1px solid var(--edge);flex:none}
+#box .pickerToolbar label.filterField{display:flex;align-items:center;flex:1;min-width:0;gap:8px;margin:0;padding:0 12px;background:var(--field);border-radius:11px;color:var(--quiet)}
+#box .pickerToolbar label.filterField:focus-within{box-shadow:inset 0 0 0 1.5px var(--focus)}
+#box .filterField input{font-size:13px;background:none;outline:0;box-shadow:none;padding:0;margin:0;min-width:0;height:36px;width:100%;color:var(--pop-text)}
+#pickerActions button{border-radius:10px;background:var(--pop-in);height:35px;padding-inline:12px}
+.assetGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:18px 12px;align-content:start;padding:17px 3px 20px;min-height:0;flex:1;overflow:auto;scrollbar-width:thin}
+.assetGrid.isEmpty{display:flex;justify-content:center;align-items:safe center}
+#box .assetGrid .vacant .vArt{width:178px}
+#box .assetGrid .vacant>b{font-size:16px;margin-bottom:2px}
+#box .assetGrid .vacant>p{font-size:13px}
+#box .assetGrid .vacant .line button:first-child{background:var(--pick-bg);color:var(--pick-ink)}
+#box .assetGrid .vacant .line button:not(:first-child){background:var(--pop-in)}
+.assetChoice{min-width:0;display:flex;flex-direction:column;gap:4px}
+.assetChoice button.preview{display:grid;position:relative;place-items:center;overflow:hidden;border-radius:13px}
+#box .assetChoice button[aria-pressed=true]{box-shadow:0 0 0 2px var(--focus)}
+.assetChoice button b{display:grid;place-items:center;position:absolute;top:7px;right:7px;border-radius:50%;color:transparent;border:1px solid #fffc;background:#0003;width:21px;height:21px}
+.assetChoice button[aria-pressed=true] b{background:#0071e3;color:#fff;border-color:#fff}
+.assetChoice button b svg{width:14px;height:14px;stroke-width:2.2}
+#box .assetChoice input.assetTitle{padding:3px 5px;font-size:12.5px;background:none;text-overflow:ellipsis;width:100%;border-radius:6px}
+#box .assetChoice select{width:100%;font-size:12px;min-height:26px;padding:3px 8px}
+@media(max-width:853px){#box:is(.libraryDialog,.matchDialog){--railW:155px}.libraryLayout,.reviewLayout{gap:14px;padding-right:16px}#assetFilter button{padding-inline:9px}}
+@media(max-height:605px){.scriptVacant .vArt,#box .isEmpty .dropHero .vArt{width:106px}}
+@media(max-width:740px){#box:is(.libraryDialog,.matchDialog){--railW:0px;background:var(--paper)}.libraryLayout,.reviewLayout{display:flex;flex-direction:column;gap:8px;padding:0 14px}.assetNav,.previewNav{flex:none;padding:0}.railCaption{display:none}#assetFilter{display:flex;overflow-x:auto}#assetFilter button{width:auto}.pickerToolbar{flex-wrap:wrap;min-height:0;padding-block:9px}.libraryBody{flex:1}.scriptVacant .vArt{width:78px}.scriptVacant{gap:10px}.scriptActions{flex-wrap:wrap}}
+
+#box.matchDialog{width:970px;--railW:202px;height:min(584px,calc(100vh - 38px))}
+#box.matchDialog .reviewLayout{gap:17px;padding-right:15px}
+.reviewList{display:grid;align-content:start;min-height:0;gap:3px;padding-bottom:10px;overflow:auto;scrollbar-width:thin}
+#box .reviewPart{display:flex;align-items:baseline;justify-content:flex-start;padding:11px 10px;min-height:62px;gap:10px;text-align:left;white-space:normal;width:100%;border-radius:11px}
+#box .reviewPart.selected{background:var(--pop-in)}
+.reviewPart>b{font-size:12px;color:var(--pop-dim);font-weight:460;line-height:1.6;font-variant-numeric:tabular-nums}
+.reviewPart>span{display:grid;gap:4px;min-width:0}
+.reviewPart strong{font-size:13.5px;font-weight:590}
+.reviewPart small{color:var(--quiet);font-size:11.5px}
+#box .reviewMain{display:flex;flex-direction:column;gap:13px;min-width:0;overflow:auto;padding:2px 8px 5px 4px;scrollbar-width:thin}
+#box .reviewMain .pad{padding:0 19px;flex:none}
+#box .reviewMain .padTitle{padding-top:4px;min-height:50px}
+#box .reviewMain .reviewTime{display:inline-flex;align-items:center;margin:0 0 0 9px;color:var(--quiet);gap:6px;white-space:nowrap;font-weight:400;font-size:12px}
+#box .reviewTime input#reviewSeconds{margin:0;padding:3px 4px 3px 9px;width:61px;height:28px;min-height:0;background:var(--pop-in);font-size:13px;font-weight:550;border-radius:8px;line-height:1.3;box-shadow:none}
+#box .reviewMain .segmentText{min-height:150px;flex:1 0 150px}
+#box #reviewText{font-size:15px;line-height:1.9;padding-top:15px;border-top:1px solid var(--edge)}
+#overLimit{font-size:12px;color:var(--down);padding-bottom:10px}
+@media(max-width:960px){#box.matchDialog{--railW:177px}#box.matchDialog .reviewLayout{gap:10px;padding-right:8px}.reviewPart small{font-size:11px}#box .reviewMain .pad{padding-inline:14px}#box .reviewMain .chic{font-size:12px;padding-inline:9px}}
+@media(max-width:740px){
+ #box.matchDialog{--railW:0px}
+ #box.matchDialog>.boxBody{padding-inline:3px}
+ #box .reviewList{display:flex;flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+ #box .reviewPart{width:160px;min-height:51px;padding:6px 8px}
+ #box .previewNav .railCaption{display:none}
+ #box .reviewMain .padTitle{flex-wrap:wrap;padding-block:7px}
+ #box .reviewMain .segmentText{min-height:180px}
+ #box #reviewText{min-height:75px}
+}
+
+/* 短表单采用全局设置的行高、分隔线和圆角，说明靠近对应选项。 */
+#box:is(.sceneDialog,.skillDialog,.arkDialog,.analysisDialog){width:566px}
+#box .boxBody>p.sCaption{margin:12px 3px 0;line-height:1.7;font-size:12.5px}
+#box .setupCard label,#box .factCard>div{display:flex;align-items:center;justify-content:space-between;margin:0;gap:16px;min-height:61px;padding:11px 0;font-size:13.5px;font-weight:540;color:var(--pop-text)}
+#box .factCard>div{min-height:51px}
+#box :is(.factCard>div+div,.setupCard>label+label){border-top:1px solid var(--edge)}
+#box .setupCard label :is(select,input){margin:0;padding:7px 10px;width:68%;min-width:0;min-height:35px;font-size:13px;font-weight:410;color:var(--pop-text);background:var(--field);box-shadow:none;border-radius:9px}
+#box .factCard span{color:var(--quiet);flex:none;font-weight:440}
+#box .factCard b{font-weight:560;overflow-wrap:anywhere;text-align:right}
+#box .boxBody>.storeCard{margin-top:13px;padding:0 17px;border-radius:17px}
+#box .storeCard summary{width:auto;padding:15px 0;font-size:13.5px}
+#box .storeCard summary small{float:right;font-size:12px;color:var(--quiet);font-weight:440}
+#box .storeCard .setupCard{box-shadow:none;padding:0;border-radius:0;border-top:1px solid var(--edge)}
+#box .connectCard{padding:16px 18px;gap:6px}
+#box .connectCard b{font-size:15px;font-weight:620}
+#box.cutter{height:fit-content;min-height:0;max-height:min(86vh,850px)}
+#box.cutter .boxBody{flex:0 1 auto}
+#box.cutter #cutList:empty{min-height:0}
+#box.writeDialog{width:640px}
+#box .writeAsk .writeModel{padding-bottom:13px}
+#box .writeAsk .zList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;max-height:220px;overflow:auto;scrollbar-width:thin;padding:2px}
+#box .writeAsk .zList button{height:auto;min-height:58px;line-height:1.45;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 17px;grid-template-rows:auto auto;gap:2px 6px;text-align:left;align-items:center;justify-content:stretch;padding:9px 12px;border-radius:12px;background:var(--field)}
+#box .writeAsk .zList button span{font-size:13.5px;font-weight:560;overflow:hidden;text-overflow:ellipsis}
+#box .writeAsk .zList button small{grid-column:1;color:var(--quiet);font-size:12px}
+#box .writeAsk .zList button svg{grid-column:2;grid-row:1/3}
+#box .writeAsk .zList button[aria-checked=true]{background:var(--pop-in);box-shadow:0 0 0 1.4px var(--pop-text)}
+#box .writeAsk #writeNote{min-height:0;margin:10px 1px 0;line-height:1.62}
+#box .writeAsk>.padTitle{min-height:44px;padding-left:2px}
+#box .writeAsk #writeFrame{margin:0 0 15px}
+#box .wishCard #writeWish{min-height:75px;padding-top:0;line-height:1.65}
+#box .writeAsk label[for=writeWish]{cursor:text}
+#box .partActions{display:flex;gap:8px;align-items:center}
+#box .partActions button{font-size:12px;min-height:33px;background:var(--tile);border-radius:10px}
+#box.partPickerDialog{width:638px}
+#box.partPickerDialog:has(.vacant){width:520px}
+#box #partPicker:has(.vacant),#box #canvasList:has(.vacant){display:grid;place-items:center;min-height:287px;background:var(--tile);border-radius:18px;box-shadow:var(--rim);padding:20px 10px}
+#box :is(#partPicker,#canvasList) .vacant .vArt{width:150px}
+#box :is(#partPicker,#canvasList) .vacant b{font-size:15px;font-weight:620}
+#box :is(#partPicker,#canvasList) .vacant p{font-size:12.5px;color:var(--quiet)}
+#box :is(#partPicker,#canvasList) .vacant button:first-child{background:var(--pick-bg);color:var(--pick-ink)}
+#box :is(#partPicker,#canvasList) .vacant button+button{background:var(--pop-in)}
+#box.partPickerDialog:has(.vacant)>footer,#box.canvasDialog:has(.vacant)>footer:has(#canvasPages:empty){display:none}
+#box.partPickerDialog:has(.vacant)>.boxBody,#box.canvasDialog:has(.vacant)>.boxBody{padding-bottom:23px}
+#box.quoteDialog .askSum b{font-size:16px}
+#box.quoteDialog .askSum{margin-top:18px}
+#box.quoteDialog .boxBody p.sub{font-size:13px;line-height:1.65}
+@media(max-width:540px){
+ #box .writeAsk .zList{grid-template-columns:1fr}
+ #box .partActions{flex-wrap:wrap}
+ #box .partActions .sub{flex-basis:100%}
+ #box .setupCard label{flex-direction:column;gap:6px;align-items:start}
+ #box .setupCard label :is(select,input){width:100%}
+ #box:is(.writeDialog,.skillDialog) footer .grow{display:none}
+}
+#box .segmentText:has(#reviewImportText:not([hidden])) [data-act=reviewCut]{display:none}
+
+#box:has(~#sheetQuestion[open]){filter:brightness(.64)}
+#sheetQuestion{gap:0}
+#sheetQuestion>footer.row{padding:16px 0 0;min-height:0}
+
+/* 拖放提示独立覆盖目标卡片，不改变内容尺寸和另一侧的显示。 */
+#box .fileTarget,#box #partPicker.fileTarget{
+ position:relative;isolation:isolate;border-radius:18px;
+ --drop-ink:#111;--drop-surface:#fff;
+ background:var(--drop-surface);box-shadow:inset 0 0 0 2px var(--drop-ink)
+}
+.dark #box .fileTarget,.dark #box #partPicker.fileTarget{--drop-ink:#f5f5f5;--drop-surface:#333}
+#box .fileTarget>:not(.fileHint){filter:grayscale(1);opacity:.14;pointer-events:none}
+#box .fileTarget>:is(.padTitle,.scriptBase){opacity:.42}
+#box .fileTarget>.fileHint{
+ position:absolute;inset:2px;z-index:3;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;gap:7px;pointer-events:none;color:var(--drop-ink);
+ background:radial-gradient(ellipse 45% 50% at center,var(--drop-surface) 34%,transparent 95%);
+ font-size:17px;font-weight:630;line-height:1.35
+}
+#box .fileHint svg{width:43px;height:43px;flex:none}
+@media(prefers-reduced-motion:no-preference){
+ #box .fileHint svg{animation:fileHintDown 1.15s ease-in-out infinite}
+ @keyframes fileHintDown{0%,100%{transform:translateY(-3px)}50%{transform:translateY(2px)}}
+}
+
+/* 提示词主页面。场景选项与右侧资产均按当前段落即时保存。 */
+#splitProgress{display:grid;justify-items:center;text-align:center;gap:10px;padding:35px 12px 26px}
+#splitProgress b{font-size:16px}
+#splitProgress span,.sceneHelp{font-size:12px;line-height:1.6;color:var(--secondary)}
+#box.matchDialog .reviewMain .padTitle{flex-wrap:wrap;padding-block:8px}
+#box .sheetOption{gap:10px}
+#box .reviewPart small{font-variant-numeric:tabular-nums}
+#box.matchDialog>footer.row{flex-wrap:wrap}
+.writerDesk .scriptCard .paneHead{flex-wrap:wrap;gap:6px}
+.writerDesk .scriptCard .paneHead button{font-size:12px;padding-inline:8px}
+/* 本段资产。固定工具栏下方只滚动四个分类，剧本与场景描述互不挤占。 */
+#inspector:has(>.partHead){background:var(--bg)}
+#inspector>.partHead{flex:none;align-items:center;justify-content:flex-start;gap:2px;min-height:56px;padding:13px 14px 11px 17px}
+.partHead h2{display:flex;align-items:baseline;gap:7px;flex:1;white-space:nowrap}
+.partHead h2 small{font-size:11.5px;font-variant-numeric:tabular-nums}
+.partHead .tiny{margin-left:4px;min-height:28px;padding:4px 9px;font-weight:550;gap:4px}
+.partHead .icon{width:27px;height:27px;min-height:27px}
+#inspector .partStack{padding:2px 12px 14px;overflow-x:hidden}
+.partStack::-webkit-scrollbar,#sceneWords::-webkit-scrollbar,.inlineShelf .tiles::-webkit-scrollbar{width:3px}
+.partStack::-webkit-scrollbar-thumb,#sceneWords::-webkit-scrollbar-thumb,.inlineShelf .tiles::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--fg) 22%,transparent);border-radius:6px}
+.partStack :is(.assetFloor,.inlineShelf){min-width:0;padding:11px 12px;border-radius:15px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 2px 5px #00000004}
+.assetFloor+.assetFloor{margin-top:10px}
+.assetFloor.dragHere{outline:2px solid var(--blue);outline-offset:-1px;background:var(--tint)}
+.floorHead,.floorHead h3{display:flex;align-items:center;gap:5px;min-width:0}
+.floorHead{min-height:27px}
+.floorHead h3{flex:1;gap:7px;font-size:13.5px;white-space:nowrap}
+.floorHead h3 .ic{width:16px;height:16px;color:var(--secondary)}
+.floorHead small{min-width:18px;padding:0 5px;border-radius:6px;background:var(--fill);color:var(--secondary);font:500 11px/18px -apple-system,sans-serif;font-variant-numeric:tabular-nums;text-align:center}
+.floorHead .tiny{min-height:27px;padding:3px 8px;gap:3px;border-radius:8px}
+.floorHead .dim{padding-inline:6px}
+.partStack button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.assetFloor .tiles{margin-top:10px;gap:9px 7px;grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+.assetFloor .tiles.voices{grid-template-columns:minmax(0,1fr);gap:6px}
+.assetFloor .assetTile>.truncate{margin-top:4px;text-align:center;color:var(--secondary);font-size:11.5px;line-height:1.45}
+.assetFloor .assetTile .drop{top:4px;right:4px;width:20px;min-height:20px;height:20px}
+.assetFloor .assetTile:hover .tag{opacity:0}
+.assetFloor .assetTile .tag{max-width:calc(100% - 10px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.assetFloor[data-asset-group="prop"] .assetTile>:is(.preview,.lack){aspect-ratio:1}
+.assetFloor[data-asset-group="scene"] .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.assetFloor[data-asset-group="scene"] .assetTile:only-child{grid-column:1/-1}
+.assetFloor[data-asset-group="scene"] .assetTile>:is(.preview,.lack){aspect-ratio:16/9}
+.assetFloor[data-asset-group="scene"] .preview img{object-position:center}
+.assetFloor .voiceRow{border-radius:9px;padding:4px 6px;gap:5px;font-size:12px}
+.assetFloor .moveRefs{margin-top:12px;border-top:1px solid var(--line)}
+.assetFloor .moveRefs h4{font-weight:550;font-size:12px;color:var(--secondary);margin:10px 0 0}
+#locationPane{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#locationPane .sceneControl{display:flex;align-items:center;gap:8px}
+.sceneControl label{font-size:12.5px;font-weight:550;cursor:pointer}
+#sceneToggle{appearance:none;-webkit-appearance:none;width:36px;min-width:36px;height:22px;min-height:22px;border:none;border-radius:99px;box-shadow:none;padding:0;margin:0;background:#c8c8ce;cursor:pointer;position:relative;flex:none}
+#sceneToggle:checked{background:#111}
+#sceneToggle:disabled{opacity:.48;cursor:default}
+#sceneToggle:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+#sceneToggle:after{content:"";position:absolute;width:18px;height:18px;left:2px;top:2px;border-radius:50%;background:white;box-shadow:0 1px 4px #0002}
+#sceneToggle:checked:after{transform:translateX(14px)}
+.dark #sceneToggle{background:#525256}
+.dark #sceneToggle:checked{background:#f5f5f7}
+.dark #sceneToggle:checked:after{background:#171719}
+@media(prefers-reduced-motion:no-preference){#sceneToggle:after{transition:transform .16s ease}}
+.sceneHelp{margin:4px 0 0;font-size:11.5px;color:var(--muted)}
+.sceneEditor{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:9px}
+#locationPane :is(#sceneName,#sceneWords){display:block;width:100%;min-width:0;border:0;border-radius:9px;background:var(--fill);font:inherit;font-size:12.5px;color:var(--fg);padding:7px 10px;line-height:1.6}
+#locationPane #sceneName{font-weight:550}
+#locationPane #sceneWords{min-height:88px;resize:vertical;scrollbar-width:thin}
+#locationPane :is(#sceneName,#sceneWords):focus-visible{outline:1px solid var(--fg);outline-offset:0}
+.sceneTools,.bankFilters{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.sceneTools{justify-content:space-between;margin-top:2px}
+.sceneTools button,#locationPane>button{min-height:26px;font-size:11.5px;gap:4px;padding:3px 7px}
+#locationPane>button{margin-top:8px}
+#inspector .inlineShelf{margin-bottom:12px}
+.inlineShelf .bankFilters{padding:8px 0;gap:2px;justify-content:space-between}
+.inlineShelf .bankFilters button{font-size:11.5px;padding-inline:6px;min-height:25px}
+#inspector .inlineShelf .tiles{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));padding:3px;max-height:36vh;overflow:auto}
+#inspector .inlineShelf .assetTile[aria-pressed=true]>:first-child{box-shadow:0 0 0 2px var(--fg)}
+.inlineShelf .assetTile>i{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:18px;height:18px;background:#111;border-radius:50%;color:white}
+.inlineShelf .assetTile>i .ic{width:12px;height:12px}
+
+/* 剧本管理与二次确认都用实色按钮，悬停只改变明度。 */
+#box>footer.row button,#sheetQuestion>footer.row button,
+#box .scriptFooterActions .scriptTrash,#box .scriptFooterActions .undoScript,#railHead .undoScript,#box .scriptFooterActions .reviewBack{
+ background-image:none!important;box-shadow:none
+}
+#sheetQuestion #questionBody{white-space:pre-line;overflow-wrap:anywhere}
+#box.removeDialog>footer.row button.warn,#sheetQuestion>footer.row button.warn{background:#c83c31;color:white}
+#box>footer.row button:enabled:hover,#sheetQuestion>footer.row button:enabled:hover{filter:brightness(.94)}
+/* 剧本弹窗的返回和删除紧邻排列，始终从底部操作栏左侧开始。 */
+#box>footer.row:has(.scriptFooterActions){flex-wrap:wrap}
+#box .scriptFooterActions{display:flex;align-items:center;gap:10px;margin-right:auto;flex:none}
+#box .scriptFooterActions:empty{display:none}
+#box .scriptFooterActions .scriptTrash,#box .scriptFooterActions .undoScript,#railHead .undoScript,#box .scriptFooterActions .reviewBack{
+ color:var(--secondary);border-radius:9px;font-weight:500;font-size:12.5px;gap:5px;
+ padding:5px 9px;white-space:nowrap;min-height:30px;background:transparent
+}
+#box .scriptFooterActions .scriptTrash{color:#bb362d}
+.dark #box .scriptFooterActions .scriptTrash{color:#ff8c83}
+#railHead .undoScript:hover{background-color:var(--fill)}
+:is(.scriptTrash,.undoScript,.reviewBack) .ic{width:15px;height:15px}
+#rail #railHead{align-items:center;gap:4px;padding-right:10px}
+#railHead .scriptSummary{display:grid;gap:3px;min-width:0}
+#railHead .scriptSummary .sub{font-size:11.5px}
+#railHead .undoScript{font-size:12px;padding-inline:6px}
+
+#box .scriptFooterActions .reviewBack{color:var(--pop-text)}
+#box .scriptFooterActions button:not(.icon){padding-inline:4px;background:none!important;box-shadow:none;border:0}
+#box .scriptFooterActions button:hover{opacity:.72}
+@media(max-width:880px){
+ #box.matchDialog>footer.row{gap:6px}
+ #box.matchDialog>footer.row>.sub{display:none}
+ #box.matchDialog>footer.row>button{padding-inline:10px}
+ #box .scriptFooterActions{gap:6px}
+}
+
+#box:is(.sourceDialog,.analysisDialog) footer button[aria-busy=true]::after{content:none}
+#box.sourceDialog #intakeSubmit [data-act=matchAsk]{display:inline-grid;grid-template-columns:16px auto;align-items:center}
+#box.sourceDialog #intakeSubmit [data-act=matchAsk] .ic{grid-area:1/1;width:16px;height:16px}
+#box.sourceDialog #intakeSubmit [data-act=matchAsk][aria-busy=true] .ic{visibility:hidden}
+#box.sourceDialog #intakeSubmit [data-act=matchAsk][aria-busy=true]::before{
+ content:"";grid-area:1/1;justify-self:center;width:14px;height:14px;box-sizing:border-box;
+ border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .9s linear infinite
+}
+@media(prefers-reduced-motion:reduce){
+ #box.sourceDialog #intakeSubmit [data-act=matchAsk][aria-busy=true]::before{animation:none}
+}
+/* 三种分段方式在同一条滑块里，选中的和别处一样是黑底 */
+#box .modeRow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;min-height:0;padding:3px;border-radius:11px;background:var(--pop-in)}#box .modeRow .splitPair{display:contents}
+#box .modeRow .splitChoice.splitChoice{padding:0;border-radius:8px;font-size:13px;line-height:30px;font-weight:450;color:var(--pop-dim)}#box .modeRow .splitChoice span{border-radius:8px}#box .modeRow .splitChoice:hover span{color:var(--pop-text)}
+#box .modeRow .splitChoice.splitChoice input:checked+span{background:var(--pick-bg);color:var(--pick-ink);box-shadow:none;font-weight:600}
+/* 弹窗里的小按钮一律圆角，胶囊只留给最上面那排 */
+#box .chic{border-radius:9px}
+/* 写提示词：九个模型排成三列，不用在小框里滚 */
+#box.writeDialog{width:min(720px,calc(100vw - 32px))}#box .writeAsk .zList{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none;overflow:visible}
+#box .writeAsk .zList button{grid-template-columns:28px minmax(0,1fr) 16px;column-gap:10px}#box .writeAsk .zList .aimLogo{grid-column:1;grid-row:1/3;width:28px;height:28px;border-radius:8px}#box .writeAsk .zList button span{grid-column:2}#box .writeAsk .zList button small{grid-column:2}#box .writeAsk .zList button svg{grid-column:3}
+@media(max-width:640px){#box .writeAsk .zList{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 生成前看一眼：左边是哪一类，右边是要看的话 */
+.lookCard{display:grid;gap:9px}.lookCard h3,.lookCard .tip{margin:0}.lookRow{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;font-size:13px;line-height:1.6}.lookRow b{font-weight:500;color:var(--pop-dim)}.lookRow span{min-width:0;overflow-wrap:anywhere}
+/* 提示放在底部那排按钮上面，不盖住它们 */
+#toast{bottom:84px}

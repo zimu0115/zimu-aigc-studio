@@ -1,0 +1,73 @@
+/* 剧本讨论、入选剧本 */
+[data-view=talk] .chartTools,[data-view=picked] .chartTools,[data-view=talk] .filterPair,[data-view=picked] .filterPair,[data-view=none] .chartTools,[data-view=none] .filterPair,:is([data-view=talk],[data-view=picked],[data-view=none]) #rightRail{display:none}
+:is([data-view=talk],[data-view=picked],[data-view=none]) .chartHead .bar{margin-bottom:0!important}
+#talk,#picked,#noBoards{flex:1;min-height:0;border-top:1px solid var(--ui-line);--column:min(960px,calc(100% - 36px))}
+:is(#talk,#picked) :is(textarea,.words,.sceneText,.richDoc){user-select:text;-webkit-user-select:text}
+:is(#talk,#picked,#noBoards) button{min-height:32px;height:32px;padding:0 13px;border:0;border-radius:10px;font-size:13px;font-weight:550;background:var(--control-surface);color:var(--ui-ink)}:is(#talk,#picked,#noBoards) button:not(.solid):enabled:hover{background:var(--control-hover)}
+:is(#talk,#picked,#noBoards) button.solid{background:var(--ui-ink);color:var(--ui-on-fill)}
+:is(#talk,#picked) textarea,#picked input{box-sizing:border-box;width:100%;margin:0;border:0;background:none;outline:0;box-shadow:none;resize:none;color:var(--ui-body);font-family:var(--ui-font)}
+:is(#talk,#picked) svg{width:17px;height:17px;flex:none}
+
+#talk{display:flex;flex-direction:column}:is(#talk,#picked).loading>*{visibility:hidden}
+.brainstorm{flex:none;width:var(--column);margin:12px auto 0;border-radius:16px;background:var(--control-surface);box-sizing:border-box}
+#talk .brainHead{display:flex;width:100%;height:44px;justify-content:flex-start;gap:12px;padding:0 14px 0 16px;border-radius:16px;background:none;text-align:left}#talk .brainHead:hover{background:var(--control-hover)}
+.brainHead b{flex:none;font-weight:620}.peek{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;color:var(--ui-muted)}.brainHead svg{transition:transform .22s;color:var(--ui-muted)}.open .brainHead svg{transform:rotate(180deg)}
+#brainBody{display:grid;grid-template-rows:0fr;overflow:hidden;max-height:0;opacity:0;transition:max-height .28s cubic-bezier(.25,.75,.25,1),opacity .2s}.open #brainBody{max-height:520px;opacity:1}
+#brainBody{display:block}.brainDoc{height:clamp(110px,30cqh,260px);overflow:auto;scrollbar-width:thin;padding:2px 16px 8px 34px;box-sizing:border-box}
+.brainFoot{display:flex;align-items:center;gap:10px;padding:6px 10px 10px}
+.brainTools{display:flex;align-items:center;gap:6px;margin-left:auto}.sizes{display:flex;padding:2px;border-radius:9px;background:var(--control-hover)}#talk .sizes button{min-width:34px;height:28px;min-height:28px;padding:0;border-radius:7px;background:none}#talk .sizes button:enabled:hover{background:var(--ui-surface)}#talk .brainFoot .wide{background:none;color:var(--ui-secondary)}#talk .brainFoot .wide:hover{background:var(--control-hover)}
+/* 第一次：只有一个大输入框，占满这一页 */
+.fresh .brainstorm,.brainstorm.full{display:flex;flex-direction:column}.fresh .brainstorm{flex:1;min-height:0;margin-block:14px}:is(.fresh,.full) .brainHead{flex:none;pointer-events:none}:is(.fresh,.full) .brainHead svg,.full .peek{display:none}
+:is(.fresh .brainstorm,.brainstorm.full) #brainBody{flex:1;min-height:0;max-height:none;display:flex;flex-direction:column;transition:none}:is(.fresh .brainstorm,.brainstorm.full) .brainDoc{flex:1;height:auto;min-height:0}.fresh>#chat,.fresh>.sayBox{display:none}
+/* 全屏：文字居中成一栏，太宽的行不好读 */
+.brainstorm.full{--side:max(34px,calc(50% - 480px));position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:10px 0;border:0;border-radius:0;color:var(--ui-ink);background:var(--ui-surface)}.brainstorm.full::backdrop{background:var(--ui-surface)}
+#talk .full .brainHead{padding-inline:var(--side)}#talk .full .brainDoc{padding:8px var(--side)}.full .brainFoot{padding-inline:calc(var(--side) - 10px)}
+
+#chat{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin-top:8px;padding:12px 0 22px;scrollbar-width:thin;position:relative}
+.msg{width:var(--column);margin:0 auto 22px;font-size:14.5px;line-height:1.75;color:var(--ui-body)}.msg:last-child{margin-bottom:0}.msg small{display:block;margin-bottom:5px;font-size:12px;color:var(--ui-muted)}
+.words{white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{display:flex;flex-direction:column;align-items:flex-end}.me .words{max-width:min(84%,620px);max-height:320px;overflow:auto;padding:9px 15px;border-radius:18px 18px 5px 18px;background:var(--control-surface);box-sizing:border-box}
+.me.small .words{padding:6px 13px;font-size:13px;color:var(--ui-secondary)}
+.msg.ai .bad,#picked .bad{color:#d43c2f}[data-theme=dark] :is(.msg.ai .bad,#picked .bad){color:#ff7a6b}.msg.ai .bad{margin-bottom:8px}
+.msg.end{display:flex;align-items:center;justify-content:center;gap:14px;padding:16px;border-radius:16px;background:var(--control-surface);box-sizing:border-box}
+.writing{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--ui-muted);font-variant-numeric:tabular-nums}.writing i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:typing 1.1s infinite}.writing i:nth-child(2){animation-delay:.16s}.writing i:nth-child(3){animation-delay:.32s;margin-right:5px}#talk .writing button{margin-left:9px;height:28px;min-height:28px;font-size:12.5px}
+@keyframes typing{0%,70%,100%{opacity:.25}35%{opacity:1}}
+
+.sceneCard{margin-top:14px;border:1px solid var(--ui-line-strong);border-radius:16px;overflow:hidden}
+.sceneCard header{display:flex;gap:10px;padding:12px 18px 0;font-size:14.5px}.sceneCard header b{font-weight:650}.sceneCard header span{color:var(--ui-secondary)}
+.sceneText{padding:8px 18px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.85}
+.sceneCard footer{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--ui-line)}
+.isPicked{display:inline-flex;align-items:center;gap:6px;padding-left:6px;font-size:13px;font-weight:550;color:var(--ui-secondary)}.sceneCard .isPicked{margin-right:auto}.isPicked svg{color:var(--picked-point)}
+
+.sayBox{flex:none;width:var(--column);margin:0 auto 12px;display:flex;align-items:flex-end;gap:4px;padding:6px;border-radius:20px;background:var(--control-surface);box-shadow:inset 0 0 0 1px var(--ui-line);box-sizing:border-box}.sayBox:focus-within{box-shadow:inset 0 0 0 1px var(--ui-line-strong)}
+#talk .sayBox textarea{flex:1;min-height:34px;height:34px;padding:6px 10px;font-size:14.5px;line-height:22px}#talk .sayBox button{flex:none;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%}
+
+#picked{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:30px;box-sizing:border-box}
+.pickHead{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;width:var(--column);margin:0 auto;padding:12px 0;background:var(--ui-surface)}#picked .filmName{flex:1;min-width:0;height:34px;min-height:0;padding:0 4px;font-size:19px;font-weight:650;color:var(--ui-ink)}.pickHead .count{flex:none;margin-right:6px;font-size:13px;color:var(--ui-muted)}
+.scenes{display:grid;gap:14px;width:var(--column);margin:0 auto}.scenes article{border:1px solid var(--ui-line-strong);border-radius:16px;scroll-margin-top:66px}.scenes article:focus-within{border-color:var(--ui-placeholder)}
+.scenes header{display:flex;align-items:center;gap:8px;padding:9px 10px 0 18px}.scenes header b{flex:none;font-size:14.5px;font-weight:650}#picked .scenes header input{flex:1;min-width:60px;height:30px;min-height:0;padding:0 4px;font-size:14.5px;color:var(--ui-secondary)}
+.state{display:inline-flex;align-items:center;justify-content:flex-end;gap:9px;font-size:12.5px;color:var(--ui-muted)}#picked .more{width:32px;padding:0;background:none}#picked .state button{height:30px;min-height:30px}#picked .state .undoIcon{width:30px;padding:0}
+
+.setting{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px 2px}#picked .setting .choice-trigger{width:auto;min-width:0;max-width:280px;height:32px;min-height:32px;padding:0 10px 0 12px;border:0;border-radius:10px;background:var(--control-surface);font-size:13px;font-weight:550}#picked .setting .unset{color:var(--ui-muted)}#picked .setting .newPlace{width:200px;height:32px;min-height:0;padding:0 11px;border-radius:10px;font-size:13px;color:var(--ui-ink);background:var(--control-surface);box-shadow:inset 0 0 0 1.5px var(--picked-point)}
+#picked:not(.none) .vacant{display:none}#picked.none :is(.pickHead,.scenes){display:none}#picked.none .vacant,#noBoards:not([hidden]){display:flex;height:100%}#picked.none{padding-bottom:0}
+#picked .lost{display:block;margin:14px auto 0;background:none;color:var(--ui-muted)}
+.fix{scroll-margin:110px 0 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:8px 10px 4px;padding:10px;border-radius:12px;background:var(--control-surface)}.fix p{flex:1 1 320px;margin:0;padding:2px 6px;font-size:13.5px;line-height:1.65;color:var(--ui-secondary)}.fix p b{margin-right:8px;font-weight:650;color:var(--ui-ink)}.fix p.bad{color:var(--danger,#d43c2f)}.fix .writing{flex:1}.fix .fixSay{flex:1 0 100%;padding:2px 6px;font-size:13.5px}
+#picked .scenes .fix textarea{flex:1 0 100%;box-sizing:border-box;min-height:52px;padding:4px 6px;border:0;background:none;font-size:14px;line-height:1.65;overflow:hidden}#picked .fix button{height:32px;min-height:32px}#picked .fix button:not(.solid){background:var(--ui-surface)}.changing>textarea{opacity:.5}
+@media(prefers-reduced-motion:reduce){.writing i{animation:none}#brainBody,.brainHead svg{transition:none}}
+@container (max-width:640px){#studioLayout .views button{padding:0 11px}}
+
+/* 富文本：和右侧「编辑剧本」一套 */
+.richHost{position:relative;cursor:text;--text-size:16px;--text-leading:1.75}.brainDoc{--text-size:inherit}
+#picked .scenes textarea{display:block;min-height:90px;padding:6px 18px 16px;overflow:hidden;font-size:14.5px;line-height:1.85}
+.richHost .paragraph-add{position:absolute;z-index:1;top:var(--row,4px);left:7px}#talk .richHost .paragraph-add{width:22px;height:24px;min-height:24px;padding:0;border-radius:6px;background:none;color:var(--ui-muted);font:18px/1 var(--ui-font);opacity:0}#talk .richHost:focus-within .paragraph-add{opacity:1}
+:is(.richDoc,.richText) :is(p,li){margin:0;font-size:inherit;line-height:var(--text-leading,1.75);color:inherit}
+:is(.richDoc,.richText) :is(h1,h2,h3,h4,h5,h6){margin:.7em 0 .3em;padding:0;border:0;line-height:1.4;font-weight:680;color:var(--ui-ink)}:is(.richDoc,.richText) :is(h1,h2,h3):first-child{margin-top:0}:is(.richDoc,.richText) h1{font-size:1.5em}:is(.richDoc,.richText) h2{font-size:1.27em}:is(.richDoc,.richText) h3{font-size:1.12em}
+:is(.richDoc,.richText) :is(ul,ol){margin:.2em 0;padding-left:1.6em}
+.richText.toastui-editor-contents{font:400 14.5px/var(--text-leading,1.75) var(--ui-font);color:var(--ui-body);white-space:normal;overflow-wrap:anywhere}
+#textFormatBar,#blockPalette{margin:0;right:auto;bottom:auto}
+#talk .open .brainHead{padding-left:34px}
+#talk .full .brainHead{padding-inline:var(--side)}
+/* 标黄：浅色底黑字，深色底暗黄 */
+:is(.richDoc,.richText) mark{padding:.08em .1em;border-radius:3px;background:#ffe27a;color:inherit}[data-theme=dark] :is(.richDoc,.richText) mark{background:#7a6212;color:#fff4cc}
+#textFormatBar .format-mark{padding-inline:7px;font-size:12.5px;border-radius:5px;background:linear-gradient(#ffe27a,#ffe27a) center/calc(100% - 8px) 18px no-repeat;color:#1b1b1f}#textFormatBar .format-u{text-decoration:underline;text-underline-offset:3px}#textFormatBar :is(.format-h1,.format-h2,.format-h3){order:-1;font-size:13px;font-weight:650}#textFormatBar button[aria-pressed=true]{color:var(--picked-point)}#textFormatBar .format-mark[aria-pressed=true]{color:#1b1b1f;box-shadow:inset 0 0 0 1.5px var(--picked-point)}
+#textFormatBar.free :is([data-command=u],[data-command=strike]){order:1}#textFormatBar.free [data-command=strike]{order:2}

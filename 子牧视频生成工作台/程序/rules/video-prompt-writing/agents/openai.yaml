@@ -1,0 +1,4 @@
+interface:
+  display_name: "视频提示词撰写"
+  short_description: "按剧情组织连续长段，逐段配齐资产，保留原文与局部修改范围，细化镜头和声音"
+  default_prompt: "请用$video-prompt-writing，把我的剧本或分镜组织成连贯的视频提示词，每段附所需素材清单；优先考虑合适的连续长段，已有原稿只在我指定范围内修改。"

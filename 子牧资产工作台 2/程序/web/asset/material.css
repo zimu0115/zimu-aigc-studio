@@ -1,0 +1,108 @@
+/* Neutral finishes shared by both appearances. Colour is reserved for work status and focus. */
+:root {
+ --rim:rgba(255,255,255,.93);
+ --veil:rgba(255,255,255,.49);
+ --edge:rgba(21,23,34,.07);
+ --depth:rgba(19,21,32,.085);
+ --matte-start:#f0f1f4;
+ --matte-end:#e4e5e9;
+ --floating:rgba(255,255,255,.82);
+ --symbol-shadow:rgba(22,24,36,.17);
+ --ink-top:#37383c;
+ --ink-base:#171719;
+ --inlay:inset 0 1px 1.5px rgba(12,14,23,.055),0 1px 0 var(--veil);
+ --specular:inset 0 1px 0 var(--rim),inset 0 0 0 .5px var(--edge);
+ --lift:var(--specular),0 1px 2px var(--edge),0 5px 15px -6px var(--depth);
+ --lift-high:var(--specular),0 2px 5px -2px var(--depth),0 10px 21px -8px var(--depth);
+ --soft-light:linear-gradient(155deg,var(--veil),transparent 60%);
+}
+:root.dark{
+ --rim:rgba(255,255,255,.105);
+ --veil:rgba(255,255,255,.045);
+ --edge:rgba(255,255,255,.075);
+ --depth:rgba(0,0,0,.33);
+ --matte-start:#333438;
+ --matte-end:#242529;
+ --floating:rgba(45,45,49,.81);
+ --symbol-shadow:rgba(0,0,0,.4);
+ --ink-top:#fff;
+ --ink-base:#e4e4e9;
+ --inlay:inset 0 1px 2px #0002,0 1px 0 #ffffff0c;
+ --lift:var(--specular),0 1px 2px #0002,0 6px 15px -8px var(--depth);
+}
+.ic,.assetArt{pointer-events:none;flex:none;display:block}
+.ic{stroke-width:1.73}
+.mini .ic,.tiny .ic,.ovCategories .ic{stroke-width:1.85}
+.icon .ic{margin:auto}
+.foot .ic,.entity>.ic,.branch>.ic{color:var(--secondary)}
+.foot button:hover .ic,.entity.current>.ic,.entity:hover>.ic{color:var(--fg)}
+.foot button{gap:10px}
+.foot .ic{width:17px;height:17px}
+button .ic{transition:color .14s,transform .18s var(--ease)}
+button.solid,.logo{
+ background-color:var(--ink-base);
+ background-image:linear-gradient(175deg,var(--ink-top),var(--ink-base) 94%);
+ color:var(--bg);box-shadow:inset 0 1px 0 #ffffff35,0 1px 2px #0001,0 3px 9px -4px var(--depth)
+}
+button.solid:hover:not(:disabled){background-image:linear-gradient(175deg,var(--ink-top),var(--ink-base));opacity:.92}
+button.solid:active:not(:disabled){box-shadow:inset 0 1px 3px #0002}
+button.soft,.notice,.flowIntro{background-image:var(--soft-light);box-shadow:inset 0 .7px 0 var(--veil)}
+button.soft:not(:disabled):hover{background-image:linear-gradient(var(--hover),var(--hover)),var(--soft-light)}
+.search,.ovCategories,.desc,.param input:not(:read-only),.modal input:not([type=checkbox]),.modal textarea{box-shadow:var(--inlay)}
+.search:focus-within{box-shadow:inset 0 0 0 1.6px var(--blue)}
+.search span{font-variant-numeric:tabular-nums}
+.inventory .ovCategories i{box-shadow:var(--lift);background-image:var(--soft-light)}
+.ovTiers i,.entity.current,.listrow.current{box-shadow:inset 0 .75px 0 var(--veil)}
+i.faceIcon{background:linear-gradient(145deg,#fff,#e6e7eb);color:#666770;box-shadow:var(--specular)}
+.dark i.faceIcon{background:linear-gradient(145deg,#424349,#2b2c31);color:#d0d1d6}
+i.faceIcon .ic{width:16px;height:16px}
+.faceIcon,.avatar{box-shadow:0 1px 2px #0001}
+.glass,.ovMore{
+ background-color:var(--floating);background-image:var(--soft-light);
+ -webkit-backdrop-filter:saturate(135%) blur(23px);backdrop-filter:saturate(135%) blur(23px);
+ box-shadow:var(--lift-high)
+}
+.modal,#pop:not(:empty){box-shadow:var(--popshadow),var(--specular);background-image:linear-gradient(165deg,var(--veil),transparent 28%)}
+.modal>.row:first-child>.icon{border-radius:50%}
+#stage.casting,.audioItem,.ovCard{box-shadow:var(--lift)}
+#stage.casting{background-image:linear-gradient(158deg,var(--veil),transparent 38%)}
+.audioItem{background-image:linear-gradient(165deg,var(--veil),transparent 54%)}
+.ovCard{transition:box-shadow .2s var(--ease),background-color .18s,transform .2s var(--ease)}
+.ovCard:hover,.ovCard:focus-within{box-shadow:var(--lift-high)}
+.photo:not(.selected){box-shadow:0 1px 3px var(--depth)}
+.still button,.photo .icon,.photo .tag{box-shadow:inset 0 1px 0 #fff2,0 2px 6px #0001}
+.ovPicture:not(.hasImage){
+ background:radial-gradient(ellipse at 45% 12%,var(--veil),transparent 74%),linear-gradient(153deg,var(--matte-start),var(--matte-end));
+ box-shadow:var(--specular)
+}
+.ovPicture:not(.hasImage){box-shadow:inset 0 1px 0 var(--rim)}
+.ovCard:hover .ovPicture:not(.hasImage){background-color:var(--hover)}
+.ovStatus{box-shadow:inset 0 .65px 0 var(--veil)}
+.ovSymbol{width:auto;height:auto;display:grid;place-items:center;flex:none;background:transparent;border-radius:0;box-shadow:none}
+.empty{justify-content:safe center}
+.ovSymbol{width:64%;max-width:132px;opacity:1;transition:transform .25s var(--ease),opacity .18s}
+.ovCard:hover .ovSymbol,.ovCard:focus-within .ovSymbol{transform:translateY(-2px);opacity:1}
+@media(prefers-reduced-motion:reduce){
+ .ovSymbol,button .ic,.ovCard{transition:none!important;transform:none!important}
+}
+
+/* 每类资产只保留一个选择入口，更多预设在原位展开。 */
+#pop .presetMenu{width:220px}
+#pop .presetMenu button{gap:10px;text-align:left;padding:7px 10px;border-radius:9px}
+#pop .presetMenu button>.ic{flex:none;width:16px;height:16px;color:var(--secondary)}
+#pop .presetMenu button>.ic:last-child{width:14px;color:var(--fg)}
+#pop .presetMenu .active{background:#e5e5e5}
+.dark #pop .presetMenu .active{background:#353535}
+#pop .presetRow .grow{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.presetMenu .presetRow strong{display:block;font-size:12.5px;font-weight:550}
+.presetMenu .presetRow .sub{display:block;color:var(--secondary);font-size:11px;margin-top:1px}
+#pop .presetMenu .presetBack{font-size:12px;gap:5px}
+#assetText{font-size:14px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;max-width:48em}
+@media(max-height:680px){#pop .presetMenu button{padding-block:5px}}
+
+/* 深色下，弹出的小窗和背景拉开 */
+
+/* 左下角：名称完整显示，项目名太长就省略 */
+.foot .placeRow>button:first-child .grow{flex:none}
+.foot .placeRow>button:first-child .sub{flex:1;min-width:0;text-align:right}
+.dark #pop button.warn{color:#ff7a6b}

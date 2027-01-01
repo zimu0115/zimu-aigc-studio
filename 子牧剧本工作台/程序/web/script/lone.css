@@ -1,0 +1,43 @@
+/* 「子牧剧本工作台」和总台不一样的地方都在这里，最后加载。总台的剧本页没有这个文件 */
+/* 剧本讨论、入选剧本、分镜表、分镜轨道在软件顶上，这里不再重复一排 */
+.views{display:none!important}
+/* 剧本讨论和入选剧本没有工具，上面那条空栏收掉；分镜表和分镜轨道把「全部场次」并到工具那一排，多留一行给内容 */
+:is([data-view=talk],[data-view=picked],[data-view=none]) #studioCenter .chartHead,#studioCenter:is([data-view=talk],[data-view=picked],[data-view=none]) .chartHead{display:none}
+#studioCenter .chartHead{display:flex;align-items:center;gap:12px}
+#studioCenter .chartHead .chartTools{flex:1;min-width:0}
+#studioCenter .chartHead .bar{order:2;flex:none;margin-bottom:0!important}
+/* 标题在左上角的项目名里，按钮在顶栏，这一条不再占地方 */
+.top{display:none!important}
+#studioCenter{padding-top:12px!important}
+/* ---- 剧本讨论：只留白卡片这一层，里面不再套灰卡片 ---- */
+#talk,#picked,#noBoards{border-top:0}
+#talk{--column:min(860px,calc(100% - 40px))}
+.brainstorm{margin-top:0;border-radius:0;background:none}
+#talk .brainHead,#talk .open .brainHead{height:46px;padding:0;border-radius:0}#talk .brainHead:hover{background:none}#talk .brainHead:hover .peek{color:var(--ui-secondary)}
+#talk:not(.fresh) .brainstorm:not(.full){border-bottom:1px solid var(--ui-line)}
+.brainDoc{padding:2px 0 8px}.brainFoot{padding:6px 0 12px}
+#talk .richHost .paragraph-add{left:-28px}#talk .brainDoc{margin-left:-30px;padding-left:30px}#talk .richHost .paragraph-add{left:2px}
+#talk .sizes{background:var(--control-surface)}
+/* 第一次打开：一张白纸直接写，不用再起个小标题 */
+.fresh .brainstorm{margin-block:22px 6px}#talk.fresh .brainstorm:not(.full) .brainHead{display:none}
+/* 聊天：滚动条的位置一直留着，左右各让 10，上中下三段才对得齐 */
+#chat{margin:0 0 8px;-webkit-mask:linear-gradient(#000 calc(100% - 16px),transparent);mask:linear-gradient(#000 calc(100% - 16px),transparent);padding:18px 0 22px 10px;overflow:hidden scroll;scrollbar-width:auto}
+#chat::-webkit-scrollbar{width:10px;background:transparent}#chat::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:8px;background:color-mix(in srgb,var(--ui-ink) 26%,transparent) padding-box}
+#chat .msg{width:min(860px,calc(100% - 20px))}
+/* 写好的一场：一块浅底，不描边、不分隔 */
+.sceneCard{border:0;background:var(--control-surface)}.sceneCard header{padding-top:14px}.sceneCard footer{border-top:0;padding:0 12px 12px 18px}
+#talk .sceneCard footer button:not(.solid){background:var(--ui-surface)}#talk .sceneCard footer button:not(.solid):hover{background:var(--control-hover)}.sceneCard .isPicked{padding-left:0}
+.msg.end{padding:4px 0;background:none}
+.sayBox{margin-bottom:14px;box-shadow:none}.sayBox:focus-within{box-shadow:inset 0 0 0 1px var(--ui-line-strong)}
+/* ---- 入选剧本：每场不再套框，用细线分开，左右和剧本讨论对齐 ---- */
+#picked{--column:min(860px,calc(100% - 20px))}
+#picked:not(.none){overflow:hidden scroll;scrollbar-width:auto;padding-left:10px}
+#picked::-webkit-scrollbar{width:10px;background:transparent}#picked::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:8px;background:color-mix(in srgb,var(--ui-ink) 26%,transparent) padding-box}
+#picked .filmName{padding:0}.scenes{gap:0}
+.scenes article,.scenes article:focus-within{border:0;border-top:1px solid var(--ui-line);border-radius:0;padding:10px 0 14px}
+.scenes header{padding:6px 0 0}.setting{padding:10px 0 2px}#picked .scenes textarea{padding:8px 0 10px}.fix{margin-inline:0}
+/* 全屏写作：只有正文和右下角的按钮，左右同一条线 */
+.brainstorm.full{--side:max(34px,calc(50% - 430px))}
+#talk .brainstorm.full .brainHead{display:none}
+#talk .brainstorm.full .brainDoc{margin-left:0;padding:26px var(--side) 8px}
+.brainstorm.full .brainFoot{padding-inline:var(--side)}

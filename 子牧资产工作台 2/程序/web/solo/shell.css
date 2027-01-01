@@ -1,0 +1,56 @@
+/* 独立的「子牧资产工作台」：顶栏中间是四类资产和调色，没有「下一步」。 */
+#stages{grid-template-columns:repeat(5,76px)}#stages>i{width:76px}#next{display:none}
+/* 真正居中：不受左边红绿灯按钮留的空影响 */
+#bar{grid-template-columns:1fr 1fr}#stages{position:absolute;left:50%;transform:translateX(-50%)}.project{max-width:calc(100% - 200px)}
+#projectPanel .row small{display:none}
+#taskPanel .seg{display:none}
+@media(max-width:1080px){#stages{grid-template-columns:repeat(5,60px)}#stages>i{width:60px}}
+@media(max-width:720px){#stages{grid-template-columns:repeat(5,48px)}#stages>i{width:48px}.project{max-width:calc(100% - 120px)}}
+
+/* ZIMU-VIEWPORT */
+#project.project>img{flex:0 0 28px;width:28px;height:28px;object-fit:contain;padding:0;margin:0;border-radius:0;display:block}
+/* ZIMU-TASKS start */
+/* 仅限「全部任务」。设置页也有 .jobs 双列，不能让它决定任务抽屉的排版。 */
+#taskPanel.drawer{
+ width:min(402px,calc(100vw - 24px));padding:16px 18px 14px;overflow-x:hidden;
+ scrollbar-color:var(--dim) transparent;scrollbar-width:thin
+}
+@supports selector(::-webkit-scrollbar){
+ #taskPanel.drawer{scrollbar-color:auto;scrollbar-width:auto}
+ #taskPanel::-webkit-scrollbar{width:10px}
+ #taskPanel::-webkit-scrollbar-track{background:transparent}
+ #taskPanel::-webkit-scrollbar-thumb{background:var(--dim);border:4px solid transparent;
+  border-radius:10px;background-clip:padding-box}
+}
+#taskPanel h3{margin:15px 0 2px}
+#taskPanel .sub{font-size:12px}
+#taskPanel .jobs{display:block;margin:0;min-width:0}
+#taskPanel .job{
+ display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:2px 10px;
+ border:0;border-radius:0;padding:9px 0;margin:0;background:transparent;box-shadow:none
+}
+#taskPanel .job+.job{border-top:1px solid var(--line)}
+#taskPanel .job .pic{width:32px;height:32px;border-radius:9px}
+#taskPanel .job .pic svg{width:16px;height:16px}
+#taskPanel .job b,#taskPanel .job small,#taskPanel .job p{
+ overflow:visible;white-space:normal;overflow-wrap:anywhere;line-height:1.42
+}
+#taskPanel .job b{font-size:13px}
+#taskPanel .job small{font-size:11.5px;margin-top:1px}
+#taskPanel .job .state{justify-self:end;gap:5px}
+#taskPanel .job p,#taskPanel .job .acts{grid-column:2/-1}
+#taskPanel .job p{font-size:11.5px;color:var(--mid);margin:0}
+#taskPanel .job .acts{flex-wrap:wrap;margin-top:4px}
+#taskPanel .googleCheck{
+ display:flex;gap:6px;align-items:center;flex-wrap:wrap;
+ margin:10px 0 0;padding:9px 10px;background:var(--well);border-radius:11px
+}
+#taskPanel .googleCheck[hidden]{display:none}
+#taskPanel .googleCheck span{flex:1 1 130px;font-size:12px;line-height:1.45}
+#taskPanel .googleCheck[data-status="verify"] span{color:var(--hot)}
+#taskPanel .googleCheck[data-status="ready"] span{color:var(--good)}
+#taskPanel .googleCheck button{border-radius:8px;height:27px;padding:0 10px;font-size:12px}
+#taskPanel [data-google="open"]{color:var(--on);background:var(--ink);font-weight:600}
+#taskPanel .googleCheck button:hover{opacity:.8}
+#taskPanel .googleCheck button:active{transform:scale(.97)}
+/* ZIMU-TASKS end */
