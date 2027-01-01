@@ -4,7 +4,7 @@
 
 剧本 → 资产 → 调色 → 提示词 → 视频 → 剪辑，六步共用一套素材。上一步定稿的东西，下一步直接能用，不用在好几个软件之间来回倒文件。
 
-**[下载安装](#安装)** · **[四个软件怎么选](#四个软件按需要装)** · **[在线图文教程](https://zimu0115.github.io/zimu-aigc-studio/)** · [45 分钟课堂教案](https://zimu0115.github.io/zimu-aigc-studio/#lesson) · [旧按钮去哪了](https://zimu0115.github.io/zimu-aigc-studio/#updates) · [六步都做什么](#六步都做什么) · [接了哪些 AI](#接了哪些-ai) · [常见问题](#常见问题)
+**[下载安装](#安装)** · **[四个软件怎么选](#四个软件按需要装)** · **[在线图文教程](https://zimu0115.github.io/zimu-aigc-studio/)** · [六个工作区](#六个工作区) · [接了哪些 AI](#接了哪些-ai) · [常见问题](#常见问题)
 
 联合开发者：[@大冰🧊](https://github.com/dabingfy-dot) @子牧🪵
 
@@ -42,11 +42,11 @@
 
 不需要会剪辑，也不需要懂景别、运镜这些词。能选的地方都给了图和选项，看图点就行。
 
-## 六步都做什么
+## 六个工作区
 
 > 以下操作图按 Mac 总工作台 2.0.7 编写。版本较早的话，先到「全局设置 → 更新」升级。图中使用演示项目，账号、用量和生成结果均为示意。
 
-### 1　剧本：从一句想法到分镜表
+### 1　剧本与分镜
 
 ![分镜表：一行一个镜头](教程/图/剧本_分镜表.webp)
 
@@ -60,7 +60,7 @@
 |---|---|
 | ![分镜轨道](教程/图/剧本.webp) | ![预演](教程/图/剧本_预演.webp) |
 
-### 2　资产：定下人、地方、东西和声音
+### 2　人物、场景、道具和音色
 
 ![资产页](教程/图/资产.webp)
 
@@ -75,7 +75,7 @@
 |---|---|
 | ![四宫格](教程/图/资产_四宫格.webp) | ![换表情](教程/图/资产_换表情.webp) |
 
-### 3　调色：照着喜欢的图来调
+### 3　场景调色
 
 ![原图和调好的并排看](教程/图/调色_对比.webp)
 
@@ -85,7 +85,7 @@
 - **每次都从原图重新调**，不会越调越脏。能拖动对比，也能并排看。
 - **外面的图也能调**：直接拖进来，调好后一键归到人物、场景或道具里。
 
-### 4　提示词：AI 替你写，你看一遍
+### 4　视频提示词
 
 ![提示词页](教程/图/提示词.webp)
 
@@ -96,7 +96,7 @@
 
 ![切分：点两个镜头中间就能切开或合并](教程/图/提示词_切分.webp)
 
-### 5　视频：一段一段生成，挑最好的
+### 5　视频生成与管理
 
 ![视频页](教程/图/视频.webp)
 
@@ -109,7 +109,7 @@
 |---|---|
 | ![确认生成](教程/图/视频_确认.webp) | ![选平台](教程/图/视频_平台.webp) |
 
-### 6　剪辑：AI 剪第一版，你来微调
+### 6　剪辑与导出
 
 ![剪辑页](教程/图/剪辑.webp)
 
@@ -119,10 +119,6 @@
 - **本机合成**。调整后再点「生成成片」，在「成片」里核对最新版本，播放确认后下载。
 
 ![选想要的感觉](教程/图/剪辑_选感觉.webp)
-
-## 第一次练习
-
-[跟做第一条片子](https://zimu0115.github.io/zimu-aigc-studio/#first)用《最后一把伞》示范六步。生成耗时和费用取决于账号、模型、清晰度和总秒数，请在提交前核对。想先练操作，可以用[课堂练习稿](https://zimu0115.github.io/zimu-aigc-studio/#lesson)在本机分段，不提交生成任务。
 
 ## 接了哪些 AI
 
@@ -151,12 +147,12 @@
 
 ## 图文教程
 
-教程按 Mac 总工作台 2.0.7 整理。默认看整个窗口，点「局部放大」看细节。左侧按 ⌘K 搜索，右侧可以逐步跟做或自动演示。
+[Mac 2.0.7 使用说明](https://zimu0115.github.io/zimu-aigc-studio/)按工作台的六个工作区整理。按 ⌘K 搜索功能或按钮，点「局部放大」查看操作位置。点「查看原图」可以查看未标注的界面，再点图片或「原始尺寸」查看细节。
 
-- [在线图文教程](https://zimu0115.github.io/zimu-aigc-studio/) · [旧按钮去哪了](https://zimu0115.github.io/zimu-aigc-studio/#updates) · [按钮位置速查](https://zimu0115.github.io/zimu-aigc-studio/#where)
-- [45 分钟课堂教案](https://zimu0115.github.io/zimu-aigc-studio/#lesson)含两镜练习稿、分段演示、互评和课后作业。
-- [离线 HTML](教程/从零学会.html) 内含图片和示例视频，下载后双击打开。
-- [打印版 PDF](教程/从零学会_打印版.pdf) 含图例、步骤、课堂教案和速查表。
+- [安装与登录](https://zimu0115.github.io/zimu-aigc-studio/#setup) · [项目管理](https://zimu0115.github.io/zimu-aigc-studio/#set/3) · [全局设置](https://zimu0115.github.io/zimu-aigc-studio/#set/0) · [按钮位置](https://zimu0115.github.io/zimu-aigc-studio/#where)
+- [剧本](https://zimu0115.github.io/zimu-aigc-studio/#script) · [资产](https://zimu0115.github.io/zimu-aigc-studio/#asset) · [调色](https://zimu0115.github.io/zimu-aigc-studio/#color) · [提示词](https://zimu0115.github.io/zimu-aigc-studio/#prompt) · [视频](https://zimu0115.github.io/zimu-aigc-studio/#video) · [剪辑](https://zimu0115.github.io/zimu-aigc-studio/#film)
+- [离线 HTML](教程/从零学会.html) 内含高清截图与成片示例，下载后可直接打开。
+- [打印版 PDF](教程/从零学会_打印版.pdf) 可从首页目录跳转到操作说明、界面图例和速查表。
 
 ## 需要什么
 
