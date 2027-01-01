@@ -4,7 +4,7 @@
 
 剧本 → 资产 → 调色 → 提示词 → 视频 → 剪辑，六步共用一套素材。上一步定稿的东西，下一步直接能用，不用在好几个软件之间来回倒文件。
 
-**[下载安装](#安装)** · **[四个软件怎么选](#四个软件按需要装)** · **[在线图文教程](https://zimu0115.github.io/zimu-aigc-studio/)** · [六个工作区](#六个工作区) · [接了哪些 AI](#接了哪些-ai) · [常见问题](#常见问题)
+**[下载安装](#安装)** · **[四个软件怎么选](#四个软件按需要装)** · **[在线图文教程](https://zimu0115.github.io/zimu-aigc-studio/)** · **[新功能怎么用](https://zimu0115.github.io/zimu-aigc-studio/#new)** · [六个工作区](#六个工作区) · [接了哪些 AI](#接了哪些-ai) · [常见问题](#常见问题)
 
 联合开发者：[@大冰🧊](https://github.com/dabingfy-dot) @子牧🪵
 
@@ -149,6 +149,8 @@
 
 [Mac 2.0.7 使用说明](https://zimu0115.github.io/zimu-aigc-studio/)按工作台的六个工作区整理。按 ⌘K 搜索功能或按钮，点「局部放大」查看操作位置。点「查看原图」可以查看未标注的界面，再点图片或「原始尺寸」查看细节。
 
+- **新功能怎么用**：[探索长相](https://zimu0115.github.io/zimu-aigc-studio/#new/0) · [探索设计](https://zimu0115.github.io/zimu-aigc-studio/#new/1) · [用豆包、Kimi、DeepSeek 写作](https://zimu0115.github.io/zimu-aigc-studio/#new/2) · [用即梦画图](https://zimu0115.github.io/zimu-aigc-studio/#new/3) · [看剩余额度](https://zimu0115.github.io/zimu-aigc-studio/#new/4) · [看推荐选模型](https://zimu0115.github.io/zimu-aigc-studio/#new/5) · [按视频模型写提示词](https://zimu0115.github.io/zimu-aigc-studio/#new/6)
+- **独立软件怎么用**：[该装哪一个](https://zimu0115.github.io/zimu-aigc-studio/#apps) · [剧本](https://zimu0115.github.io/zimu-aigc-studio/#apps/0) · [资产](https://zimu0115.github.io/zimu-aigc-studio/#apps/1) · [视频生成](https://zimu0115.github.io/zimu-aigc-studio/#apps/2)
 - [安装与登录](https://zimu0115.github.io/zimu-aigc-studio/#setup) · [项目管理](https://zimu0115.github.io/zimu-aigc-studio/#set/3) · [全局设置](https://zimu0115.github.io/zimu-aigc-studio/#set/0) · [按钮位置](https://zimu0115.github.io/zimu-aigc-studio/#where)
 - [剧本](https://zimu0115.github.io/zimu-aigc-studio/#script) · [资产](https://zimu0115.github.io/zimu-aigc-studio/#asset) · [调色](https://zimu0115.github.io/zimu-aigc-studio/#color) · [提示词](https://zimu0115.github.io/zimu-aigc-studio/#prompt) · [视频](https://zimu0115.github.io/zimu-aigc-studio/#video) · [剪辑](https://zimu0115.github.io/zimu-aigc-studio/#film)
 - [离线 HTML](教程/从零学会.html) 内含高清截图与成片示例，下载后可直接打开。
