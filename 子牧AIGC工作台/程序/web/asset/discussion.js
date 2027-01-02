@@ -42,6 +42,9 @@ function drawBase(x,choice=x?.drawSource){
  const edits=Object.keys(x.drawEdits||{}).filter(k=>String(x.fields?.[k]||'').trim()).map(k=>k+'：'+x.fields[k])
  return [base,edits.length?'【最新设定，替代上文同类描述】'+edits.join('，'):''].filter(Boolean).join('\n')
 }
+// 在确认窗里手动改过的底稿。原稿不动，只记在旁边；原稿之后有变化，这份就不再用。
+const draftEdited=(x,choice=x?.drawSource)=>!!x?.draftEdit?.text&&x.draftEdit.from===drawBase(x,choice)
+const draftNow=(x,choice=x?.drawSource)=>draftEdited(x,choice)?x.draftEdit.text:drawBase(x,choice)
 ;(()=>{
 // 沿用旧人物存档结构。草稿按项目和类别区分，保存后的讨论跟着资产走。
 const kinds=[
@@ -548,7 +551,7 @@ function panel(d,x){
  '<div class="pd-meta"><span id="pd-count"></span>'+(d.saved?button('saved','查看提示词定稿','doc','tiny'):'')+
  (d.pendingEdit?button('pending','继续编辑草稿','pen','tiny'):d.previous?button('restore','恢复上一稿','undo','tiny'):'')+'</div>'+
  (refs.length?'<div class="pd-refs">'+refs.slice(0,5).map(m=>'<img alt="" src="'+source(m,96)+'">').join('')+'<span>已选'+refs.length+'张参考图</span></div>':'')+
- '<div class="pd-actions">'+(voice?'':button('find','网上找图','search')+button('attach','附图讨论','picture','soft',d.job?'disabled':''))+button('save',x?'保存提示词定稿':'存为'+label+'资产','check')+button('draw',voice?'生成声音':'生成'+k.output,'spark','solid')+'</div></aside>'
+ '<div class="pd-actions">'+(voice?'':button('find','网上找图','search')+button('attach','附图讨论','picture','soft',d.job?'disabled':''))+button('save',x?'保存提示词':'存为'+label+'资产','check')+button('draw',voice?'生成声音':'生成'+k.output,'spark','solid')+'</div></aside>'
 }
 function discussion(d){
  const pending=d.job?'disabled':''
@@ -1082,7 +1085,7 @@ function storeDesign(d){
  selectAsset(x.id);flush(p)
  return x
 }
-const stored=x=>x?.type<3&&(designDraft(x)||x.drawSource==='description'&&x.idea)?drawBase(x):''
+const stored=x=>x?.type<3&&(designDraft(x)||x.drawSource==='description'&&x.idea)?draftNow(x):''
 function designRequest(x){
  const layout=!x.type?layouts[0][0]:x.layout
  const target=x.type?{...x,layout}:{...x,layout,extensionFrom:undefined,extensionFace:undefined,sheetRefs:undefined,mode:'自动匹配',notes:''}
@@ -1521,7 +1524,7 @@ function editScopes(key,value){
 
 // 新任务保存当时的底稿。每次换参考都从讨论稿开始，不把上轮改写后的细节带回来。
 function sourcePrompt(x){
- return drawBase(x)
+ return draftNow(x)
 }
 const forPortrait=x=>({...x,layout:'正面肖像',extensionFrom:undefined,extensionFace:undefined,sheetRefs:undefined,mode:'自动匹配'})
 const collectOriginal=collectRequest
@@ -1529,13 +1532,15 @@ collectRequest=function(x,...args){
  if(!x.extensionFrom)normalizeScopes(x)
  const t=collectOriginal(x,...args)
  if(!visual(x)||x.type===0&&t.key!=='正面肖像'||t.extensionFrom||t.look)return t
+ const edited=draftEdited(x)?[draftNow(x),x.notes?.trim()].filter(Boolean).join('\n'):'' // 手动改过，就按改过的画
  if(!t.refs.length){
+  if(edited){t.text=edited;return t}
   if(x.drawSource&&(designDraft(x)||x.idea)&&drawBase(x)&&!x.buildOn&&!x.notes?.trim())t.text=drawBase(x)
   return t
  }
  const src=p.assets.find(o=>o.id===x.id)||x
  const selected=t.refs.map(r=>x.items.find(m=>m.id===r.id))
- if(!selected.some(m=>m&&!m.kin&&inUse(x,m)))return t
+ if(!selected.some(m=>m&&!m.kin&&inUse(x,m))){if(edited)t.text=edited;return t}
  t.refs.forEach((r,i)=>{const scope=wantedScope(selected[i]);if(scope)r.discussScope=scope})
  t.refPlan={base:sourcePrompt(src),style:src.artStyle||''}
  t.text=''
@@ -1604,17 +1609,6 @@ runImage.preparePrompt=async function(pr,x,j){
  if(old.wardrobe)t.wardrobe=structuredClone(old.wardrobe)
  j.reusedPromptFrom=prior.id
 }
-runImage.reviewText=async function(pr,x,j){
- const t=j.request
- if(!t.refPlan||!t.text?.trim()||j.retryOf)return
- const same=()=>pr.assets.includes(x)&&visualRequestMatches(x,t,pr)
- if(!same())throw Error('当前设定或参考图发生变化，请重新确认。')
- if(!t.reviewFinalText&&!designDraft(x)&&!t.refs.some(r=>r.discussScope))return
- if(p!==pr)throw Error('项目已切换，出图文字已保留，尚未发给生图平台。')
- j.phase='待确认出图文字';j.detail='已按参考范围写好，确认后才会生成图片。';imageUpdate(pr,x,j)
- const ok=await askGo('核对出图文字 · '+x.name,askRow('图像通道',esc(jobProvider(j).name))+askRow('实际发送', '<div class="copyable" style="white-space:pre-wrap;max-height:45vh;overflow:auto;user-select:text">'+esc(t.text)+'</div>'),'确认出图',null,'请核对参考范围和最终文字。取消将保留提示词，不提交图片。')
- if(!ok||p!==pr||!same())throw Error('已保留出图文字，未提交生图。')
-}
 const confirmOriginal=confirmDraw
 confirmDraw=function(opts){
  const refs=opts.refs||[]
@@ -1630,36 +1624,65 @@ confirmDraw=function(opts){
   !/四宫格|换装|换服|调色/.test(opts.kind)&&opts.lead!==drawSay.resend
  if(!ordinary)return confirmOriginal(opts)
  const left=x.description?.trim()||'',right=designDraft(x)||x.idea?.trim()||''
- const canChoose=!!(t?.refPlan||!refs.length&&(!t?.text||t.text===sourcePrompt(x)))
+ // 重试时，上次已经写好的出图文字直接拿来用，不再改写
+ const own=!!t?.text?.trim()&&!(!t.refPlan&&!refs.length&&t.text===sourcePrompt(x))
+ const canChoose=!own&&(!t||!!t.refPlan||!refs.length) // 用哪份文字在这一个窗里定好，后面不再弹第二次
  const showBoth=canChoose&&left&&right&&left!==right
- const base=canChoose?sourcePrompt(x):t?.text||t?.refPlan?.base||(refs.length?sourcePrompt(x):'')
+ const base=own?t.text:sourcePrompt(x)
  if(!base&&!showBoth){
   if(canChoose&&x.drawSource==='description'&&!left&&right){toast('当前设定已清空，请补充设定或重新保存讨论稿');return Promise.resolve(null)}
   return confirmOriginal(opts)
  }
  let choice=x.drawSource==='description'?'description':'discussion'
  const unresolved=showBoth&&!x.drawSource
- const card=(label,value,k)=>'<label class="pickDraft'+(showBoth?'':' only')+'">'+(showBoth?'<input type="radio" name="drawSource" value="'+k+'" '+(!unresolved&&choice===k?'checked':'')+'>':'')+'<b>'+label+'</b><span>'+esc(value||'未填写')+'</span></label>'
- const preview={html:askRow(refs.length?'本次底稿':'出图文字',showBoth?'<small>两份文字不一样，这次按哪份画？另一份会留着。</small>'+card('右边设定栏里写的',drawBase(x,'description'),'description')+card('讨论出来的提示词',drawBase(x,'discussion'),'discussion'):card(refs.length?'会按所选参考部位改写':'本次使用',base,choice)),wire(d){
-  const radios=d.querySelectorAll('input[name="drawSource"]')
-  if(unresolved){
-   choice=''
-   d.addEventListener('click',e=>{
-    if(!choice&&e.target.closest('[data-yes]')){
-     e.stopImmediatePropagation()
-     radios[0]?.focus();toast('先选一份文字')
-    }
-   },true)
+ const kinds=showBoth?['description','discussion']:[choice]
+ const shown={},origin={},said={} // 打开时的文字、原稿、现在框里的文字
+ for(const k of kinds){
+  shown[k]=said[k]=own?t.text:showBoth?draftNow(x,k):base
+  origin[k]=own?t.text:showBoth?drawBase(x,k):drawBase(x)
+ }
+ const title=k=>showBoth?(k==='description'?'描述':'提示词'):own&&t.refPlan?'上次写好的提示词，直接用':refs.length&&!own?'会按所选参考部位改写':'本次使用'
+ const card=k=>'<div class="pickDraft'+(showBoth?'':' only')+'" data-draft="'+k+'">'+(showBoth?'<input type="radio" name="drawSource" value="'+k+'" aria-label="'+title(k)+'" '+(!unresolved&&choice===k?'checked':'')+'>':'')+
+  '<div class="draftTop"><b>'+title(k)+'</b><small>可直接修改</small><button type="button" data-restore="'+k+'" hidden>恢复原稿</button></div>'+
+  '<textarea aria-label="'+title(k)+'" spellcheck="false">'+esc(said[k])+'</textarea></div>'
+ const preview={html:askRow(refs.length?'本次底稿':'出图文字',(showBoth?'<small>两份文字不一样，这次按哪份画？另一份会留着。</small>':'')+kinds.map(card).join('')),wire(d){
+  if(unresolved)choice=''
+  const pick=k=>{if(!showBoth)return;choice=k;for(const r of d.querySelectorAll('input[name="drawSource"]'))r.checked=r.value===k}
+  for(const el of d.querySelectorAll('.pickDraft')){
+   const k=el.dataset.draft,field=el.querySelector('textarea'),back=el.querySelector('[data-restore]'),hint=el.querySelector('small')
+   const fit=()=>{field.style.height='0';field.style.height=Math.max(42,Math.min(132,field.scrollHeight))+'px'} // 框跟着字数长高，最多六行
+   const mark=()=>{said[k]=field.value;if(field.isConnected&&d.open)fit();back.hidden=field.value.trim()===origin[k].trim();hint.hidden=!back.hidden}
+   field.oninput=mark;field.onfocus=()=>pick(k);mark();requestAnimationFrame(fit)
+   el.addEventListener('click',e=>{
+    if(e.target.closest('[data-restore]')){field.value=origin[k];mark();field.focus()}
+    else if(e.target!==field)pick(k)
+   })
+   const r=el.querySelector('input');if(r)r.onchange=()=>{if(r.checked)choice=k}
   }
-  for(const r of radios)r.onchange=()=>{if(r.checked)choice=r.value}
+  d.addEventListener('click',e=>{
+   if(!e.target.closest('[data-yes]')||choice&&said[choice].trim())return
+   e.stopImmediatePropagation()
+   if(!choice){d.querySelector('input[name="drawSource"]')?.focus();return toast('先选一份文字')}
+   d.querySelector('[data-draft="'+choice+'"] textarea').focus();toast('文字是空的，写一点再生成')
+  },true)
  }}
  return confirmOriginal({...opts,preview}).then(c=>{
   if(!c)return c
-  if(t?.refPlan&&showBoth)t.reviewFinalText=true
-  if(!showBoth)return c
-  if(!choice){toast('尚未选择底稿，未提交生成');return null}
-  if(a!==x||left!==(x.description?.trim()||'')||right!==(designDraft(x)||x.idea?.trim()||'')){toast('设定已变化，请重新确认');return null}
-  x.drawSource=choice
+  if(showBoth&&!choice){toast('尚未选择底稿，未提交生成');return null}
+  if(a!==x||left!==(x.description?.trim()||'')||right!==(designDraft(x)||x.idea?.trim()||'')){
+   if(showBoth||said[choice].trim()!==shown[choice].trim()){toast('设定已变化，请重新确认');return null}
+   return c
+  }
+  const text=said[choice].trim(),changed=text!==shown[choice].trim()
+  if(own){if(changed)t.text=text;return c}
+  if(showBoth)x.drawSource=choice
+  if(changed){
+   const from=drawBase(x)
+   if(text===from.trim())delete x.draftEdit
+   else x.draftEdit={from,text}
+   delete x.buildOn // 改过的底稿就是这次的全部，不再接着上一版写
+  }
+  if(!showBoth&&!changed)return c
   if(t?.refPlan)t.refPlan.base=sourcePrompt(x)
   else if(t)t.text=sourcePrompt(x)
   save()

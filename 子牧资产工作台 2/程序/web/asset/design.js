@@ -47,6 +47,13 @@ function turnDraw(c,k,v){
 }
 // 这个资产这一次用哪个：确认弹窗里选好后记在它身上，没确认过就看全局默认。
 const drawOf=x=>DRAW_WAYS.includes(x?.imageProvider)?tidyDraw({way:x.imageProvider,model:x.canvasModel,size:x.canvasSize}):drawDefault()
+// 上次没成功，再来一次就接着用当时选的平台、型号和清晰度，不跳回全局默认
+function drawAgain(x,key){
+ const j=p.work.find(j=>j.asset===x.id&&aimOf(x,j)===key)
+ if(!j||j.result||['done','running','queued'].includes(j.state))return
+ const t=j.request||{}
+ return DRAW_WAYS.includes(t.provider)?tidyDraw({way:t.provider,model:t.canvas?.model,size:t.canvas?.size}):drawOf(x)
+}
 const useDraw=(x,c)=>{Object.assign(x,{imageProvider:c.way,canvasModel:c.model,canvasSize:c.size});if(c.way==='jimeng')x.canvasPrice=c.price;else delete x.canvasPrice}
 const byCanvas=way=>way==='libtv'||way==='jimeng' // 要选型号和清晰度、用积分的
 const drawText=c=>byCanvas(c.way)&&c.model?c.model+' · '+c.size:imageProviders[c.way].name
@@ -104,7 +111,10 @@ function askGo(title,html,go,wire,lead=''){
  return new Promise(resolve=>{
   const d=document.createElement('dialog');d.className='askGo';d.tabIndex=-1
   d.innerHTML=`<div class="row"><h2 class="truncate">${esc(title)}</h2><button type="button" class="icon soft" data-no aria-label="关闭" title="关闭">${ico('close')}</button></div>${lead?'<p class="askLead">'+esc(lead)+'</p>':''}<div class="askBody">${html}</div><div class="bottomrow"><button type="button" class="soft" data-no>取消</button><button type="button" class="solid" data-yes>${ico('spark')}${go}</button></div>`
-  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-no]'))d.close();else if(e.target.closest('[data-yes]'))d.close('ok')})
+  // 在文字框里拖着选字、松手时滑到窗外，不能当成点了空白处
+  let outside=false
+  d.addEventListener('pointerdown',e=>{const r=d.getBoundingClientRect();outside=e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)})
+  d.addEventListener('click',e=>{if(e.target===d&&outside||e.target.closest('[data-no]'))d.close();else if(e.target.closest('[data-yes]'))d.close('ok')})
   d.onclose=()=>{const ok=d.returnValue==='ok';d.remove();resolve(ok)}
   document.body.append(d);wire?.(d,d.querySelector('[data-yes]'));d.showModal();d.focus()
  })
@@ -558,7 +568,7 @@ async function submitImageRequest(pr,x,t,closeOnSubmit,agreed=false){ // agreed�
  if(!agreed){
   const free=!t.adjustment&&!t.look&&t.key!=='人物四宫格'&&(!t.text?.trim()||t.anyFrame) // 提示词已经写好的、改图的、四宫格，画幅都不变
   const now=(t.adjustment?t.frame:frameOf(x,t.key))||usualFrame(t.key)
-  const c=await confirmDraw({request:t,name:x.name,kind:t.layout+(t.adjustment?' · '+adjustmentLabel(t.adjustment):''),refs:t.refs,wish:t.adjustment?t.adjustment.note:t.outfitNote||t.requirements,frame:free?now:'',usual:usualFrame(t.key),fixed:now,from:t.prefer,lead:sayFor(x,t)})
+  const c=await confirmDraw({request:t,name:x.name,kind:t.layout+(t.adjustment?' · '+adjustmentLabel(t.adjustment):''),refs:t.refs,wish:t.adjustment?t.adjustment.note:t.outfitNote||t.requirements,frame:free?now:'',usual:usualFrame(t.key),fixed:now,from:t.prefer||drawAgain(x,aimOf(x,{kind:'generate',request:t})),lead:sayFor(x,t)})
   if(!c)return
   if(p!==pr||x!==a||busy(lastWork(pr,x.id))||pending!==imagePending(x)||imageInputIssue(x,t,pr))return toast('任务或素材刚刚变了，请再点一次生成')
   useDraw(x,c);if(free){setFrame(x,t.key,c.frame);t.frame=frameOf(x,t.key)||undefined}
@@ -641,10 +651,6 @@ async function runImage(pr,x,j,resume){
     appendTaskProgress(pr,j,'工作台','专属提示词已保存，将连同这'+t.refs.length+'张原图交给'+jobProvider(j).name)
     if(x.type!==0)offerWriting(pr,x,j)
    }
-  }
-  if(!resume&&runImage.reviewText){
-   await runImage.reviewText(pr,x,j)
-   if(!busy(j))return
   }
   j.phase=resume?'取回中':'连接中'
   j.detail=resume?'正在取回已有成图，不会重发':(j.promptReadyAt?'提示词已保存，':'')+'正在交给'+jobProvider(j).name

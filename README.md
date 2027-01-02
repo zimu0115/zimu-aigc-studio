@@ -171,8 +171,8 @@
 
 | 软件 | Windows 10 / 11 | M 系列芯片的 Mac |
 |---|---|---|
-| 总工作台 2.0.7 | [下载 exe](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.7/zimu-aigc-2.0.7-windows-x64.exe) | [下载 zip](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.7/zimu-aigc-2.0.7-mac-arm64.zip) |
-| 资产工作台 2.0.7 | [下载 exe](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.7/zimu-asset-2.0.7-windows-x64.exe) | [下载 zip](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.7/zimu-asset-2.0.7-mac-arm64.zip) |
+| 总工作台 2.0.8 | [下载 exe](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.8/zimu-aigc-2.0.8-windows-x64.exe) | [下载 zip](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.8/zimu-aigc-2.0.8-mac-arm64.zip) |
+| 资产工作台 2.0.8 | [下载 exe](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.8/zimu-asset-2.0.8-windows-x64.exe) | [下载 zip](https://github.com/zimu0115/zimu-aigc-studio/releases/download/v2.0.8/zimu-asset-2.0.8-mac-arm64.zip) |
 | 视频生成工作台 1.2.9 | [下载 exe](https://github.com/zimu0115/zimu-aigc-studio/releases/download/video-v1.2.9/zimu-video-1.2.9-windows-x64.exe) | [下载 zip](https://github.com/zimu0115/zimu-aigc-studio/releases/download/video-v1.2.9/zimu-video-1.2.9-mac-arm64.zip) |
 | 剧本工作台 1.0.7 | [下载 exe](https://github.com/zimu0115/zimu-aigc-studio/releases/download/script-v1.0.7/zimu-script-1.0.7-windows-x64.exe) | [下载 zip](https://github.com/zimu0115/zimu-aigc-studio/releases/download/script-v1.0.7/zimu-script-1.0.7-mac-arm64.zip) |
 

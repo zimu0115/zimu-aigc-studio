@@ -255,6 +255,7 @@ function showPrompt(m){
  modal('提示词 · '+a.name+' · '+j.request.layout,(j.request.refs.length?'<div class="reviewSources">'+referenceStrip(j.request.refs,true)+'</div>':'')+'<div class="copyable sendText">'+esc(j.request.text)+'</div>',btn('bananaStatus:'+j.id,'生成记录','soft')+btn('copyRequest:'+j.id,'复制提示词','solid'))
 }
 {
+ let retrying=false
  const old=run
  run=async function(action,anchor){
   const k=action.split(':')[0],v=action.slice(k.length+1)
@@ -265,7 +266,7 @@ function showPrompt(m){
    const x=a,more=!!$('#genPanel')
    if(more)close()
    if(a.layout!==v&&a.type!==0)chooseLayout(v)
-   delete x.buildOn;if(more&&baseOf(x))x.buildOn=baseOf(x).id // 只有「加要求再生成」在上一版上追加
+   if(!retrying)delete x.buildOn;if(more&&baseOf(x))x.buildOn=baseOf(x).id // 只有「加要求再生成」在上一版上追加
    const went=await askStart(a,'wait',madeOf(a,v).length||a.final?a.type!==0?'image':v==='人物四宫格'?'sheet':'face':undefined)
    if(went===false)delete x.buildOn
    return went
@@ -295,7 +296,7 @@ function showPrompt(m){
    const j=p.work.find(j=>j.asset===a.id&&aimOf(a,j)===v)
    if(broken(j)&&(j.request?.adjustment||j.request?.look))return submitImageRequest(p,a,{...structuredClone(j.request),id:uid(),date:Date.now()},false) // 改图没成功，就照原话再改一次
    if(broken(j)&&['prompt','profile','wardrobe'].includes(j.kind))return old('retryJob:'+j.id,anchor)
-   return run('slotGo:'+v)
+   retrying=true;try{return await run('slotGo:'+v)}finally{retrying=false} // 上次是在上一版上加要求的，重试也接着加
   }
   case 'slotHide':for(const j of p.work)if(j.asset===a.id&&broken(j)&&aimOf(a,j)===v)j.dismissed=true;delete a.autoWhy;save();return stage()
   case 'keepOld':delete a.fresh;returnedId=null;save();return keepPosition()

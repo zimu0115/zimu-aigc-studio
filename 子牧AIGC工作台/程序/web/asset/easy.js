@@ -175,7 +175,7 @@ async function askStart(x,mode='wait',redo,lab){
  const sheet=s.act==='sheet',key=x.type?x.layout:sheet?'人物四宫格':'正面肖像',face=portraitFinal(x),kin=x.type===1?kinPlace(x):x.type===0&&!sheet?kinFace(x):null
  const refs=sheet?[face,figureTemplate(autoShape(x).figureGroup,parseFloat(autoShape(x).ratio)),...(x.sheetOutfit?.portrait===face.id?x.sheetOutfit.images:[])]:[...taskMedia({...x,layout:key,extensionFrom:undefined}),...kin?[kin]:[]]
  const now=frameOf(x,key)||usualFrame(key)
- const c=await confirmDraw({name:x.name,kind:presetName(key,x.type),refs,wish:sheet?x.sheetOutfit?.note:x.notes?.trim(),before:s.act==='profile'?'会先写好人物设定，再画这一张':'',frame:sheet?'':now,usual:usualFrame(key),fixed:now,
+ const c=await confirmDraw({name:x.name,kind:presetName(key,x.type),refs,wish:sheet?x.sheetOutfit?.note:x.notes?.trim(),before:s.act==='profile'?'会先写好人物设定，再画这一张':'',frame:sheet?'':now,usual:usualFrame(key),fixed:now,from:drawAgain(x,key),
   lead:drawSay[sheet?'sheet':lab?(x.type?'mix':'face'):x.buildOn?'addOn':redo&&madeOf(x,key).length?'again':kin?(x.type?'samePlace':'samePerson'):refs.length?'firstRef':'first']})
  if(!c||p!==pr||!pr.assets.includes(x))return false
  if(busy(lastWork(pr,x.id)))return toast('这一项还有一张正在做，做好就能点')
